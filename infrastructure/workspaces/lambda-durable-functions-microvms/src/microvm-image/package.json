@@ -1,0 +1,9 @@
+{
+  "name": "sandbox-job-agent",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-lambda": "3.1154.0"
+  }
+}
