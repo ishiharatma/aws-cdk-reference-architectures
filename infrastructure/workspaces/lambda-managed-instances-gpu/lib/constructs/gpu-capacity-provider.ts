@@ -4,8 +4,12 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 
-/** Valid range of `CapacityProviderScalingConfig.MaxVCpuCount` in the CloudFormation schema. */
-const MAX_VCPU_MIN = 2;
+/**
+ * Valid range of `CapacityProviderScalingConfig.MaxVCpuCount`. The CloudFormation schema allows 2,
+ * but the Lambda API rejects 8 with "The requested maximum vCPU count 8 is below the recommended
+ * minimum" (verified 2026-11-30); the L2's minimum of 12 matches the service.
+ */
+const MAX_VCPU_MIN = 12;
 const MAX_VCPU_MAX = 15000;
 
 /**
@@ -31,7 +35,7 @@ export interface GpuCapacityProviderProps {
   readonly securityGroups: ec2.ISecurityGroup[];
   /** Allowed G-series instance types (e.g. `g6.2xlarge`). */
   readonly allowedInstanceTypes: string[];
-  /** Maximum vCPUs across all instances (2-15000). Align with the account's G-instance quota. */
+  /** Maximum vCPUs across all instances (12-15000). EC2 still enforces the account's G-instance quota. */
   readonly maxVCpuCount: number;
   /**
    * Target GPU utilization (0-100) for a `Manual` target tracking policy.
@@ -47,11 +51,10 @@ export interface GpuCapacityProviderProps {
 /**
  * A Lambda Managed Instances capacity provider restricted to GPU (G-series) instances.
  *
- * Wraps the aws-cdk-lib L2 `CapacityProvider` and fills two gaps in aws-cdk-lib 2.276/2.277:
- * - the L2 rejects `maxVCpuCount` below 12, although CloudFormation accepts 2 and above.
- *   A single 2xlarge GPU instance needs 8, so the value is written through an escape hatch.
- * - `TargetTrackingScalingPolicy` only offers CPU utilization; the GPU metric
- *   (`LambdaCapacityProviderAverageGPUUtilization`) is also written through the escape hatch.
+ * Wraps the aws-cdk-lib L2 `CapacityProvider` and fills a gap in aws-cdk-lib 2.276/2.277:
+ * `TargetTrackingScalingPolicy` only offers CPU utilization, so the GPU metric
+ * (`LambdaCapacityProviderAverageGPUUtilization`) is written through an escape hatch, together
+ * with `MaxVCpuCount` so that the whole `CapacityProviderScalingConfig` comes from one place.
  */
 export class GpuCapacityProvider extends Construct implements GpuFunctionHost {
   /** The underlying capacity provider. */

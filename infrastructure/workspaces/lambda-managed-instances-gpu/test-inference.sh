@@ -176,10 +176,12 @@ show_configuration() {
         --output json 2>/dev/null || true
 
     print_message "$BLUE" "\n=== GPU instances launched by Lambda ==="
-    aws_cmd ec2 describe-instances \
+    # LMI instances are EC2 managed resources (operator scaler.lambda.amazonaws.com) and are
+    # hidden from describe-instances unless --include-managed-resources is passed.
+    aws_cmd ec2 describe-instances --include-managed-resources \
         --filters "Name=tag:Project,Values=${PROJECT}" "Name=tag:Environment,Values=${ENVIRONMENT}" \
                   "Name=instance-state-name,Values=pending,running" \
-        --query 'Reservations[].Instances[].[InstanceId,InstanceType,Placement.AvailabilityZone,State.Name,LaunchTime]' \
+        --query 'Reservations[].Instances[].[InstanceId,InstanceType,Placement.AvailabilityZone,State.Name,LaunchTime,Operator.Principal]' \
         --output table
 }
 

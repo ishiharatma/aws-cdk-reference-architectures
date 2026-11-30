@@ -14,12 +14,9 @@ describe('parameter validation', () => {
     expect(build({ capacity: { ...base.capacity, allowedInstanceTypes: types } })).toThrow(error);
   });
 
-  test.each([1, 15001])('rejects maxVCpuCount %p', (maxVCpuCount) => {
-    expect(build({ capacity: { ...base.capacity, maxVCpuCount } })).toThrow(/maxVCpuCount must be between 2 and 15000/);
-  });
-
-  test('accepts maxVCpuCount below the L2 minimum of 12', () => {
-    expect(build({ capacity: { ...base.capacity, maxVCpuCount: 4 } })).not.toThrow();
+  // 8 is rejected by the Lambda API ("below the recommended minimum") even though the schema allows 2
+  test.each([8, 15001])('rejects maxVCpuCount %p', (maxVCpuCount) => {
+    expect(build({ capacity: { ...base.capacity, maxVCpuCount } })).toThrow(/maxVCpuCount must be between 12 and 15000/);
   });
 
   test.each([0, 101])('rejects targetGpuUtilization %p', (targetGpuUtilization) => {

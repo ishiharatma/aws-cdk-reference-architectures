@@ -10,7 +10,8 @@ Event-driven image classification on **GPU instances of AWS Lambda Managed Insta
 What this pattern shows:
 
 - How a GPU function differs from a CPU Managed Instances function: a **GPU-only capacity provider**, `AcceleratorConfig.AcceleratorMemorySize`, and container images only
-- How to fill the gaps in aws-cdk-lib 2.276/2.277: no `AcceleratorConfig` property, a `maxVCpuCount` minimum of 12 in the L2 (CloudFormation accepts 2), and no GPU scaling metric in the L2
+- How to fill the gaps in aws-cdk-lib 2.276/2.277: no `AcceleratorConfig` property and no GPU scaling metric in the L2. Also, `MaxVCpuCount` has a minimum of 12 at the Lambda API even though the CloudFormation schema allows 2
+- What was observed on a real deployment (ap-northeast-1, 2026-11-30): which instance Lambda picked, start-up and scale-to-zero timings, and how instances hide from `describe-instances`
 - An isolated VPC (no NAT gateway, no internet gateway) that reaches S3, DynamoDB and CloudWatch Logs through VPC endpoints
 - Batching an SQS batch into one GPU batch and reporting partial failures
 
@@ -18,6 +19,7 @@ What this pattern shows:
 
 - [Architecture Overview](#️-architecture-overview)
 - [How GPU Functions on Lambda Managed Instances Work](#-how-gpu-functions-on-lambda-managed-instances-work)
+- [Verification Results (deployed to ap-northeast-1)](#-verification-results-deployed-to-ap-northeast-1)
 - [Design Decisions & Best Practices](#-design-decisions--best-practices)
 - [Well-Architected Alignment](#️-well-architected-alignment)
 - [Cost Optimization](#-cost-optimization)
@@ -41,7 +43,7 @@ What this pattern shows:
 |-----------|------|
 | **S3 image bucket** | Objects created under `input/` send an `ObjectCreated` notification to SQS. `input/` objects expire after 7 days. |
 | **SQS queue + DLQ** | Buffers uploads. Visibility timeout is 6x the function timeout. After 5 receives a message moves to the DLQ, and a CloudWatch alarm fires. |
-| **GPU capacity provider** (`AWS::Lambda::CapacityProvider`) | Allows only `g6.2xlarge`, `g5.2xlarge`, `g4dn.2xlarge` on x86_64 in three isolated subnets. `MaxVCpuCount: 8` keeps it within an 8 vCPU G-instance quota. |
+| **GPU capacity provider** (`AWS::Lambda::CapacityProvider`) | Allows only `g6.2xlarge`, `g5.2xlarge`, `g4dn.2xlarge` on x86_64 in three isolated subnets. `MaxVCpuCount: 12` (the Lambda minimum); the function's `maxExecutionEnvironments: 1` keeps it to one instance, which fits an 8 vCPU G-instance quota. |
 | **GPU Event Function** | Container image built from `public.ecr.aws/lambda/deep-learning-containers/pytorch:cuda` (PyTorch 2.14, CUDA 13.0, Python 3.13) with ResNet-50 weights baked in. `AcceleratorMemorySize: 16`, 8 GB host memory, 4 concurrent invocations per execution environment. |
 | **SQS event source mapping** | Batch size 8, 5 s batching window, `ReportBatchItemFailures`. |
 | **DynamoDB result table** | One item per image: top-5 labels, GPU name, batch size, batch inference time, worker PID. TTL 7 days, PITR on. |
@@ -73,38 +75,94 @@ Lambda Managed Instances (LMI) runs an Event Function on EC2 instances in your a
 | Scaling signals | CPU utilization, concurrency | **GPU utilization** (default target 40%), CPU utilization, concurrency |
 | GPUs per environment | — | One |
 
-Instance selection: within `AllowedInstanceTypes`, Lambda starts with the latest generation that has the smallest GPU meeting `AcceleratorMemorySize`. When EC2 returns `InsufficientCapacityException`, it falls back to the next generation. On-Demand Capacity Reservations with open instance eligibility are used automatically.
+Instance selection: within `AllowedInstanceTypes`, Lambda starts with the latest generation that has the smallest GPU meeting `AcceleratorMemorySize`. In practice the smallest GPU wins over the newest generation: with `AcceleratorMemorySize: 16` and g6/g5/g4dn allowed, Lambda launched `g4dn.2xlarge` (16 GB T4), not `g6.2xlarge` (see Verification Results). When EC2 returns `InsufficientCapacityException`, it falls back to the next generation. On-Demand Capacity Reservations with open instance eligibility are used automatically.
 
-Lifecycle: `PublishToLatestPublished: true` publishes `$LATEST.PUBLISHED`. Lambda then starts `MinExecutionEnvironments` environments, which launches GPU instances. Unqualified invocations, including those from the event source mapping, go to `$LATEST.PUBLISHED`. With `MinExecutionEnvironments: 0` the function scales to zero. The first invocation after that is throttled (429) while an instance starts, which takes several minutes. SQS retries the message after the visibility timeout.
+Lifecycle: `PublishToLatestPublished: true` publishes `$LATEST.PUBLISHED`. Lambda then starts `MinExecutionEnvironments` environments, which launches GPU instances. Unqualified invocations, including those from the event source mapping, go to `$LATEST.PUBLISHED`. With `MinExecutionEnvironments: 0` the function scales to zero. The first invocation after that waits while an instance starts (about 2.5 minutes in this pattern). The event source mapping keeps the message and retries it.
+
+## 🔬 Verification Results (deployed to ap-northeast-1)
+
+Deployed with `cdk deploy` on 2026-11-30 in an account with an 8 vCPU G-instance quota, checked with `test-inference.sh` and the capacity provider system logs (`/aws/lambda/capacity-provider/<name>`), then destroyed.
+
+### Deployment
+
+| Step (capacity provider log, UTC) | Time | Elapsed |
+|-----------------------------------|------|---------|
+| Function version activation starts | 11:40:25 | 0 s |
+| `Launching instance` (`g4dn.2xlarge`, ap-northeast-1c) | 11:40:29 | 4 s |
+| `Launched g4dn.2xlarge instance` | 11:41:05 | 40 s |
+| `Execution environment created` (image pull + init of 4 workers) | 11:42:50 | 2 min 25 s |
+| `Function version is active`, stack resource complete | 11:42:51 / 11:44:29 | |
+
+- **The first try failed** with `The requested maximum vCPU count 8 is below the recommended minimum` on `AWS::Lambda::CapacityProvider`. The CloudFormation schema allows 2, but the API needs 12 or more (the aws-cdk-lib L2 validation of 12 matches the API). With 12, only one 8 vCPU instance can run anyway, because the function's `maxExecutionEnvironments` is 1 and EC2 enforces the 8 vCPU quota. The log showed `Scale-out blocked: capacity provider's maximum vCPU reached` (`currentVCPU 8, vCPULimit 12`) right after activation.
+- **Lambda picked `g4dn.2xlarge`, not `g6.2xlarge`.** With `AcceleratorMemorySize: 16`, the smallest GPU that fits (T4, 16 GB) wins over the newest generation. To get an L4, set `AcceleratorMemorySize: 24` or allow only `g6.*`.
+- **`AcceleratorConfig` was applied** (`get-function-configuration --debug` shows `"AcceleratorConfig":{"AcceleratorCount":null,"AcceleratorMemorySize":16}`), but AWS CLI 2.38.3 prints `null` because its model does not know the field yet.
+- **The instances do not appear in `aws ec2 describe-instances`** (not even with a VPC filter). They are EC2 *managed resources* (`Operator.Principal = scaler.lambda.amazonaws.com`) and are listed only with `--include-managed-resources`. The propagated `Project` / `Environment` tags were on the instance.
+
+### Inference (`./test-inference.sh`)
+
+| Run | Upload → all results | Batch sizes seen | Batch inference time (warm) |
+|-----|----------------------|------------------|-----------------------------|
+| 8 images | 28 s | 1–3 | 1 image 9 ms, 2 images 14 ms, 3 images 20 ms |
+| 64 images | 42 s (uploads are sequential) | 1–4 | 4 images 23 ms |
+
+- All results had `"gpuName": "Tesla T4"`, `"device": "cuda"`. The DLQ stayed empty.
+- Four worker PIDs (`PerExecutionEnvironmentMaxConcurrency: 4`), each with its own init: `initMs` 1,662–1,776 ms (ResNet-50 load + CUDA warm-up). The first batch of each worker took 53–71 ms, later ones 9–23 ms.
+- GPU memory used (`GPUMemoryUsed`, capacity provider): 1.25 GB for 4 workers. `GPUUtilization` stayed below 1% (one-minute average); ResNet-50 at this rate leaves the T4 idle.
+- Batches stayed small (≤ 4) because the event source mapping spreads messages across the 4 concurrent slots. Larger GPU batches need more traffic than slots, or a lower `PerExecutionEnvironmentMaxConcurrency`.
+- Metrics available under `AWS/Lambda` with `CapacityProviderName`: `GPUUtilization`, `GPUMemoryUtilization`, `GPUMemoryUsed`, `GPUPowerUtilization`, `GPUAllocated`, `GPUAvailable`, plus `ExecutionEnvironmentGPU*`, `vCPU*`, `Memory*`, `ExecutionEnvironmentConcurrency*`.
+
+### Scale to zero and back
+
+`put-function-scaling-config --qualifier '$LATEST.PUBLISHED' --function-scaling-config MinExecutionEnvironments=0,MaxExecutionEnvironments=1` at 11:48:53, last invocation about 11:47:
+
+| Event | Time (UTC) |
+|-------|------------|
+| Scaling config updated | 11:49:07 |
+| `Execution environment is being terminated` | 12:05:07 (about 16 min later) |
+| `Workers scaling to zero` / Lambda logs `Terminated i-...` | 12:06:06–12:06:07 |
+| EC2 state `shutting-down` | 12:06:19 |
+| EC2 state `terminated` | 12:12:50 (6.5 min later) |
+
+An image uploaded at 12:06:24 (zero environments):
+
+- Lambda tried to launch at 12:07:09 and every 20 seconds after that, rotating 1a/1d/1c, and failed each time with **`You have requested more vCPU capacity than your current vCPU limit of 8 allows`**: the `shutting-down` instance still counted against the quota.
+- After the old instance reached `terminated`, the launch at 12:13:50 succeeded (12:14:24), the environment was created at 12:16:20, and the result arrived 597 s after the upload.
+- **With quota to spare, a cold start from zero is about 2.5 minutes** (34 s launch + about 1 min 55 s environment creation). If you scale to zero, keep the G-instance quota at two instances' worth or more, or a quick relaunch waits for the old instance to finish terminating.
+- EC2 bills an instance until it enters `shutting-down`, so the 6.5 minutes of termination are not billed, but they still hold the quota.
+
+### Cost of this verification
+
+Two `g4dn.2xlarge` instances for about 26 min + 20 min ≈ 0.77 h × $1.114 (On-Demand + 9.75%) ≈ **$0.86**, plus endpoints, logs and ECR storage (a few cents).
 
 ## 🎯 Design Decisions & Best Practices
 
-### 1. A dedicated GPU capacity provider, newest generation first
+### 1. A dedicated GPU capacity provider with three generations
 
 ```typescript
 // parameters/dev-params.ts
 capacity: {
   allowedInstanceTypes: ['g6.2xlarge', 'g5.2xlarge', 'g4dn.2xlarge'], // L4 24 GB, A10G 24 GB, T4 16 GB
-  maxVCpuCount: 8,
+  maxVCpuCount: 12, // Lambda API minimum
 },
-gpuFunction: { acceleratorMemorySizeGiB: 16, /* ... */ },
+gpuFunction: { acceleratorMemorySizeGiB: 16, maxExecutionEnvironments: 1, /* ... */ },
 ```
 
 - **Why three families:** GPU capacity in one AZ is often short. Listing three generations of the same size lets Lambda fall back without failing the deployment. `AcceleratorMemorySize: 16` keeps `g4dn` (16 GB T4) eligible. With 24, only G5 and G6 would remain.
-- **Why the same size (2xlarge):** All three have 8 vCPU and 32 GiB, so `MaxVCpuCount: 8` means "at most one instance" whichever family is chosen. The host memory and vCPU of the execution environment fit on any of them.
-- **Trade-off:** `g4dn.2xlarge` is the cheapest ($1.015/h vs $1.418/h for `g6.2xlarge` in Tokyo), but Lambda prefers the newest generation. To prefer cost over generation, allow only `g4dn.*`.
+- **Why the same size (2xlarge):** All three have 8 vCPU and 32 GiB, so one instance fits an 8 vCPU quota whichever family is chosen, and `maxExecutionEnvironments: 1` keeps it to one. The host memory and vCPU of the execution environment fit on any of them.
+- **Trade-off:** with `AcceleratorMemorySize: 16` Lambda chose `g4dn.2xlarge`, the cheapest type ($1.015/h vs $1.418/h for `g6.2xlarge` in Tokyo) and the slowest GPU. For an L4, set `AcceleratorMemorySize: 24` (drops g4dn) or allow only `g6.*`.
 - **`GpuCapacityProvider` construct** validates the instance families (GPU only, no `g4dn.metal`) and the vCPU range before synthesis.
 
 ### 2. Escape hatches for what aws-cdk-lib does not model yet
 
-aws-cdk-lib 2.277.0 (2026-11-13) predates the GPU launch. The CloudFormation registry schema already has all three settings.
+aws-cdk-lib 2.277.0 (2026-11-13) predates the GPU launch. The CloudFormation registry schema already has both settings.
 
 | Gap | Fix in this pattern |
 |-----|---------------------|
 | `CfnFunction` has no `acceleratorConfig` | `addPropertyOverride('AcceleratorConfig', { AcceleratorMemorySize: 16 })`. Without it the function is placed as a CPU function and finds no GPU. |
 | The schema bundled with aws-cdk-lib (`@aws-cdk/core:validateAgainstDefaultRules`) rejects `AcceleratorConfig` with `F3002 Additional properties are not allowed` | `Validations.of(cfnFunction).acknowledge({ id: 'CloudFormation-Validate::F3002', ... })`, scoped to that resource only |
-| L2 `CapacityProvider` rejects `maxVCpuCount` < 12 (CloudFormation minimum is 2) | Leave `maxVCpuCount` unset in the L2 and write `CapacityProviderScalingConfig.MaxVCpuCount` with `addPropertyOverride` |
-| `TargetTrackingScalingPolicy` has only `cpuUtilization()` | Write `ScalingMode: Manual` + `LambdaCapacityProviderAverageGPUUtilization` with the same override when `targetGpuUtilization` is set |
+| `TargetTrackingScalingPolicy` has only `cpuUtilization()` | Write `CapacityProviderScalingConfig` (`MaxVCpuCount`, and `ScalingMode: Manual` + `LambdaCapacityProviderAverageGPUUtilization` when `targetGpuUtilization` is set) with `addPropertyOverride` |
+
+Not a CDK gap: the L2 rejects `maxVCpuCount` below 12, and so does the Lambda API (`The requested maximum vCPU count 8 is below the recommended minimum`), although the CloudFormation schema says 2. `GpuCapacityProvider` validates 12–15000.
 
 The L2 is still used for the rest: the operator role (`AWSLambdaManagedEC2ResourceOperator`), `addFunction()` (capacity provider config, `PublishToLatestPublished`, `FunctionScalingConfig`) and tag propagation. When aws-cdk-lib adds the properties, only the two constructs change.
 
@@ -195,8 +253,8 @@ On `g4dn.2xlarge` the instance line is 730 h x $1.015 x 1.0975 = $813.18 (total 
 
 ### Cost levers
 
-- **Scale to zero** is the largest lever. Instances keep billing until Lambda terminates them, which usually takes a few minutes after the last environment goes away.
-- **Allow only the cheaper family** (for example `g4dn.*`) when latency is not critical. Lambda otherwise picks the newest generation.
+- **Scale to zero** is the largest lever. It is not immediate: in the verification the idle environment was terminated about 16 minutes after `MinExecutionEnvironments` was set to 0, and the instance a minute later. Budget for that tail per idle period.
+- **Keep `AcceleratorMemorySize` at the smallest value that fits the model.** Lambda picks the smallest GPU that satisfies it (here the cheapest type, `g4dn.2xlarge`), so a larger value moves you to more expensive instances.
 - **Savings Plans / Reserved Instances** apply to the EC2 part (the management fee does not change).
 - **Remove the CloudWatch Logs interface endpoint** ($30.66/month) only if you accept losing function logs. Use one AZ for the endpoint in dev to cut it to $10.22.
 
@@ -215,7 +273,7 @@ On `g4dn.2xlarge` the instance line is 730 h x $1.015 x 1.0975 = $813.18 (total 
 
 - Deploying needs `lambda:PassCapacityProvider` on the capacity provider ARN in addition to the usual Lambda permissions. The CDK CloudFormation execution role has it; a restricted pipeline role may not.
 - Lambda uses the service-linked role `AWSServiceRoleForLambda` to manage the instances.
-- The instances are in your account and appear in `ec2 describe-instances`, but you cannot log in to them or change them.
+- The instances are in your account as EC2 managed resources (`Operator.Principal = scaler.lambda.amazonaws.com`). `ec2 describe-instances` lists them only with `--include-managed-resources`. You cannot log in to them or change them.
 
 ### CDK Nag
 
@@ -257,7 +315,7 @@ npm run diff -w workspaces/lambda-managed-instances-gpu
 npm run stage:deploy:all -w workspaces/lambda-managed-instances-gpu
 ```
 
-The function resource completes only after `$LATEST.PUBLISHED` is active, which includes launching the first GPU instance and pulling the image.
+The function resource completes only after `$LATEST.PUBLISHED` is active, which includes launching the first GPU instance and pulling the image (about 5 minutes for the function resource in the verification; the first image upload to ECR took about 2.5 minutes).
 
 Outputs: `BucketName`, `InputPrefix`, `ResultTableName`, `QueueUrl`, `DeadLetterQueueUrl`, `FunctionName`, `CapacityProviderName`, `DashboardName`.
 
@@ -275,7 +333,7 @@ aws dynamodb get-item --table-name <ResultTableName> --key '{"objectKey":{"S":"i
 
 # Which instances did Lambda launch?
 aws lambda get-capacity-provider --capacity-provider-name <CapacityProviderName>
-aws ec2 describe-instances --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=running \
+aws ec2 describe-instances --include-managed-resources --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=running \
   --query 'Reservations[].Instances[].[InstanceId,InstanceType,Placement.AvailabilityZone]' --output table
 ```
 
@@ -293,7 +351,7 @@ test/
 ```
 
 ```bash
-npm test -w workspaces/lambda-managed-instances-gpu                # 41 tests
+npm test -w workspaces/lambda-managed-instances-gpu                # 40 tests
 npm run test:snapshot:update -w workspaces/lambda-managed-instances-gpu
 ```
 
@@ -333,7 +391,11 @@ LMI container functions can lazy-load images with a SOCI index (manifest v2). Th
 
 ### `cdk deploy` waits on the function, then fails with insufficient capacity or a quota error
 
-The G-instance vCPU quota is 0 by default. Check `L-DB2E81BA` (see Prerequisites). Also check that `maxVCpuCount` is at least the vCPU count of one allowed instance.
+The G-instance vCPU quota is 0 by default. Check `L-DB2E81BA` (see Prerequisites). If a relaunch after scaling to zero fails with `You have requested more vCPU capacity than your current vCPU limit of 8 allows` in the capacity provider log, the previous instance is still `shutting-down` and holds the quota (6.5 minutes in the verification); Lambda keeps retrying every 20 seconds and succeeds once it is gone.
+
+### `The requested maximum vCPU count 8 is below the recommended minimum`
+
+The Lambda API rejects `MaxVCpuCount` below 12, although the CloudFormation schema allows 2. Use 12 or more and cap the instance count with `maxExecutionEnvironments` (and the EC2 quota) instead.
 
 ### `cdk synth` fails with `F3002 Additional properties are not allowed ('AcceleratorConfig' was unexpected)`
 
@@ -341,7 +403,15 @@ The schema bundled with aws-cdk-lib predates GPU support. `GpuInferenceFunction`
 
 ### `maxVCpuCount must be between 12 and 15000`
 
-That is the L2 `CapacityProvider` validation. Do not pass `maxVCpuCount` to the L2; set it through `GpuCapacityProvider`, which writes it with an override.
+The validation in `GpuCapacityProvider` (and in the L2 `CapacityProvider`), matching the Lambda API minimum above.
+
+### `get-function-configuration` shows `"AcceleratorConfig": null`
+
+AWS CLI 2.38.3 does not know the field yet and drops it. Check the raw response with `--debug` (`"AcceleratorConfig":{"AcceleratorCount":null,"AcceleratorMemorySize":16}`) or the deployed template.
+
+### `aws ec2 describe-instances` shows no GPU instance
+
+Add `--include-managed-resources`. Lambda Managed Instances are EC2 managed resources and are hidden by default, even with a VPC or tag filter.
 
 ### `InvalidParameterValueException` on `CreateFunction` about accelerator memory
 
@@ -349,11 +419,11 @@ No allowed instance type has a GPU with at least `AcceleratorMemorySize` GB. For
 
 ### Results contain `"device": "cpu"`
 
-`AcceleratorConfig` is missing from the function, so it runs on a CPU environment. Check `aws lambda get-function-configuration --query AcceleratorConfig`.
+`AcceleratorConfig` is missing from the function, so it runs on a CPU environment. Check the deployed template or `get-function-configuration --debug` (see above).
 
 ### Messages stay in the queue after scaling to zero
 
-Expected for the first minutes: invocations are throttled while an instance starts, and SQS retries after the visibility timeout (6x the function timeout). If messages end up in the DLQ, raise `maxReceiveCount` or keep `minExecutionEnvironments: 1`.
+Expected for the first minutes: the event source mapping holds the message while an instance starts (about 2.5 minutes with quota to spare, 10 minutes in the verification when the old instance still held the quota). If messages end up in the DLQ, raise `maxReceiveCount` or keep `minExecutionEnvironments: 1`.
 
 ### The function logs nothing
 
@@ -365,12 +435,14 @@ The CloudWatch Logs interface endpoint is missing or its security group does not
 npm run stage:destroy:all -w workspaces/lambda-managed-instances-gpu
 ```
 
-Lambda terminates the instances when the function and the capacity provider are deleted. Check that no G-series instance with the project tags remains:
+Lambda terminates the instances when the function and the capacity provider are deleted (in the verification the stack deletion took about 10 minutes and the instance reached `terminated` during it). Check that no G-series instance with the project tags remains:
 
 ```bash
-aws ec2 describe-instances --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=pending,running \
+aws ec2 describe-instances --include-managed-resources --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=pending,running \
   --query 'Reservations[].Instances[].InstanceId'
 ```
+
+The capacity provider's system log group (`/aws/lambda/capacity-provider/<name>`) is created by the service, not by CloudFormation, and remains after `cdk destroy`. Delete it with `aws logs delete-log-group`.
 
 The CDK asset repository keeps the 5 GB image; delete old images from `cdk-*-container-assets-*` if you do not need them.
 

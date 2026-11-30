@@ -14,8 +14,9 @@ export interface GpuCapacityParams {
    */
   readonly allowedInstanceTypes: string[];
   /**
-   * Upper bound of vCPUs across all instances. Keep it at or below the account's
-   * "Running On-Demand G and VT instances" quota (default 0 vCPU).
+   * Upper bound of vCPUs across all instances (Lambda minimum: 12). EC2 still enforces the
+   * account's "Running On-Demand G and VT instances" quota (default 0 vCPU), and
+   * maxExecutionEnvironments caps how many GPU instances the function actually uses.
    */
   readonly maxVCpuCount: number;
   /**

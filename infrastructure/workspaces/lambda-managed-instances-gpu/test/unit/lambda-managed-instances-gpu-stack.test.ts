@@ -15,9 +15,9 @@ describe('LambdaManagedInstancesGpuStack', () => {
       });
     });
 
-    test('caps vCPUs below the L2 minimum of 12 through the escape hatch', () => {
+    test('caps vCPUs at the Lambda minimum of 12', () => {
       template.hasResourceProperties('AWS::Lambda::CapacityProvider', {
-        CapacityProviderScalingConfig: { MaxVCpuCount: 8, ScalingMode: 'Auto' },
+        CapacityProviderScalingConfig: { MaxVCpuCount: 12, ScalingMode: 'Auto' },
       });
     });
 
@@ -56,7 +56,7 @@ describe('LambdaManagedInstancesGpuStack', () => {
       );
       t.hasResourceProperties('AWS::Lambda::CapacityProvider', {
         CapacityProviderScalingConfig: {
-          MaxVCpuCount: 8,
+          MaxVCpuCount: 12,
           ScalingMode: 'Manual',
           ScalingPolicies: [{ PredefinedMetricType: 'LambdaCapacityProviderAverageGPUUtilization', TargetValue: 60 }],
         },

@@ -685,7 +685,7 @@ def sort_filter_rules(json_obj):
     "GpuCapacityProviderAD3BC5FF": {
       "Properties": {
         "CapacityProviderScalingConfig": {
-          "MaxVCpuCount": 8,
+          "MaxVCpuCount": 12,
           "ScalingMode": "Auto",
         },
         "InstanceRequirements": {

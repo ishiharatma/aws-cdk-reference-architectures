@@ -10,7 +10,8 @@
 このパターンで扱う内容:
 
 - CPU 版の Managed Instances との違い: **GPU 専用の capacity provider**、`AcceleratorConfig.AcceleratorMemorySize`、コンテナイメージのみ対応
-- aws-cdk-lib 2.276/2.277 に足りない部分の補い方: `AcceleratorConfig` プロパティがない、L2 の `maxVCpuCount` の下限が 12（CloudFormation は 2）、L2 に GPU のスケーリング指標がない
+- aws-cdk-lib 2.276/2.277 に足りない部分の補い方: `AcceleratorConfig` プロパティがない、L2 に GPU のスケーリング指標がない。また、`MaxVCpuCount` は CloudFormation のスキーマでは 2 から書けるが、Lambda の API は 12 未満を受け付けない
+- 実際の環境（ap-northeast-1、2026-11-30）で確認した結果: Lambda が選んだインスタンス、起動とゼロまでの縮退にかかる時間、`describe-instances` に表示されない理由
 - NAT ゲートウェイもインターネットゲートウェイも置かない VPC から、VPC エンドポイント経由で S3、DynamoDB、CloudWatch Logs に接続する構成
 - SQS のバッチを 1 回の GPU バッチとして推論し、失敗したメッセージだけを報告する方法
 
@@ -18,6 +19,7 @@
 
 - [アーキテクチャ概要](#️-アーキテクチャ概要)
 - [Lambda Managed Instances の GPU 関数の仕組み](#-lambda-managed-instances-の-gpu-関数の仕組み)
+- [検証結果（ap-northeast-1 にデプロイ）](#-検証結果ap-northeast-1-にデプロイ)
 - [設計判断とベストプラクティス](#-設計判断とベストプラクティス)
 - [Well-Architected との対応](#️-well-architected-との対応)
 - [コスト最適化](#-コスト最適化)
@@ -41,7 +43,7 @@
 |---------------|------|
 | **S3 画像バケット** | `input/` 配下にオブジェクトが作成されると、`ObjectCreated` 通知を SQS に送ります。`input/` のオブジェクトは 7 日で失効します。 |
 | **SQS キュー + DLQ** | アップロードをバッファします。可視性タイムアウトは関数タイムアウトの 6 倍です。5 回受信されたメッセージは DLQ に移り、CloudWatch アラームが発報します。 |
-| **GPU capacity provider**（`AWS::Lambda::CapacityProvider`） | 3 つの分離サブネットで、x86_64 の `g6.2xlarge`、`g5.2xlarge`、`g4dn.2xlarge` だけを許可します。`MaxVCpuCount: 8` で G インスタンスのクォータ（8 vCPU）に収めます。 |
+| **GPU capacity provider**（`AWS::Lambda::CapacityProvider`） | 3 つの分離サブネットで、x86_64 の `g6.2xlarge`、`g5.2xlarge`、`g4dn.2xlarge` だけを許可します。`MaxVCpuCount: 12`（Lambda の下限）。関数の `maxExecutionEnvironments: 1` で 1 台に抑えるので、G インスタンスのクォータ 8 vCPU に収まります。 |
 | **GPU Event Function** | `public.ecr.aws/lambda/deep-learning-containers/pytorch:cuda`（PyTorch 2.14、CUDA 13.0、Python 3.13）を元に、ResNet-50 の重みを組み込んだコンテナイメージです。`AcceleratorMemorySize: 16`、ホストメモリ 8 GB、実行環境あたり同時 4 呼び出し。 |
 | **SQS イベントソースマッピング** | バッチサイズ 8、バッチウィンドウ 5 秒、`ReportBatchItemFailures`。 |
 | **DynamoDB 結果テーブル** | 画像ごとに 1 アイテム。上位 5 ラベル、GPU 名、バッチサイズ、バッチの推論時間、ワーカーの PID を保存します。TTL 7 日、PITR 有効。 |
@@ -73,38 +75,94 @@ Lambda Managed Instances（LMI）は、利用者のアカウントと VPC にあ
 | スケーリングの指標 | CPU 使用率、同時実行数 | **GPU 使用率**（既定の目標 40%）、CPU 使用率、同時実行数 |
 | 実行環境あたりの GPU | — | 1 基 |
 
-インスタンスの選び方: Lambda は `AllowedInstanceTypes` の中から、`AcceleratorMemorySize` を満たす最小の GPU を持つ最新世代を最初に使います。EC2 が `InsufficientCapacityException` を返すと、次の世代に切り替えます。インスタンスの対象を open にした On-Demand Capacity Reservation は自動で使われます。
+インスタンスの選び方: Lambda は `AllowedInstanceTypes` の中から、`AcceleratorMemorySize` を満たす最小の GPU を持つ最新世代を最初に使います。実際には、最新世代より最小の GPU が優先されます。`AcceleratorMemorySize: 16` で g6/g5/g4dn を許可したところ、Lambda は `g6.2xlarge` ではなく `g4dn.2xlarge`（T4、16 GB）を起動しました（検証結果を参照）。EC2 が `InsufficientCapacityException` を返すと、次の世代に切り替えます。インスタンスの対象を open にした On-Demand Capacity Reservation は自動で使われます。
 
-ライフサイクル: `PublishToLatestPublished: true` で `$LATEST.PUBLISHED` が発行されます。Lambda は `MinExecutionEnvironments` の数だけ実行環境を起動し、そのときに GPU インスタンスが立ち上がります。修飾子なしの呼び出しは、イベントソースマッピングからのものも含めて `$LATEST.PUBLISHED` に届きます。`MinExecutionEnvironments: 0` にするとゼロまでスケールインします。その後の最初の呼び出しは、インスタンスの起動中（数分）はスロットル（429）になり、SQS は可視性タイムアウトの後にメッセージを再試行します。
+ライフサイクル: `PublishToLatestPublished: true` で `$LATEST.PUBLISHED` が発行されます。Lambda は `MinExecutionEnvironments` の数だけ実行環境を起動し、そのときに GPU インスタンスが立ち上がります。修飾子なしの呼び出しは、イベントソースマッピングからのものも含めて `$LATEST.PUBLISHED` に届きます。`MinExecutionEnvironments: 0` にするとゼロまでスケールインします。その後の最初の呼び出しは、インスタンスが起動するまで（このパターンでは約 2 分半）待たされます。イベントソースマッピングがメッセージを保持して再試行します。
+
+## 🔬 検証結果（ap-northeast-1 にデプロイ）
+
+2026-11-30 に、G インスタンスのクォータが 8 vCPU のアカウントへ `cdk deploy` でデプロイし、`test-inference.sh` と capacity provider のシステムログ（`/aws/lambda/capacity-provider/<name>`）で確認したあと、削除しました。
+
+### デプロイ
+
+| 段階（capacity provider のログ、UTC） | 時刻 | 経過 |
+|---------------------------------------|------|------|
+| 関数バージョンのアクティブ化を開始 | 11:40:25 | 0 秒 |
+| `Launching instance`（`g4dn.2xlarge`、ap-northeast-1c） | 11:40:29 | 4 秒 |
+| `Launched g4dn.2xlarge instance` | 11:41:05 | 40 秒 |
+| `Execution environment created`（イメージ取得と 4 ワーカーの初期化） | 11:42:50 | 2 分 25 秒 |
+| `Function version is active`、スタックのリソース完了 | 11:42:51 / 11:44:29 | |
+
+- **最初のデプロイは失敗しました。** `AWS::Lambda::CapacityProvider` が `The requested maximum vCPU count 8 is below the recommended minimum` で拒否されました。CloudFormation のスキーマは 2 から許しますが、API は 12 以上を求めます（aws-cdk-lib の L2 の検証値 12 は API と一致）。12 にしても、関数の `maxExecutionEnvironments` が 1 で、EC2 のクォータも 8 vCPU なので、動くのは 1 台だけです。アクティブ化の直後に `Scale-out blocked: capacity provider's maximum vCPU reached`（`currentVCPU 8, vCPULimit 12`）がログに出ました。
+- **Lambda が選んだのは `g6.2xlarge` ではなく `g4dn.2xlarge` でした。** `AcceleratorMemorySize: 16` では、条件を満たす最小の GPU（T4、16 GB）が最新世代より優先されます。L4 を使うなら `AcceleratorMemorySize: 24` にするか、`g6.*` だけを許可します。
+- **`AcceleratorConfig` は反映されていました**（`get-function-configuration --debug` の応答に `"AcceleratorConfig":{"AcceleratorCount":null,"AcceleratorMemorySize":16}`）。ただし AWS CLI 2.38.3 はこの項目を知らないため、`null` と表示します。
+- **インスタンスは `aws ec2 describe-instances` に出てきません**（VPC で絞り込んでも同じ）。EC2 の *managed resources*（`Operator.Principal = scaler.lambda.amazonaws.com`）として扱われ、`--include-managed-resources` を付けたときだけ一覧に出ます。伝播させた `Project` / `Environment` タグはインスタンスに付いていました。
+
+### 推論（`./test-inference.sh`）
+
+| 実行 | アップロードから全件の結果まで | バッチサイズ | バッチの推論時間（ウォーム） |
+|------|--------------------------------|-------------|------------------------------|
+| 8 枚 | 28 秒 | 1〜3 | 1 枚 9 ms、2 枚 14 ms、3 枚 20 ms |
+| 64 枚 | 42 秒（アップロードは逐次） | 1〜4 | 4 枚 23 ms |
+
+- すべての結果が `"gpuName": "Tesla T4"`、`"device": "cuda"` でした。DLQ は空のままでした。
+- ワーカーの PID は 4 つ（`PerExecutionEnvironmentMaxConcurrency: 4`）で、それぞれが初期化を行います。`initMs` は 1,662〜1,776 ms（ResNet-50 の読み込みと CUDA のウォームアップ）。各ワーカーの最初のバッチは 53〜71 ms、その後は 9〜23 ms でした。
+- GPU メモリの使用量（capacity provider の `GPUMemoryUsed`）は 4 ワーカーで 1.25 GB。`GPUUtilization` は 1 分平均で 1% 未満で、この量の ResNet-50 では T4 はほとんど空いています。
+- イベントソースマッピングが 4 つの同時実行枠にメッセージを振り分けるため、バッチは 4 枚以下にとどまりました。GPU のバッチを大きくするには、枠の数を上回る流量が必要です。`PerExecutionEnvironmentMaxConcurrency` を下げる方法もあります。
+- `AWS/Lambda` 名前空間・`CapacityProviderName` ディメンションで取れたメトリクス: `GPUUtilization`、`GPUMemoryUtilization`、`GPUMemoryUsed`、`GPUPowerUtilization`、`GPUAllocated`、`GPUAvailable`、`ExecutionEnvironmentGPU*`、`vCPU*`、`Memory*`、`ExecutionEnvironmentConcurrency*`。
+
+### ゼロまでの縮退と再起動
+
+11:48:53 に `put-function-scaling-config --qualifier '$LATEST.PUBLISHED' --function-scaling-config MinExecutionEnvironments=0,MaxExecutionEnvironments=1` を実行しました（最後の呼び出しは 11:47 ごろ）。
+
+| イベント | 時刻（UTC） |
+|---------|-------------|
+| スケーリング設定の更新 | 11:49:07 |
+| `Execution environment is being terminated` | 12:05:07（約 16 分後） |
+| `Workers scaling to zero`、Lambda のログに `Terminated i-...` | 12:06:06〜12:06:07 |
+| EC2 の状態が `shutting-down` | 12:06:19 |
+| EC2 の状態が `terminated` | 12:12:50（6 分半後） |
+
+実行環境がゼロの状態（12:06:24）で画像を 1 枚アップロードした結果:
+
+- Lambda は 12:07:09 から 20 秒ごとに、1a/1d/1c を順に変えながら起動を試み、毎回 **`You have requested more vCPU capacity than your current vCPU limit of 8 allows`** で失敗しました。`shutting-down` のインスタンスがまだクォータを使っていたためです。
+- 古いインスタンスが `terminated` になった後、12:13:50 の起動が成功し（12:14:24）、12:16:20 に実行環境ができ、アップロードから 597 秒後に結果が書かれました。
+- **クォータに余裕があれば、ゼロからのコールドスタートは約 2 分半**です（起動 34 秒、実行環境の作成 約 1 分 55 秒）。ゼロまで縮退させるなら、G インスタンスのクォータを 2 台分以上にしておかないと、すぐ後の再起動は古いインスタンスの終了を待つことになります。
+- EC2 の課金はインスタンスが `shutting-down` になった時点で止まるので、終了処理の 6 分半は課金されません。ただし、その間もクォータは使われています。
+
+### 今回の検証の費用
+
+`g4dn.2xlarge` 2 台を約 26 分と約 20 分、合計約 0.77 時間 × $1.114（オンデマンド + 9.75%）≈ **$0.86**。これにエンドポイント、ログ、ECR の保存料が数セント加わります。
 
 ## 🎯 設計判断とベストプラクティス
 
-### 1. GPU 専用の capacity provider を用意し、新しい世代から使う
+### 1. GPU 専用の capacity provider に 3 世代を並べる
 
 ```typescript
 // parameters/dev-params.ts
 capacity: {
   allowedInstanceTypes: ['g6.2xlarge', 'g5.2xlarge', 'g4dn.2xlarge'], // L4 24 GB, A10G 24 GB, T4 16 GB
-  maxVCpuCount: 8,
+  maxVCpuCount: 12, // Lambda API minimum
 },
-gpuFunction: { acceleratorMemorySizeGiB: 16, /* ... */ },
+gpuFunction: { acceleratorMemorySizeGiB: 16, maxExecutionEnvironments: 1, /* ... */ },
 ```
 
 - **3 ファミリーを並べる理由:** 1 つの AZ では GPU の空きが足りないことがよくあります。同じサイズで 3 世代を許可しておけば、デプロイを失敗させずに Lambda が別の世代に切り替えられます。`AcceleratorMemorySize: 16` なら `g4dn`（T4、16 GB）も候補に残ります。24 にすると G5 と G6 だけになります。
-- **サイズを 2xlarge にそろえる理由:** 3 つとも 8 vCPU、32 GiB なので、どのファミリーが選ばれても `MaxVCpuCount: 8` は「最大 1 台」を意味します。実行環境のホストメモリと vCPU も、どのタイプにも収まります。
-- **トレードオフ:** 東京リージョンでは `g4dn.2xlarge` が最も安い（$1.015/h、`g6.2xlarge` は $1.418/h）ものの、Lambda は新しい世代を優先します。世代よりコストを優先するなら、`g4dn.*` だけを許可します。
+- **サイズを 2xlarge にそろえる理由:** 3 つとも 8 vCPU、32 GiB なので、どのファミリーが選ばれても 1 台なら 8 vCPU のクォータに収まり、`maxExecutionEnvironments: 1` で 1 台に抑えられます。実行環境のホストメモリと vCPU も、どのタイプにも収まります。
+- **トレードオフ:** `AcceleratorMemorySize: 16` では、Lambda は `g4dn.2xlarge` を選びました。東京リージョンで最も安い（$1.015/h、`g6.2xlarge` は $1.418/h）一方、GPU は最も遅いタイプです。L4 を使うなら `AcceleratorMemorySize: 24`（g4dn は対象外になる）にするか、`g6.*` だけを許可します。
 - **`GpuCapacityProvider` コンストラクト**は、インスタンスファミリー（GPU 系のみ、`g4dn.metal` 以外）と vCPU の範囲を synth の前に検証します。
 
 ### 2. aws-cdk-lib がまだ扱っていない設定はエスケープハッチで書く
 
-aws-cdk-lib 2.277.0（2026-11-13）は GPU 対応の発表より前のリリースです。CloudFormation レジストリのスキーマには、3 つの設定がすでにあります。
+aws-cdk-lib 2.277.0（2026-11-13）は GPU 対応の発表より前のリリースです。CloudFormation レジストリのスキーマには、どちらの設定もすでにあります。
 
 | 足りない部分 | このパターンでの対処 |
 |-------------|---------------------|
 | `CfnFunction` に `acceleratorConfig` がない | `addPropertyOverride('AcceleratorConfig', { AcceleratorMemorySize: 16 })`。これがないと関数は CPU 関数として配置され、GPU が見えません。 |
 | aws-cdk-lib 同梱のスキーマ（`@aws-cdk/core:validateAgainstDefaultRules`）が `AcceleratorConfig` を `F3002 Additional properties are not allowed` で弾く | `Validations.of(cfnFunction).acknowledge({ id: 'CloudFormation-Validate::F3002', ... })` を、そのリソースに限って設定 |
-| L2 の `CapacityProvider` が 12 未満の `maxVCpuCount` を弾く（CloudFormation の下限は 2） | L2 には `maxVCpuCount` を渡さず、`CapacityProviderScalingConfig.MaxVCpuCount` を `addPropertyOverride` で書く |
-| `TargetTrackingScalingPolicy` に `cpuUtilization()` しかない | `targetGpuUtilization` を指定したときは、同じオーバーライドで `ScalingMode: Manual` と `LambdaCapacityProviderAverageGPUUtilization` を書く |
+| `TargetTrackingScalingPolicy` に `cpuUtilization()` しかない | `CapacityProviderScalingConfig`（`MaxVCpuCount` と、`targetGpuUtilization` を指定したときは `ScalingMode: Manual` と `LambdaCapacityProviderAverageGPUUtilization`）を `addPropertyOverride` で書く |
+
+CDK の不足ではないもの: L2 は 12 未満の `maxVCpuCount` を弾きますが、Lambda の API も同じく弾きます（`The requested maximum vCPU count 8 is below the recommended minimum`）。CloudFormation のスキーマの下限は 2 です。`GpuCapacityProvider` は 12〜15000 を検証します。
 
 それ以外は L2 をそのまま使います。オペレーターロール（`AWSLambdaManagedEC2ResourceOperator`）、`addFunction()`（capacity provider の設定、`PublishToLatestPublished`、`FunctionScalingConfig`）、タグの伝播です。aws-cdk-lib にプロパティが追加されたら、2 つのコンストラクトだけを直せば済みます。
 
@@ -142,7 +200,7 @@ NAT ゲートウェイは、東京リージョンで 1 AZ あたり $0.062/h に
 
 ### 7. dev は実行環境を 1 つ常駐させ、アイドル時はゼロまで縮退できるようにする
 
-`minExecutionEnvironments: 1` では GPU インスタンスが 1 台起動したままになり、アップロードは数秒で処理されます。`0` にするとキューが空の間は GPU の料金がかかりません。その代わり、次のアップロードで数分のコールドスタートが発生し、その間は SQS の再試行で吸収します。夜間バッチのような使い方なら、EventBridge Scheduler のユニバーサルターゲット（`lambda:putFunctionScalingConfig`）で 0 と 1 を時刻で切り替えられます。
+`minExecutionEnvironments: 1` では GPU インスタンスが 1 台起動したままになり、アップロードは数秒で処理されます。`0` にするとキューが空の間は GPU の料金がかかりません。その代わり、次のアップロードで約 2 分半のコールドスタートが発生し、その間はイベントソースマッピングが待ちます。夜間バッチのような使い方なら、EventBridge Scheduler のユニバーサルターゲット（`lambda:putFunctionScalingConfig`）で 0 と 1 を時刻で切り替えられます。
 
 ## 🏛️ Well-Architected との対応
 
@@ -153,7 +211,7 @@ NAT ゲートウェイは、東京リージョンで 1 AZ あたり $0.062/h に
 | **信頼性** | 3 AZ と 3 世代のインスタンスで GPU の確保先を広げる。SQS でバッファし、DLQ とアラームを設定。バッチの部分的な失敗に対応。DynamoDB の PITR。初期化タイムアウトにモデルのロード時間を含める。 |
 | **パフォーマンス効率** | GPU でまとめて推論。初期化中の CUDA ウォームアップ。重みをイメージに組み込み、実行時にダウンロードしない。GPU 使用率によるスケーリング。実行環境あたりの同時実行。 |
 | **コスト最適化** | `MaxVCpuCount` で台数の上限を設定。`minExecutionEnvironments: 0` でゼロまで縮退。NAT ではなくゲートウェイエンドポイント。EC2 部分には Savings Plans と リザーブドインスタンスが適用される。DynamoDB はオンデマンド。入力とログはライフサイクルで削除。 |
-| **持続可能性** | 処理があるときだけインスタンスを動かす（ゼロまで縮退）。新しい世代の GPU を優先（電力あたりの性能が高い）。アイドルの実行環境を増やさず、バッチで GPU を使い切る。 |
+| **持続可能性** | 処理があるときだけインスタンスを動かす（ゼロまで縮退）。モデルに足りる最小の GPU を使う。アイドルの実行環境を増やさず、バッチで GPU を使い切る。 |
 
 ## 💰 コスト最適化
 
@@ -195,8 +253,8 @@ NAT ゲートウェイは、東京リージョンで 1 AZ あたり $0.062/h に
 
 ### コストを下げる手段
 
-- **ゼロまで縮退させる**のが最も効果があります。最後の実行環境がなくなってから Lambda がインスタンスを終了するまで（通常は数分）、インスタンスの料金はかかり続けます。
-- レイテンシーが重要でなければ、**安いファミリーだけを許可する**（例: `g4dn.*`）。そうしないと Lambda は新しい世代を選びます。
+- **ゼロまで縮退させる**のが最も効果があります。ただしすぐには止まりません。検証では、`MinExecutionEnvironments` を 0 にしてから約 16 分後にアイドルの実行環境が終了し、その 1 分後にインスタンスが終了しました。アイドルになるたびにこの時間分の料金がかかります。
+- **`AcceleratorMemorySize` はモデルに足りる最小の値にする。** Lambda はこれを満たす最小の GPU を選ぶので（今回は最も安い `g4dn.2xlarge`）、値を大きくすると高いインスタンスに移ります。
 - EC2 部分には **Savings Plans とリザーブドインスタンス**が適用されます（管理手数料の率は変わりません）。
 - **CloudWatch Logs インターフェイスエンドポイント**（月 $30.66）は、関数のログを失ってもよい場合に限って外せます。dev ではエンドポイントを 1 AZ にすると $10.22 になります。
 
@@ -215,7 +273,7 @@ NAT ゲートウェイは、東京リージョンで 1 AZ あたり $0.062/h に
 
 - デプロイには、通常の Lambda の権限に加えて、capacity provider の ARN に対する `lambda:PassCapacityProvider` が必要です。CDK の CloudFormation 実行ロールには含まれますが、権限を絞ったパイプラインのロールには含まれていないことがあります。
 - Lambda はサービスリンクロール `AWSServiceRoleForLambda` を使ってインスタンスを管理します。
-- インスタンスは利用者のアカウントにあり、`ec2 describe-instances` で見えますが、ログインや変更はできません。
+- インスタンスは利用者のアカウントに EC2 の managed resources（`Operator.Principal = scaler.lambda.amazonaws.com`）としてあります。`ec2 describe-instances` は `--include-managed-resources` を付けたときだけ一覧に出します。ログインや変更はできません。
 
 ### CDK Nag
 
@@ -257,7 +315,7 @@ npm run diff -w workspaces/lambda-managed-instances-gpu
 npm run stage:deploy:all -w workspaces/lambda-managed-instances-gpu
 ```
 
-関数リソースは `$LATEST.PUBLISHED` がアクティブになるまで完了しません。この中に、最初の GPU インスタンスの起動とイメージの取得が含まれます。
+関数リソースは `$LATEST.PUBLISHED` がアクティブになるまで完了しません。この中に、最初の GPU インスタンスの起動とイメージの取得が含まれます（検証では関数リソースに約 5 分、最初の ECR へのイメージのアップロードに約 2 分半）。
 
 出力: `BucketName`、`InputPrefix`、`ResultTableName`、`QueueUrl`、`DeadLetterQueueUrl`、`FunctionName`、`CapacityProviderName`、`DashboardName`。
 
@@ -275,7 +333,7 @@ aws dynamodb get-item --table-name <ResultTableName> --key '{"objectKey":{"S":"i
 
 # Lambda が起動したインスタンスを確認する
 aws lambda get-capacity-provider --capacity-provider-name <CapacityProviderName>
-aws ec2 describe-instances --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=running \
+aws ec2 describe-instances --include-managed-resources --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=running \
   --query 'Reservations[].Instances[].[InstanceId,InstanceType,Placement.AvailabilityZone]' --output table
 ```
 
@@ -293,7 +351,7 @@ test/
 ```
 
 ```bash
-npm test -w workspaces/lambda-managed-instances-gpu                # 41 テスト
+npm test -w workspaces/lambda-managed-instances-gpu                # 40 テスト
 npm run test:snapshot:update -w workspaces/lambda-managed-instances-gpu
 ```
 
@@ -333,7 +391,11 @@ LMI のコンテナ関数は、SOCI インデックス（マニフェスト v2�
 
 ### `cdk deploy` が関数で待たされ、容量不足やクォータのエラーで失敗する
 
-G インスタンスの vCPU クォータは既定で 0 です。`L-DB2E81BA` を確認してください（前提条件を参照）。`maxVCpuCount` が、許可したインスタンス 1 台の vCPU 数以上であることも確認します。
+G インスタンスの vCPU クォータは既定で 0 です。`L-DB2E81BA` を確認してください（前提条件を参照）。ゼロまで縮退させた後の再起動が、capacity provider のログで `You have requested more vCPU capacity than your current vCPU limit of 8 allows` になる場合は、前のインスタンスがまだ `shutting-down` でクォータを使っています（検証では 6 分半）。Lambda は 20 秒ごとに再試行し、古いインスタンスがなくなれば起動します。
+
+### `The requested maximum vCPU count 8 is below the recommended minimum`
+
+CloudFormation のスキーマは 2 から許しますが、Lambda の API は 12 未満の `MaxVCpuCount` を受け付けません。12 以上にして、台数は `maxExecutionEnvironments`（と EC2 のクォータ）で抑えます。
 
 ### `cdk synth` が `F3002 Additional properties are not allowed ('AcceleratorConfig' was unexpected)` で失敗する
 
@@ -341,7 +403,15 @@ aws-cdk-lib に同梱のスキーマが GPU 対応より古いためです。`Gp
 
 ### `maxVCpuCount must be between 12 and 15000`
 
-L2 の `CapacityProvider` の検証です。L2 に `maxVCpuCount` を渡さず、オーバーライドで書く `GpuCapacityProvider` 経由で設定します。
+`GpuCapacityProvider`（と L2 の `CapacityProvider`）の検証です。上の Lambda API の下限に合わせています。
+
+### `get-function-configuration` で `"AcceleratorConfig": null` と表示される
+
+AWS CLI 2.38.3 はこの項目をまだ知らず、表示から落とします。`--debug` で生の応答（`"AcceleratorConfig":{"AcceleratorCount":null,"AcceleratorMemorySize":16}`）か、デプロイ済みのテンプレートで確認します。
+
+### `aws ec2 describe-instances` に GPU インスタンスが出てこない
+
+`--include-managed-resources` を付けます。Lambda Managed Instances のインスタンスは EC2 の managed resources で、VPC やタグで絞り込んでも既定では表示されません。
 
 ### `CreateFunction` が accelerator memory に関する `InvalidParameterValueException` で失敗する
 
@@ -349,11 +419,11 @@ L2 の `CapacityProvider` の検証です。L2 に `maxVCpuCount` を渡さず�
 
 ### 結果に `"device": "cpu"` が入る
 
-関数に `AcceleratorConfig` がなく、CPU の実行環境で動いています。`aws lambda get-function-configuration --query AcceleratorConfig` で確認します。
+関数に `AcceleratorConfig` がなく、CPU の実行環境で動いています。デプロイ済みのテンプレートか `get-function-configuration --debug` で確認します（上を参照）。
 
 ### ゼロまで縮退した後、メッセージがキューに残る
 
-最初の数分は想定どおりの動作です。インスタンスの起動中は呼び出しがスロットルされ、SQS は可視性タイムアウト（関数タイムアウトの 6 倍）の後に再試行します。DLQ に入ってしまう場合は、`maxReceiveCount` を上げるか、`minExecutionEnvironments: 1` のままにします。
+最初の数分は想定どおりの動作です。インスタンスが起動するまで、イベントソースマッピングがメッセージを保持します（クォータに余裕があれば約 2 分半、検証で古いインスタンスがクォータを使っていたときは 10 分）。DLQ に入ってしまう場合は、`maxReceiveCount` を上げるか、`minExecutionEnvironments: 1` のままにします。
 
 ### 関数のログが出ない
 
@@ -365,12 +435,14 @@ CloudWatch Logs インターフェイスエンドポイントがないか、そ�
 npm run stage:destroy:all -w workspaces/lambda-managed-instances-gpu
 ```
 
-関数と capacity provider を削除すると、Lambda がインスタンスを終了します。プロジェクトのタグが付いた G 系インスタンスが残っていないことを確認します。
+関数と capacity provider を削除すると、Lambda がインスタンスを終了します（検証ではスタックの削除に約 10 分かかり、その間にインスタンスが `terminated` になりました）。プロジェクトのタグが付いた G 系インスタンスが残っていないことを確認します。
 
 ```bash
-aws ec2 describe-instances --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=pending,running \
+aws ec2 describe-instances --include-managed-resources --filters Name=tag:Project,Values=myproject Name=instance-state-name,Values=pending,running \
   --query 'Reservations[].Instances[].InstanceId'
 ```
+
+capacity provider のシステムログのロググループ（`/aws/lambda/capacity-provider/<name>`）は CloudFormation ではなくサービスが作るため、`cdk destroy` の後も残ります。`aws logs delete-log-group` で削除します。
 
 CDK のアセット用リポジトリには 5 GB のイメージが残ります。不要なら `cdk-*-container-assets-*` から古いイメージを削除します。
 

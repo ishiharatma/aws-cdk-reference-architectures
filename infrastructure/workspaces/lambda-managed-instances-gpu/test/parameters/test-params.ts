@@ -12,7 +12,7 @@ const testParams: EnvParams = {
   maxAzs: 3,
   capacity: {
     allowedInstanceTypes: ['g6.2xlarge', 'g5.2xlarge', 'g4dn.2xlarge'],
-    maxVCpuCount: 8,
+    maxVCpuCount: 12,
   },
   gpuFunction: {
     acceleratorMemorySizeGiB: 16,
