@@ -927,5 +927,17 @@
     "level": 300,
     "date": "2026-11-30",
     "articles": {}
+  },
+  {
+    "id": "lambda-durable-functions-microvms",
+    "title": "Sandbox jobs with approval: Lambda durable functions orchestrating a Lambda MicroVM",
+    "description": "One Lambda durable function runs a two-phase job in an isolated Lambda MicroVM: a plan command, a human approval, then an apply command in the same MicroVM with the plan's files and memory still in place. The workflow creates each callback before launching or dispatching (the callback ID travels in the /run hook payload), suspends the MicroVM while it waits for the approver so neither side uses compute, resumes it and POSTs the apply order to the MicroVM endpoint, and terminates it in a finally block. An in-VM agent runs commands as an unprivileged user, blocks the metadata endpoint for that user with policy routing (it served the execution role credentials to any process; iptables and nftables do not work in the MicroVM kernel), and reports through durable callbacks with heartbeats, so a dead sandbox fails the job in 90 seconds instead of at the callback timeout. The 8-hour MicroVM lifetime bounds the approval wait and is checked at synth time. Deploy-verified: suspend/resume kept /workspace and /dev/shm, plan failure, plan time limit, approval expiry, a MicroVM killed mid-plan, idempotent starts, and an in-flight job across a deploy.",
+    "image": "lambda-durable-functions-microvms/overview.drawio.svg",
+    "tags": ["CDK", "TypeScript", "Lambda", "Lambda durable functions", "Lambda MicroVMs", "API Gateway", "DynamoDB", "SQS", "EventBridge", "SNS", "Serverless"],
+    "link": "lambda-durable-functions-microvms",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-11-30",
+    "articles": {}
   }
 ]

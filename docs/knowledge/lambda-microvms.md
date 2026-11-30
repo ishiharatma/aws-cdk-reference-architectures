@@ -236,3 +236,32 @@ Verified 2026-10-08 with `code-server-ec2-vs-lambda-microvms`.
 - **`ec2.NatProvider.instanceV2` with `t4g.nano` on Amazon Linux 2023 does not configure NAT.** Boot-time `yum install iptables-services` is `Killed` for lack of memory, `iptables` is absent, the stack succeeds and routes look healthy, but private subnets cannot get out. `t4g.micro` works. Changing the size later does not rerun UserData; recreating the instance does (for example, switching to a gateway and back).
 
 See also [network-firewall-inspection.md](network-firewall-inspection.md) for the routing recipe.
+
+## Driven by a Lambda durable function (`lambda-durable-functions-microvms`, verified 2026-11-30)
+
+- **Suspend and resume keep memory and disk.** A file in `/workspace` and a value in `/dev/shm` written before
+  `SuspendMicrovm` were read after `ResumeMicrovm`. The `suspend` and `resume` hooks were both called.
+- **Timing (ap-northeast-1, arm64, 1 GiB, Node.js 22 image):** `RunMicrovm` returned in about 0.2 s and the
+  `/run` hook arrived 0.9 s later; a step calling `GetMicrovm` + `SuspendMicrovm` took 0.16 s; the `resume`
+  hook arrived 0.24 s after a step started `GetMicrovm` + `ResumeMicrovm`; image build plus stack creation 251 s.
+- **`TerminateMicrovm` works on a `SUSPENDED` MicroVM** without resuming it first (`stateReason: Success.`).
+- **The metadata endpoint gives the execution role's credentials to any process in the MicroVM.** A job run as
+  uid 1000 (non-root, empty environment) got an IMDSv2 token from `PUT http://169.254.169.254/latest/api/token` and
+  then `meta-data/iam/security-credentials/execution_role` returned `Code: Success` with `ASIA…` temporary keys.
+  Clearing the environment is not isolation. The same process could not read `/proc/1/environ` and reached the
+  internet over `INTERNET_EGRESS`.
+- **Blocking it for one uid: netfilter is not usable, policy routing is.** With the default capabilities,
+  `iptables` fails `Permission denied (you must be root)` even as root; set `additionalOsCapabilities: ['ALL']`
+  (the only value). Then the iptables owner match fails (`Extension owner revision 0 not supported, missing kernel
+  module?`) and an nftables `inet` table with `meta skuid … reject` fails (`Operation not supported`). What works:
+  `ip route add unreachable 169.254.0.0/16 table 100` + `ip rule add uidrange 1000-1000 lookup 100 priority 100`
+  (package `iproute2`). Result for uid 1000: `curl` exit 7, no token; internet unaffected; root keeps the endpoint.
+  `ip route show table 100` errors with `FIB table does not exist` until the first route is added.
+- **Network configuration made before the image snapshot survives into every MicroVM**: the rule installed by
+  the entrypoint at build time was present at `/run` without being added again.
+- **`clientToken` on `RunMicrovm`** is the idempotency handle for a retried orchestration step (job ID used here).
+- **`idlePolicy.suspendedDurationSeconds` did not end a MicroVM suspended with `SuspendMicrovm`.** With 420 s it was
+  still `SUSPENDED` 7.5 minutes after the suspend; it ended at `maximumDurationInSeconds` (1,320 s after launch) with
+  `stateReason: MicroVM exceeded maximum lifetime.` Use `maximumDurationInSeconds` as the backstop for anything an
+  orchestrator might fail to terminate.
+- **`get-microvm` echoes the idle policy and `maximumDurationInSeconds`** passed at `RunMicrovm`.

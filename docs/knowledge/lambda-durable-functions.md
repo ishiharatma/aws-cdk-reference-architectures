@@ -70,3 +70,30 @@ with its three published versions: `list-versions-by-function` returned `Resourc
 afterwards. Retaining versions therefore protects in-flight executions across deploys, not across a
 stack deletion. Stop running executions first (`StopDurableExecution`); CloudFormation otherwise
 waits for them when deleting the function.
+
+## Orchestrating an external worker with callbacks (verified 2026-11-30)
+
+From [`lambda-durable-functions-microvms`](../../infrastructure/workspaces/lambda-durable-functions-microvms/), where a durable
+function hands callback IDs to a Lambda MicroVM agent (`@aws/durable-execution-sdk-js` 2.7.1).
+
+- **A callback can complete before the step that handed out its ID has finished.** The agent completed
+  `apply-result` at 14:36:45.876; the step that POSTed the ID to it (`dispatch-apply`) reported
+  `StepSucceeded` at 14:36:46.028, and the execution continued normally. Create the callback with
+  `context.createCallback()` first, hand out its ID inside a later step, then await the promise.
+- **`heartbeatTimeout` counts from the last heartbeat.** With `heartbeatTimeout: 90 s` and heartbeats every
+  30 s, a worker killed at 14:38:10 produced `CallbackTimedOut` at 14:39:28.8 (90 s after its last
+  heartbeat), long before the 720 s `timeout`. The SDK raises `CallbackTimeoutError` for both kinds;
+  `CallbackStartedDetails` in the history shows `HeartbeatTimeout` and `Timeout`.
+- **Callback `timeout` is exact.** A 2-minute approval wait: `CallbackStarted` 14:41:28.865,
+  `CallbackTimedOut` 14:43:28.865.
+- **The callback ID is not opaque random data**: it is base64 and decodes to text that includes the durable
+  execution ARN plus generated IDs. Do not log it as if it revealed nothing, and do not rely on it being
+  unguessable without the random part.
+- **A worker that calls back with the execution role needs only**
+  `lambda:SendDurableExecutionCallback{Success,Failure,Heartbeat}` on `<function-arn>:*`.
+- **`StopDurableExecution` skips `finally`.** Compensation in a `finally` block (terminating the worker) did
+  not run; the external resource stayed. A `finally` block does not run during a durable wait either, because
+  a wait is a promise that never settles.
+- **`LocalDurableTestRunner` (testing SDK 1.3.x) can finish several callbacks in one invocation** when the
+  test sends them quickly: a job with three callbacks reported two invocations, so do not assert one
+  invocation per callback.

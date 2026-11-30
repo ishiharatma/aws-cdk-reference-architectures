@@ -1,0 +1,1913 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`LambdaDurableFunctionsMicrovmsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "ApiUrl": {
+      "Description": "REST API base URL (IAM auth)",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "JobsApiFE3EF639",
+            },
+            ".execute-api.ap-northeast-1.",
+            {
+              "Ref": "AWS::URLSuffix",
+            },
+            "/",
+            {
+              "Ref": "JobsApiDeploymentStagetestAF807EB1",
+            },
+            "/",
+          ],
+        ],
+      },
+    },
+    "JobsApiEndpoint688FA854": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "JobsApiFE3EF639",
+            },
+            ".execute-api.ap-northeast-1.",
+            {
+              "Ref": "AWS::URLSuffix",
+            },
+            "/",
+            {
+              "Ref": "JobsApiDeploymentStagetestAF807EB1",
+            },
+            "/",
+          ],
+        ],
+      },
+    },
+    "JobsTableName": {
+      "Value": {
+        "Ref": "JobsTable1970BC16",
+      },
+    },
+    "MicrovmImageArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "SandboxImage",
+          "ImageArn",
+        ],
+      },
+    },
+    "MicrovmLogGroupName": {
+      "Value": {
+        "Ref": "MicrovmLogGroup050CA0A7",
+      },
+    },
+    "WorkflowAliasArn": {
+      "Description": "Qualified ARN used to start executions",
+      "Value": {
+        "Ref": "WorkflowLiveAliasACF3BD1F",
+      },
+    },
+    "WorkflowDlqUrl": {
+      "Value": {
+        "Ref": "WorkflowDlq64416DC0",
+      },
+    },
+    "WorkflowFunctionName": {
+      "Value": {
+        "Ref": "WorkflowFunction9B932173",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlertTopic2720D535": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+        "TopicName": "test-test-ldfm-alerts",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlertTopicPolicy3376BC02": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlertTopic2720D535",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlertTopic2720D535",
+              },
+              "Sid": "1",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlertTopic2720D535",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlertTopicopsexamplecom6DA82EC4": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlertTopic2720D535",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "ApiAccessLogGroupCEA70788": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "GetJobFunction2FA3064D": {
+      "DependsOn": [
+        "GetJobFunctionServiceRoleDefaultPolicy8A703E68",
+        "GetJobFunctionServiceRole5377E145",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "4bcb2d6c0ba2aca3ce758b22f1e2bcbb33032dc8ff12e2b9b0002bdd58cef70a.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "JobsTable1970BC16",
+            },
+          },
+        },
+        "FunctionName": "test-test-ldfm-get-job",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "GetJobLogGroupD18D9560",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "GetJobFunctionServiceRole5377E145",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "GetJobFunctionServiceRole5377E145": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "GetJobFunctionServiceRoleDefaultPolicy8A703E68": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "GetJobFunctionServiceRoleDefaultPolicy8A703E68",
+        "Roles": [
+          {
+            "Ref": "GetJobFunctionServiceRole5377E145",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "GetJobLogGroupD18D9560": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "JobsApiAccount3C6A02C5": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "JobsApiFE3EF639",
+      ],
+      "Properties": {
+        "CloudWatchRoleArn": {
+          "Fn::GetAtt": [
+            "JobsApiCloudWatchRoleB5DB4EE3",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::ApiGateway::Account",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "JobsApiBodyValidatorBC86D9CB": {
+      "Properties": {
+        "Name": "validate-body",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+        "ValidateRequestBody": true,
+        "ValidateRequestParameters": true,
+      },
+      "Type": "AWS::ApiGateway::RequestValidator",
+    },
+    "JobsApiCloudWatchRoleB5DB4EE3": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "apigateway.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "JobsApiCreateJobModel6BE9E2AE": {
+      "Properties": {
+        "ContentType": "application/json",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+        "Schema": {
+          "$schema": "http://json-schema.org/draft-04/schema#",
+          "additionalProperties": false,
+          "properties": {
+            "applyCommand": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string",
+            },
+            "planCommand": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string",
+            },
+          },
+          "required": [
+            "planCommand",
+            "applyCommand",
+          ],
+          "type": "object",
+        },
+      },
+      "Type": "AWS::ApiGateway::Model",
+    },
+    "JobsApiDecisionModel546E264E": {
+      "Properties": {
+        "ContentType": "application/json",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+        "Schema": {
+          "$schema": "http://json-schema.org/draft-04/schema#",
+          "additionalProperties": false,
+          "properties": {
+            "approved": {
+              "type": "boolean",
+            },
+            "comment": {
+              "maxLength": 1000,
+              "type": "string",
+            },
+          },
+          "required": [
+            "approved",
+          ],
+          "type": "object",
+        },
+      },
+      "Type": "AWS::ApiGateway::Model",
+    },
+    "JobsApiDeployment652DAB985e1d5a93228be7b1b0b1ffbf5e0515aa": {
+      "DependsOn": [
+        "JobsApiBodyValidatorBC86D9CB",
+        "JobsApiCreateJobModel6BE9E2AE",
+        "JobsApiDecisionModel546E264E",
+        "JobsApijobsjobIddecisionPOSTA08F5981",
+        "JobsApijobsjobIddecisionBCC909C6",
+        "JobsApijobsjobIdGET8D77ED8D",
+        "JobsApijobsjobId37057EAC",
+        "JobsApijobsPOST6D297CE3",
+        "JobsApijobs71BD8C69",
+      ],
+      "Metadata": {
+        "aws:cdk:do-not-refactor": true,
+      },
+      "Properties": {
+        "Description": "Sandbox jobs run in Lambda MicroVMs, orchestrated by a Lambda durable function",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Deployment",
+    },
+    "JobsApiDeploymentStagetestAF807EB1": {
+      "DependsOn": [
+        "JobsApiAccount3C6A02C5",
+      ],
+      "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "ApiAccessLogGroupCEA70788",
+              "Arn",
+            ],
+          },
+          "Format": "{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","user":"$context.identity.user","caller":"$context.identity.caller","requestTime":"$context.requestTime","httpMethod":"$context.httpMethod","resourcePath":"$context.resourcePath","status":"$context.status","protocol":"$context.protocol","responseLength":"$context.responseLength"}",
+        },
+        "DeploymentId": {
+          "Ref": "JobsApiDeployment652DAB985e1d5a93228be7b1b0b1ffbf5e0515aa",
+        },
+        "MethodSettings": [
+          {
+            "DataTraceEnabled": false,
+            "HttpMethod": "*",
+            "LoggingLevel": "INFO",
+            "MetricsEnabled": true,
+            "ResourcePath": "/*",
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5,
+          },
+        ],
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+        "StageName": "test",
+      },
+      "Type": "AWS::ApiGateway::Stage",
+    },
+    "JobsApiFE3EF639": {
+      "Properties": {
+        "Description": "Sandbox jobs run in Lambda MicroVMs, orchestrated by a Lambda durable function",
+        "Name": "test-test-ldfm-jobs-api",
+      },
+      "Type": "AWS::ApiGateway::RestApi",
+    },
+    "JobsApijobs71BD8C69": {
+      "Properties": {
+        "ParentId": {
+          "Fn::GetAtt": [
+            "JobsApiFE3EF639",
+            "RootResourceId",
+          ],
+        },
+        "PathPart": "jobs",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+    },
+    "JobsApijobsPOST6D297CE3": {
+      "Properties": {
+        "AuthorizationType": "AWS_IAM",
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "StartJobFunction73FF5AFA",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "RequestModels": {
+          "application/json": {
+            "Ref": "JobsApiCreateJobModel6BE9E2AE",
+          },
+        },
+        "RequestParameters": {
+          "method.request.header.Idempotency-Key": false,
+        },
+        "RequestValidatorId": {
+          "Ref": "JobsApiBodyValidatorBC86D9CB",
+        },
+        "ResourceId": {
+          "Ref": "JobsApijobs71BD8C69",
+        },
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+    },
+    "JobsApijobsPOSTApiPermissionLambdaDurableFunctionsMicrovmsJobsApi16558908POSTjobs516E16C5": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartJobFunction73FF5AFA",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/",
+              {
+                "Ref": "JobsApiDeploymentStagetestAF807EB1",
+              },
+              "/POST/jobs",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsApijobsPOSTApiPermissionTestLambdaDurableFunctionsMicrovmsJobsApi16558908POSTjobsDAE2FBF3": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "StartJobFunction73FF5AFA",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/test-invoke-stage/POST/jobs",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsApijobsjobId37057EAC": {
+      "Properties": {
+        "ParentId": {
+          "Ref": "JobsApijobs71BD8C69",
+        },
+        "PathPart": "{jobId}",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+    },
+    "JobsApijobsjobIdGET8D77ED8D": {
+      "Properties": {
+        "AuthorizationType": "AWS_IAM",
+        "HttpMethod": "GET",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "GetJobFunction2FA3064D",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "RequestValidatorId": {
+          "Ref": "JobsApiBodyValidatorBC86D9CB",
+        },
+        "ResourceId": {
+          "Ref": "JobsApijobsjobId37057EAC",
+        },
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+    },
+    "JobsApijobsjobIdGETApiPermissionLambdaDurableFunctionsMicrovmsJobsApi16558908GETjobsjobId9D08B7F7": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "GetJobFunction2FA3064D",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/",
+              {
+                "Ref": "JobsApiDeploymentStagetestAF807EB1",
+              },
+              "/GET/jobs/*",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsApijobsjobIdGETApiPermissionTestLambdaDurableFunctionsMicrovmsJobsApi16558908GETjobsjobIdD526EA55": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "GetJobFunction2FA3064D",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/test-invoke-stage/GET/jobs/*",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsApijobsjobIddecisionBCC909C6": {
+      "Properties": {
+        "ParentId": {
+          "Ref": "JobsApijobsjobId37057EAC",
+        },
+        "PathPart": "decision",
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+    },
+    "JobsApijobsjobIddecisionPOSTA08F5981": {
+      "Properties": {
+        "AuthorizationType": "AWS_IAM",
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "SubmitDecisionFunction0AC4FAB3",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "RequestModels": {
+          "application/json": {
+            "Ref": "JobsApiDecisionModel546E264E",
+          },
+        },
+        "RequestValidatorId": {
+          "Ref": "JobsApiBodyValidatorBC86D9CB",
+        },
+        "ResourceId": {
+          "Ref": "JobsApijobsjobIddecisionBCC909C6",
+        },
+        "RestApiId": {
+          "Ref": "JobsApiFE3EF639",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+    },
+    "JobsApijobsjobIddecisionPOSTApiPermissionLambdaDurableFunctionsMicrovmsJobsApi16558908POSTjobsjobIddecision1534DFAF": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SubmitDecisionFunction0AC4FAB3",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/",
+              {
+                "Ref": "JobsApiDeploymentStagetestAF807EB1",
+              },
+              "/POST/jobs/*/decision",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsApijobsjobIddecisionPOSTApiPermissionTestLambdaDurableFunctionsMicrovmsJobsApi16558908POSTjobsjobIddecisionDD2606F1": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "SubmitDecisionFunction0AC4FAB3",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "JobsApiFE3EF639",
+              },
+              "/test-invoke-stage/POST/jobs/*/decision",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "JobsTable1970BC16": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "jobId",
+            "AttributeType": "S",
+          },
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "KeySchema": [
+          {
+            "AttributeName": "jobId",
+            "KeyType": "HASH",
+          },
+        ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+        },
+        "SSESpecification": {
+          "SSEEnabled": true,
+        },
+        "TableName": "test-test-ldfm-jobs",
+      },
+      "Type": "AWS::DynamoDB::Table",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "MicrovmExecutionRole1ADA6FF9": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Assumed by sandbox MicroVMs; the agent completes durable callbacks with it",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "MicrovmExecutionRoleDefaultPolicy2F5F9AAC": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "lambda:SendDurableExecutionCallbackSuccess",
+                "lambda:SendDurableExecutionCallbackFailure",
+                "lambda:SendDurableExecutionCallbackHeartbeat",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "WorkflowFunction9B932173",
+                        "Arn",
+                      ],
+                    },
+                    ":*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "MicrovmLogGroup050CA0A7",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "MicrovmExecutionRoleDefaultPolicy2F5F9AAC",
+        "Roles": [
+          {
+            "Ref": "MicrovmExecutionRole1ADA6FF9",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "MicrovmImageBuildRole04A0F8FE": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Assumed by Lambda MicroVMs while building the sandbox image",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "MicrovmImageBuildRoleDefaultPolicy1AFC78A1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":s3:::cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":s3:::cdk-hnb659fds-assets-123456789012-ap-northeast-1/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "MicrovmLogGroup050CA0A7",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "MicrovmImageBuildRoleDefaultPolicy1AFC78A1",
+        "Roles": [
+          {
+            "Ref": "MicrovmImageBuildRole04A0F8FE",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "MicrovmLogGroup050CA0A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/lambda-microvms/test-test-ldfm-sandbox",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SandboxImage": {
+      "DependsOn": [
+        "MicrovmImageBuildRoleDefaultPolicy1AFC78A1",
+        "MicrovmImageBuildRole04A0F8FE",
+        "MicrovmLogGroup050CA0A7",
+      ],
+      "Properties": {
+        "AdditionalOsCapabilities": [
+          "ALL",
+        ],
+        "BaseImageArn": "arn:aws:lambda:ap-northeast-1:aws:microvm-image:al2023-1",
+        "BaseImageVersion": "1",
+        "BuildRoleArn": {
+          "Fn::GetAtt": [
+            "MicrovmImageBuildRole04A0F8FE",
+            "Arn",
+          ],
+        },
+        "CodeArtifact": {
+          "Uri": "s3://cdk-hnb659fds-assets-123456789012-ap-northeast-1/d4cfe3193f4b09be39998fffe389893610f89ad49110b1797d5ccedad0674dbb.zip",
+        },
+        "CpuConfigurations": [
+          {
+            "Architecture": "ARM_64",
+          },
+        ],
+        "Description": "Sandbox for durable-function jobs: an agent that runs plan/apply commands",
+        "EgressNetworkConnectors": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":lambda:ap-northeast-1:aws:network-connector:aws-network-connector:INTERNET_EGRESS",
+              ],
+            ],
+          },
+        ],
+        "EnvironmentVariables": [
+          {
+            "Key": "CALLBACK_REGION",
+            "Value": "ap-northeast-1",
+          },
+        ],
+        "Hooks": {
+          "MicrovmHooks": {
+            "Resume": "ENABLED",
+            "ResumeTimeoutInSeconds": 15,
+            "Run": "ENABLED",
+            "RunTimeoutInSeconds": 30,
+            "Suspend": "ENABLED",
+            "SuspendTimeoutInSeconds": 15,
+            "Terminate": "ENABLED",
+            "TerminateTimeoutInSeconds": 15,
+          },
+          "MicrovmImageHooks": {
+            "Ready": "ENABLED",
+            "ReadyTimeoutInSeconds": 60,
+            "Validate": "ENABLED",
+            "ValidateTimeoutInSeconds": 60,
+          },
+          "Port": 8080,
+        },
+        "Logging": {
+          "CloudWatch": {
+            "LogGroup": {
+              "Ref": "MicrovmLogGroup050CA0A7",
+            },
+          },
+        },
+        "Name": "test-test-ldfm-sandbox",
+        "Resources": [
+          {
+            "MinimumMemoryInMiB": 1024,
+          },
+        ],
+      },
+      "Type": "AWS::Lambda::MicrovmImage",
+    },
+    "StartJobFunction73FF5AFA": {
+      "DependsOn": [
+        "StartJobFunctionServiceRoleDefaultPolicy363EEFE1",
+        "StartJobFunctionServiceRole6E16BB3C",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "078eeec1bde738ce2d30fb04c3400c495debab0108fd98ca0e370f0d7b2d38f8.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "JobsTable1970BC16",
+            },
+            "WORKFLOW_FUNCTION_ARN": {
+              "Ref": "WorkflowLiveAliasACF3BD1F",
+            },
+          },
+        },
+        "FunctionName": "test-test-ldfm-start-job",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "StartJobLogGroup0BFB1F99",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "StartJobFunctionServiceRole6E16BB3C",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "StartJobFunctionServiceRole6E16BB3C": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "StartJobFunctionServiceRoleDefaultPolicy363EEFE1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "WorkflowLiveAliasACF3BD1F",
+              },
+            },
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "StartJobFunctionServiceRoleDefaultPolicy363EEFE1",
+        "Roles": [
+          {
+            "Ref": "StartJobFunctionServiceRole6E16BB3C",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "StartJobLogGroup0BFB1F99": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SubmitDecisionFunction0AC4FAB3": {
+      "DependsOn": [
+        "SubmitDecisionFunctionServiceRoleDefaultPolicyFD889AA5",
+        "SubmitDecisionFunctionServiceRoleC71324C7",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "7dcc0378b95c16f4a142fe6fe38db424c5633b8fa8740decf9b0a8b63d228cb7.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "JobsTable1970BC16",
+            },
+          },
+        },
+        "FunctionName": "test-test-ldfm-submit-decision",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "SubmitDecisionLogGroupB9710F60",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "SubmitDecisionFunctionServiceRoleC71324C7",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "SubmitDecisionFunctionServiceRoleC71324C7": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SubmitDecisionFunctionServiceRoleDefaultPolicyFD889AA5": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "lambda:SendDurableExecutionCallbackSuccess",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "WorkflowFunction9B932173",
+                        "Arn",
+                      ],
+                    },
+                    ":*",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SubmitDecisionFunctionServiceRoleDefaultPolicyFD889AA5",
+        "Roles": [
+          {
+            "Ref": "SubmitDecisionFunctionServiceRoleC71324C7",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SubmitDecisionLogGroupB9710F60": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "TopicKeyAlias7728FB4F": {
+      "Properties": {
+        "AliasName": "alias/test-test-ldfm-topics",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "TopicKeyB2E0C9CB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "test-test-ldfm SNS topic encryption",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "WorkflowDlq64416DC0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "test-test-ldfm-workflow-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "WorkflowDlqAlarm509191CA": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlertTopic2720D535",
+          },
+        ],
+        "AlarmDescription": "Original events of failed durable executions are waiting in the DLQ",
+        "AlarmName": "test-test-ldfm-workflow-dlq-not-empty",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "WorkflowDlq64416DC0",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "WorkflowDlqPolicyAF8BCC79": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WorkflowDlq64416DC0",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "WorkflowDlq64416DC0",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "WorkflowFailedRule00DA4146": {
+      "Properties": {
+        "Description": "Durable executions of the sandbox job workflow that ended abnormally",
+        "EventPattern": {
+          "detail": {
+            "functionArn": [
+              {
+                "prefix": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "WorkflowFunction9B932173",
+                          "Arn",
+                        ],
+                      },
+                      ":",
+                    ],
+                  ],
+                },
+              },
+            ],
+            "status": [
+              "FAILED",
+              "TIMED_OUT",
+              "STOPPED",
+            ],
+          },
+          "detail-type": [
+            "Durable Execution Status Change",
+          ],
+          "source": [
+            "aws.lambda",
+          ],
+        },
+        "Name": "test-test-ldfm-workflow-failed",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "AlertTopic2720D535",
+            },
+            "Id": "Target0",
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "WorkflowFunction9B932173": {
+      "DependsOn": [
+        "WorkflowFunctionServiceRoleDefaultPolicy3260C7E7",
+        "WorkflowFunctionServiceRole7444ED13",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "bd7fe3035bb9e65621af0e31f0138d067293b68c8098e2b9521f41e0176f153a.zip",
+        },
+        "DeadLetterConfig": {
+          "TargetArn": {
+            "Fn::GetAtt": [
+              "WorkflowDlq64416DC0",
+              "Arn",
+            ],
+          },
+        },
+        "Description": "Durable sandbox job workflow (invoke through the live alias only)",
+        "DurableConfig": {
+          "ExecutionTimeout": 86400,
+          "RetentionPeriodInDays": 7,
+        },
+        "Environment": {
+          "Variables": {
+            "APPLY_TIMEOUT_MINUTES": "10",
+            "APPROVAL_TIMEOUT_MINUTES": "60",
+            "HEARTBEAT_INTERVAL_SECONDS": "30",
+            "MICROVM_AGENT_PORT": "8080",
+            "MICROVM_EGRESS_CONNECTORS": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition",
+                  },
+                  ":lambda:ap-northeast-1:aws:network-connector:aws-network-connector:INTERNET_EGRESS",
+                ],
+              ],
+            },
+            "MICROVM_EXECUTION_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "MicrovmExecutionRole1ADA6FF9",
+                "Arn",
+              ],
+            },
+            "MICROVM_IMAGE_ARN": {
+              "Fn::GetAtt": [
+                "SandboxImage",
+                "ImageArn",
+              ],
+            },
+            "MICROVM_LOG_GROUP": {
+              "Ref": "MicrovmLogGroup050CA0A7",
+            },
+            "MICROVM_MAX_DURATION_SECONDS": "5340",
+            "MICROVM_MAX_IDLE_SECONDS": "720",
+            "MICROVM_SUSPENDED_SECONDS": "3900",
+            "PLAN_TIMEOUT_MINUTES": "10",
+            "TABLE_NAME": {
+              "Ref": "JobsTable1970BC16",
+            },
+          },
+        },
+        "FunctionName": "test-test-ldfm-sandbox-job-workflow",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "WorkflowLogGroup6BCB73FD",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkflowFunctionServiceRole7444ED13",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 300,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "WorkflowFunctionCurrentVersion13EA59350b60137346b0440128cd8db302d0995c": {
+      "DeletionPolicy": "Retain",
+      "Metadata": {
+        "aws:cdk:do-not-refactor": true,
+      },
+      "Properties": {
+        "FunctionName": {
+          "Ref": "WorkflowFunction9B932173",
+        },
+      },
+      "Type": "AWS::Lambda::Version",
+      "UpdateReplacePolicy": "Retain",
+    },
+    "WorkflowFunctionServiceRole7444ED13": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicDurableExecutionRolePolicy",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "WorkflowFunctionServiceRoleDefaultPolicy3260C7E7": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "WorkflowDlq64416DC0",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:Query",
+                "dynamodb:GetItem",
+                "dynamodb:Scan",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:DescribeTable",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobsTable1970BC16",
+                    "Arn",
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "lambda:RunMicrovm",
+                "lambda:GetMicrovm",
+                "lambda:SuspendMicrovm",
+                "lambda:ResumeMicrovm",
+                "lambda:TerminateMicrovm",
+                "lambda:CreateMicrovmAuthToken",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "MicrovmDataPlane",
+            },
+            {
+              "Action": "iam:PassRole",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "MicrovmExecutionRole1ADA6FF9",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "lambda:PassNetworkConnector",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":lambda:ap-northeast-1:aws:network-connector:aws-network-connector:*",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "WorkflowFunctionServiceRoleDefaultPolicy3260C7E7",
+        "Roles": [
+          {
+            "Ref": "WorkflowFunctionServiceRole7444ED13",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "WorkflowLiveAliasACF3BD1F": {
+      "Properties": {
+        "Description": "New executions start on the version this alias points to",
+        "FunctionName": {
+          "Ref": "WorkflowFunction9B932173",
+        },
+        "FunctionVersion": {
+          "Fn::GetAtt": [
+            "WorkflowFunctionCurrentVersion13EA59350b60137346b0440128cd8db302d0995c",
+            "Version",
+          ],
+        },
+        "Name": "live",
+      },
+      "Type": "AWS::Lambda::Alias",
+    },
+    "WorkflowLogGroup6BCB73FD": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`LambdaDurableFunctionsMicrovmsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::ApiGateway::Account": 1,
+  "AWS::ApiGateway::Deployment": 1,
+  "AWS::ApiGateway::Method": 3,
+  "AWS::ApiGateway::Model": 2,
+  "AWS::ApiGateway::RequestValidator": 1,
+  "AWS::ApiGateway::Resource": 3,
+  "AWS::ApiGateway::RestApi": 1,
+  "AWS::ApiGateway::Stage": 1,
+  "AWS::CloudWatch::Alarm": 1,
+  "AWS::DynamoDB::Table": 1,
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 6,
+  "AWS::IAM::Role": 7,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Alias": 1,
+  "AWS::Lambda::Function": 4,
+  "AWS::Lambda::MicrovmImage": 1,
+  "AWS::Lambda::Permission": 6,
+  "AWS::Lambda::Version": 1,
+  "AWS::Logs::LogGroup": 6,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+}
+`;
