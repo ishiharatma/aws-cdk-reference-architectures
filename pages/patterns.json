@@ -915,5 +915,17 @@
     "date": "2026-11-18",
     "articles": {},
     "draft": true
+  },
+  {
+    "id": "lambda-managed-instances-gpu",
+    "title": "GPU Batch Inference on Lambda Managed Instances",
+    "description": "Images uploaded to S3 flow through SQS to a container-image Lambda Event Function that runs PyTorch on G-series GPU instances (g6, g5, g4dn) launched and scaled by Lambda Managed Instances. One SQS batch becomes one GPU batch, results go to DynamoDB, and the capacity provider runs in isolated subnets reached only through VPC endpoints. Shows the escape hatches aws-cdk-lib still needs for AcceleratorConfig and GPU-utilization scaling. Deploy-verified: Lambda picked a T4 (g4dn) over an L4, the API rejects MaxVCpuCount below 12, instances only show with --include-managed-resources, and a terminating instance holds the quota after scale-to-zero.",
+    "image": "lambda-managed-instances-gpu/overview.drawio.svg",
+    "tags": ["CDK", "TypeScript", "Lambda", "Lambda Managed Instances", "GPU", "EC2", "PyTorch", "SQS", "S3", "DynamoDB", "VPC Endpoints", "CloudWatch"],
+    "link": "lambda-managed-instances-gpu",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-11-30",
+    "articles": {}
   }
 ]
