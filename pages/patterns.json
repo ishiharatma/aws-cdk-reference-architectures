@@ -939,5 +939,17 @@
     "level": 300,
     "date": "2026-11-30",
     "articles": {}
+  },
+  {
+    "id": "lambda-microvms-remote-test-runner",
+    "title": "Remote test runner: running a workspace's Jest tests in a Lambda MicroVM",
+    "description": "A prototype that runs this repository's workspace tests in a Lambda MicroVM instead of on a slow local file system. The image holds node_modules for all workspaces (npm ci at build time, kept in the snapshot), so each run sends only the sources (about 270 KiB tar.gz from git ls-files, uncommitted files included) to the MicroVM endpoint and streams Jest's output and exit code back. There is no control plane: a Node.js client uses the developer's credentials to start or reuse one session MicroVM that suspends itself when idle and resumes on the next request. Tests run as an unprivileged user cut off from the metadata endpoint by policy routing. Deploy-verified: a 36-test workspace took 37 s locally on a 9p-mounted Windows drive and 9.4 s remotely (10.1 s after a suspend, 26 s with a new session), with esbuild-bundle snapshots matching on arm64.",
+    "image": "lambda-microvms-remote-test-runner/overview.drawio.svg",
+    "tags": ["CDK", "TypeScript", "Lambda MicroVMs", "Jest", "Developer tooling", "S3", "CloudWatch Logs"],
+    "link": "lambda-microvms-remote-test-runner",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-11-30",
+    "articles": {}
   }
 ]

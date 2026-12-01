@@ -265,3 +265,21 @@ See also [network-firewall-inspection.md](network-firewall-inspection.md) for th
   `stateReason: MicroVM exceeded maximum lifetime.` Use `maximumDurationInSeconds` as the backstop for anything an
   orchestrator might fail to terminate.
 - **`get-microvm` echoes the idle policy and `maximumDurationInSeconds`** passed at `RunMicrovm`.
+
+## Running a monorepo's tests in a MicroVM (`lambda-microvms-remote-test-runner`, verified 2026-11-30)
+
+- **`npm ci` of a whole npm-workspaces monorepo works in the image build** (4,008 packages in 21 s, arm64) when the
+  build context holds the root `package.json`, `package-lock.json` and every workspace's `package.json`, and nothing
+  else. A root `"workspaces": ["workspaces\\*"]` (Windows-style) still resolved on Linux. `HUSKY=0` skips the Git hook
+  install of a root `prepare` script.
+- **A 4 GiB image with node_modules started in about 26 s from `RunMicrovm` to Jest output** for a fresh session;
+  a request to a suspended MicroVM with `autoResumeEnabled` added well under a second.
+- **The MicroVM proxy streams a chunked HTTP response**: Jest output written to the response as it arrived reached a
+  Node.js `fetch` client incrementally, and a 280 KB `application/gzip` request body was accepted.
+- **Files under `/tmp` survive suspend and resume**, so a Jest/ts-jest transform cache there keeps repeat runs fast
+  (Jest time 12 s on the first run, about 4.5 s afterwards).
+- **esbuild bundles made on arm64 hashed the same as on x86_64**: CDK snapshot tests with `NodejsFunction` assets
+  passed unchanged in the MicroVM.
+- **`s3assets.Asset` with `bundling.local` (a file copy) and `assetHashType: OUTPUT`** builds a MicroVM image context
+  at synth time without Docker; the hash then follows the copied manifests.
+
