@@ -113,7 +113,7 @@ export class WorkSpacesDirectory extends Construct {
       removalPolicy: props.removalPolicy,
     });
     const handlerProps: Omit<lambda.FunctionProps, 'handler'> = {
-      runtime: lambda.Runtime.PYTHON_3_14,
+      runtime: lambda.Runtime.PYTHON_3_15,
       architecture: lambda.Architecture.ARM_64,
       code: lambda.Code.fromAsset(path.join(__dirname, '../../src/lambda/directory_registration'), {
         exclude: ['test_*.py', '__pycache__'],

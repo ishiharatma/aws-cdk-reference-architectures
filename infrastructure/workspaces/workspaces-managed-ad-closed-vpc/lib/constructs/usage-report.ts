@@ -101,7 +101,7 @@ export class UsageReport extends Construct {
     const fn = new lambda.Function(this, 'Function', {
       functionName: `${props.namePrefix}-workspaces-usage-report`,
       description: 'Monthly WorkSpaces last-connection report (CSV to S3, summary to SNS)',
-      runtime: lambda.Runtime.PYTHON_3_14,
+      runtime: lambda.Runtime.PYTHON_3_15,
       architecture: lambda.Architecture.ARM_64,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../../src/lambda/usage_report'), {

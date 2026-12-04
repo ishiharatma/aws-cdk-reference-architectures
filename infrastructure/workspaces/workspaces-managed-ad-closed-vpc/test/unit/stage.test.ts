@@ -26,7 +26,7 @@ function actionsOf(statement: any): string[] {
 describe('Requirement 1/2/3: closed VPC layout', () => {
   test('VPC uses the /23 CIDR and has no internet gateway or NAT', () => {
     t.network.hasResourceProperties('AWS::EC2::VPC', {
-      CidrBlock: '10.97.220.0/23',
+      CidrBlock: '10.1.0.0/23',
       EnableDnsHostnames: true,
       EnableDnsSupport: true,
     });
@@ -36,16 +36,16 @@ describe('Requirement 1/2/3: closed VPC layout', () => {
   });
 
   test.each([
-    ['ws-az1', 'apne1-az1', '10.97.220.0/25'],
-    ['ws-az4', 'apne1-az4', '10.97.220.128/25'],
-    ['ad-az1', 'apne1-az1', '10.97.221.0/28'],
-    ['ad-az4', 'apne1-az4', '10.97.221.16/28'],
-    ['vpce-az1', 'apne1-az1', '10.97.221.32/27'],
-    ['vpce-az4', 'apne1-az4', '10.97.221.64/27'],
-    ['manage-az1', 'apne1-az1', '10.97.221.96/28'],
-    ['manage-az4', 'apne1-az4', '10.97.221.112/28'],
-    ['tgw-az1', 'apne1-az1', '10.97.221.224/28'],
-    ['tgw-az4', 'apne1-az4', '10.97.221.240/28'],
+    ['ws-az1', 'apne1-az1', '10.1.0.0/25'],
+    ['ws-az4', 'apne1-az4', '10.1.0.128/25'],
+    ['ad-az1', 'apne1-az1', '10.1.1.0/28'],
+    ['ad-az4', 'apne1-az4', '10.1.1.16/28'],
+    ['vpce-az1', 'apne1-az1', '10.1.1.32/27'],
+    ['vpce-az4', 'apne1-az4', '10.1.1.64/27'],
+    ['manage-az1', 'apne1-az1', '10.1.1.96/28'],
+    ['manage-az4', 'apne1-az4', '10.1.1.112/28'],
+    ['tgw-az1', 'apne1-az1', '10.1.1.224/28'],
+    ['tgw-az4', 'apne1-az4', '10.1.1.240/28'],
   ])('subnet %s is in %s with %s', (name, azId, cidr) => {
     t.network.hasResourceProperties('AWS::EC2::Subnet', {
       AvailabilityZoneId: azId,
@@ -60,8 +60,8 @@ describe('Requirement 1/2/3: closed VPC layout', () => {
       (r: any) => r.Properties.CidrBlock
     );
     expect(cidrs).toHaveLength(10);
-    expect(cidrs).not.toContain('10.97.221.128/26');
-    expect(cidrs).not.toContain('10.97.221.192/27');
+    expect(cidrs).not.toContain('10.1.1.128/26');
+    expect(cidrs).not.toContain('10.1.1.192/27');
   });
 
   test('no route table has a route (local only); TGW subnets are reserved without a TGW', () => {
@@ -108,7 +108,7 @@ describe('Requirement 5: VPC endpoints', () => {
     t.network.hasResourceProperties('AWS::EC2::SecurityGroup', {
       GroupDescription: Match.stringLikeRegexp('Interface VPC endpoints'),
       SecurityGroupIngress: [
-        Match.objectLike({ CidrIp: '10.97.220.0/23', FromPort: 443, ToPort: 443 }),
+        Match.objectLike({ CidrIp: '10.1.0.0/23', FromPort: 443, ToPort: 443 }),
       ],
     });
   });
@@ -171,7 +171,7 @@ describe('Managed AD and bootstrap', () => {
     ]);
     expect(config.passwordPolicy.appliesToGroup).toBe('WS-Users');
     expect(config.localAdministratorGroups).toEqual(['WS-Admins', 'WS-LocalAdmins']);
-    expect(config.winRm.ipv4Filter).toBe('10.97.221.96-10.97.221.111,10.97.221.112-10.97.221.127');
+    expect(config.winRm.ipv4Filter).toBe('10.1.1.96-10.1.1.111,10.1.1.112-10.1.1.127');
   });
 
   test('bootstrap document creates and links every GPO of the design', () => {
@@ -215,8 +215,8 @@ describe('WorkSpaces directory (R1)', () => {
     t.workspaces.hasResourceProperties('AWS::EC2::SecurityGroup', {
       GroupDescription: 'WorkSpaces: WinRM from management subnets',
       SecurityGroupIngress: [
-        Match.objectLike({ CidrIp: '10.97.221.96/28', FromPort: 5985, ToPort: 5985 }),
-        Match.objectLike({ CidrIp: '10.97.221.112/28', FromPort: 5985, ToPort: 5985 }),
+        Match.objectLike({ CidrIp: '10.1.1.96/28', FromPort: 5985, ToPort: 5985 }),
+        Match.objectLike({ CidrIp: '10.1.1.112/28', FromPort: 5985, ToPort: 5985 }),
       ],
     });
   });
@@ -224,7 +224,7 @@ describe('WorkSpaces directory (R1)', () => {
   test('registration handler runs on Python', () => {
     t.workspaces.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'index.is_complete',
-      Runtime: 'python3.14',
+      Runtime: 'python3.15',
     });
   });
 
@@ -325,7 +325,7 @@ describe('Requirement 6: monthly usage report', () => {
   test('Python Lambda on a monthly JST schedule', () => {
     t.usageReport.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'index.handler',
-      Runtime: 'python3.14',
+      Runtime: 'python3.15',
       Environment: {
         Variables: Match.objectLike({
           INACTIVE_THRESHOLD_DAYS: '30',
@@ -369,9 +369,9 @@ describe('Requirement 6: monthly usage report', () => {
 
 describe('Parameter validation', () => {
   test('cidrToRange', () => {
-    expect(cidrToRange('10.97.221.96/28')).toBe('10.97.221.96-10.97.221.111');
-    expect(cidrToRange('10.97.221.100/27')).toBe('10.97.221.96-10.97.221.127');
-    expect(() => cidrToRange('10.97.221.300/28')).toThrow();
+    expect(cidrToRange('10.1.1.96/28')).toBe('10.1.1.96-10.1.1.111');
+    expect(cidrToRange('10.1.1.100/27')).toBe('10.1.1.96-10.1.1.127');
+    expect(() => cidrToRange('10.1.1.300/28')).toThrow();
   });
 
   test('IP rules must be IPv4, at most 30, and not 0.0.0.0/0', () => {

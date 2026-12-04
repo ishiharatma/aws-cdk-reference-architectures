@@ -42,7 +42,7 @@ The AD OU tree, security groups, fine-grained password policy (PSO) and GPOs are
 
 | Component | Role |
 | --- | --- |
-| VPC `10.97.220.0/23` | No IGW, no NAT. Five subnet tiers (below) in `apne1-az1` / `apne1-az4` |
+| VPC `10.1.0.0/23` | No IGW, no NAT. Five subnet tiers (below) in `apne1-az1` / `apne1-az4` |
 | IP access control group | Allows streaming only from the standard PCs' global IPs (max 30 rules) |
 | WorkSpaces directory registration | Python custom resource. After registration it sets the allowed clients (Windows only), default OU, reconnect off, self-service off and the IP group association |
 | AWS Managed Microsoft AD (Standard) | `wsdev.example.co.jp`, NetBIOS `WSDEV`, ds-data enabled |
@@ -55,12 +55,12 @@ The AD OU tree, security groups, fine-grained password policy (PSO) and GPOs are
 
 | Name | Purpose | AZ ID | CIDR |
 | --- | --- | --- | --- |
-| ws-az1 / ws-az4 | WorkSpaces | apne1-az1 / apne1-az4 | 10.97.220.0/25 / 10.97.220.128/25 |
-| ad-az1 / ad-az4 | Managed AD | apne1-az1 / apne1-az4 | 10.97.221.0/28 / 10.97.221.16/28 |
-| vpce-az1 / vpce-az4 | VPC endpoints | apne1-az1 / apne1-az4 | 10.97.221.32/27 / 10.97.221.64/27 |
-| manage-az1 / manage-az4 | Management instances | apne1-az1 / apne1-az4 | 10.97.221.96/28 / 10.97.221.112/28 |
-| (free) | Spare | ― | 10.97.221.128/26, 10.97.221.192/27 |
-| tgw-az1 / tgw-az4 | TGW attachment (not created) | apne1-az1 / apne1-az4 | 10.97.221.224/28 / 10.97.221.240/28 |
+| ws-az1 / ws-az4 | WorkSpaces | apne1-az1 / apne1-az4 | 10.1.0.0/25 / 10.1.0.128/25 |
+| ad-az1 / ad-az4 | Managed AD | apne1-az1 / apne1-az4 | 10.1.1.0/28 / 10.1.1.16/28 |
+| vpce-az1 / vpce-az4 | VPC endpoints | apne1-az1 / apne1-az4 | 10.1.1.32/27 / 10.1.1.64/27 |
+| manage-az1 / manage-az4 | Management instances | apne1-az1 / apne1-az4 | 10.1.1.96/28 / 10.1.1.112/28 |
+| (free) | Spare | ― | 10.1.1.128/26, 10.1.1.192/27 |
+| tgw-az1 / tgw-az4 | TGW attachment (not created) | apne1-az1 / apne1-az4 | 10.1.1.224/28 / 10.1.1.240/28 |
 
 ### AD design (created by the bootstrap)
 
