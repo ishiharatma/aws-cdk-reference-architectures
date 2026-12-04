@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Stack Snapshot Tests directory Complete CloudFormation template snapshot 1`] = `
 {
@@ -339,7 +339,7 @@ exports[`Stack Snapshot Tests directory Complete CloudFormation template snapsho
             },
           ],
           "ConfigBase64": [
-            "eyJkb21haW5OYW1lIjoid3NkZXYuZXhhbXBsZS5jby5qcCIsIm5ldEJpb3NOYW1lIjoiV1NERVYiLCJtYW5hZ2VtZW50Q29tcHV0ZXJPdSI6Ik9VPUFkbWluLE9VPUNvbXB1dGVycyIsIm9yZ2FuaXphdGlvbmFsVW5pdHMiOlt7Im5hbWUiOiJXb3JrU3BhY2VzIiwicGFyZW50IjoiT1U9Q29tcHV0ZXJzIiwiZGVzY3JpcHRpb24iOiJDb21wdXRlciBhY2NvdW50cyBvZiBXb3JrU3BhY2VzIn0seyJuYW1lIjoiSW1hZ2VCdWlsZCIsInBhcmVudCI6Ik9VPUNvbXB1dGVycyIsImRlc2NyaXB0aW9uIjoiV29ya1NwYWNlcyB1c2VkIHRvIGJ1aWxkIGN1c3RvbSBpbWFnZXMifSx7Im5hbWUiOiJBZG1pbiIsInBhcmVudCI6Ik9VPUNvbXB1dGVycyIsImRlc2NyaXB0aW9uIjoiTWFuYWdlbWVudCBpbnN0YW5jZXMgKEdQTyBlZGl0aW5nLCBsb2cgY29sbGVjdGlvbikifSx7Im5hbWUiOiJFbXBsb3llZXMiLCJwYXJlbnQiOiJPVT1Vc2VycyIsImRlc2NyaXB0aW9uIjoiSW4taG91c2UgZGV2ZWxvcGVycyJ9LHsibmFtZSI6IlZlbmRvcnMiLCJwYXJlbnQiOiJPVT1Vc2VycyIsImRlc2NyaXB0aW9uIjoiVmVuZG9yIHN0YWZmIn0seyJuYW1lIjoiQWRtaW5zIiwicGFyZW50IjoiT1U9VXNlcnMiLCJkZXNjcmlwdGlvbiI6IlRlYW0gYWRtaW5pc3RyYXRvciBhY2NvdW50cyAoYWRtLTxuYW1lPikifSx7Im5hbWUiOiJEaXNhYmxlZCIsInBhcmVudCI6Ik9VPVVzZXJzIiwiZGVzY3JpcHRpb24iOiJBY2NvdW50cyBkaXNhYmxlZCBmb3IgaW5hY3Rpdml0eSJ9LHsibmFtZSI6Ikdyb3VwcyIsInBhcmVudCI6IiIsImRlc2NyaXB0aW9uIjoiU2VjdXJpdHkgZ3JvdXBzIG9mIHRoZSBXb3JrU3BhY2VzIGVudmlyb25tZW50In1dLCJncm91cHMiOlt7Im5hbWUiOiJXUy1Vc2VycyIsInBhcmVudCI6Ik9VPUdyb3VwcyIsImRlc2NyaXB0aW9uIjoiQWxsIFdvcmtTcGFjZXMgdXNlcnMifSx7Im5hbWUiOiJXUy1Mb2NhbEFkbWlucyIsInBhcmVudCI6Ik9VPUdyb3VwcyIsImRlc2NyaXB0aW9uIjoiVXNlcnMgdGVtcG9yYXJpbHkgZ3JhbnRlZCBsb2NhbCBhZG1pbmlzdHJhdG9yIn0seyJuYW1lIjoiV1MtQWRtaW5zIiwicGFyZW50IjoiT1U9R3JvdXBzIiwiZGVzY3JpcHRpb24iOiJUZWFtIGFkbWluaXN0cmF0b3IgYWNjb3VudHMifSx7Im5hbWUiOiJWZW5kb3ItVXNlck1hbmFnZXJzIiwicGFyZW50IjoiT1U9R3JvdXBzIiwiZGVzY3JpcHRpb24iOiJWZW5kb3Igc3RhZmYgd2hvIG1hbmFnZSB1c2VycyJ9XSwicGFzc3dvcmRQb2xpY3kiOnsicHNvTmFtZSI6IkN1c3RvbWVyUFNPLTAxIiwiYXBwbGllc1RvR3JvdXAiOiJXUy1Vc2VycyIsIm1pblBhc3N3b3JkTGVuZ3RoIjoxNCwicGFzc3dvcmRIaXN0b3J5Q291bnQiOjI0LCJtYXhQYXNzd29yZEFnZURheXMiOjkwLCJsb2Nrb3V0VGhyZXNob2xkIjo1LCJsb2Nrb3V0RHVyYXRpb25NaW51dGVzIjozMCwibG9ja291dE9ic2VydmF0aW9uV2luZG93TWludXRlcyI6MzB9LCJncm91cFBvbGljeSI6eyJpbmFjdGl2aXR5VGltZW91dFNlY29uZHMiOjkwMCwic2VjdXJpdHlMb2dNYXhTaXplS2IiOjEwNDg1NzZ9LCJncG9UYXJnZXRzIjp7IndvcmtzcGFjZXNPdSI6Ik9VPVdvcmtTcGFjZXMsT1U9Q29tcHV0ZXJzIiwiYWRtaW5PdSI6Ik9VPUFkbWluLE9VPUNvbXB1dGVycyJ9LCJsb2NhbEFkbWluaXN0cmF0b3JHcm91cHMiOlsiV1MtQWRtaW5zIiwiV1MtTG9jYWxBZG1pbnMiXSwid2luUm0iOnsiaXB2NEZpbHRlciI6IjEwLjk3LjIyMS45Ni0xMC45Ny4yMjEuMTExLDEwLjk3LjIyMS4xMTItMTAuOTcuMjIxLjEyNyIsInJlbW90ZUFkZHJlc3NlcyI6WyIxMC45Ny4yMjEuOTYvMjgiLCIxMC45Ny4yMjEuMTEyLzI4Il19fQ==",
+            "eyJkb21haW5OYW1lIjoid3NkZXYuZXhhbXBsZS5jby5qcCIsIm5ldEJpb3NOYW1lIjoiV1NERVYiLCJtYW5hZ2VtZW50Q29tcHV0ZXJPdSI6Ik9VPUFkbWluLE9VPUNvbXB1dGVycyIsIm9yZ2FuaXphdGlvbmFsVW5pdHMiOlt7Im5hbWUiOiJXb3JrU3BhY2VzIiwicGFyZW50IjoiT1U9Q29tcHV0ZXJzIiwiZGVzY3JpcHRpb24iOiJDb21wdXRlciBhY2NvdW50cyBvZiBXb3JrU3BhY2VzIn0seyJuYW1lIjoiSW1hZ2VCdWlsZCIsInBhcmVudCI6Ik9VPUNvbXB1dGVycyIsImRlc2NyaXB0aW9uIjoiV29ya1NwYWNlcyB1c2VkIHRvIGJ1aWxkIGN1c3RvbSBpbWFnZXMifSx7Im5hbWUiOiJBZG1pbiIsInBhcmVudCI6Ik9VPUNvbXB1dGVycyIsImRlc2NyaXB0aW9uIjoiTWFuYWdlbWVudCBpbnN0YW5jZXMgKEdQTyBlZGl0aW5nLCBsb2cgY29sbGVjdGlvbikifSx7Im5hbWUiOiJFbXBsb3llZXMiLCJwYXJlbnQiOiJPVT1Vc2VycyIsImRlc2NyaXB0aW9uIjoiSW4taG91c2UgZGV2ZWxvcGVycyJ9LHsibmFtZSI6IlZlbmRvcnMiLCJwYXJlbnQiOiJPVT1Vc2VycyIsImRlc2NyaXB0aW9uIjoiVmVuZG9yIHN0YWZmIn0seyJuYW1lIjoiQWRtaW5zIiwicGFyZW50IjoiT1U9VXNlcnMiLCJkZXNjcmlwdGlvbiI6IlRlYW0gYWRtaW5pc3RyYXRvciBhY2NvdW50cyAoYWRtLTxuYW1lPikifSx7Im5hbWUiOiJEaXNhYmxlZCIsInBhcmVudCI6Ik9VPVVzZXJzIiwiZGVzY3JpcHRpb24iOiJBY2NvdW50cyBkaXNhYmxlZCBmb3IgaW5hY3Rpdml0eSJ9LHsibmFtZSI6Ikdyb3VwcyIsInBhcmVudCI6IiIsImRlc2NyaXB0aW9uIjoiU2VjdXJpdHkgZ3JvdXBzIG9mIHRoZSBXb3JrU3BhY2VzIGVudmlyb25tZW50In1dLCJncm91cHMiOlt7Im5hbWUiOiJXUy1Vc2VycyIsInBhcmVudCI6Ik9VPUdyb3VwcyIsImRlc2NyaXB0aW9uIjoiQWxsIFdvcmtTcGFjZXMgdXNlcnMifSx7Im5hbWUiOiJXUy1Mb2NhbEFkbWlucyIsInBhcmVudCI6Ik9VPUdyb3VwcyIsImRlc2NyaXB0aW9uIjoiVXNlcnMgdGVtcG9yYXJpbHkgZ3JhbnRlZCBsb2NhbCBhZG1pbmlzdHJhdG9yIn0seyJuYW1lIjoiV1MtQWRtaW5zIiwicGFyZW50IjoiT1U9R3JvdXBzIiwiZGVzY3JpcHRpb24iOiJUZWFtIGFkbWluaXN0cmF0b3IgYWNjb3VudHMifSx7Im5hbWUiOiJWZW5kb3ItVXNlck1hbmFnZXJzIiwicGFyZW50IjoiT1U9R3JvdXBzIiwiZGVzY3JpcHRpb24iOiJWZW5kb3Igc3RhZmYgd2hvIG1hbmFnZSB1c2VycyJ9XSwicGFzc3dvcmRQb2xpY3kiOnsicHNvTmFtZSI6IkN1c3RvbWVyUFNPLTAxIiwiYXBwbGllc1RvR3JvdXAiOiJXUy1Vc2VycyIsIm1pblBhc3N3b3JkTGVuZ3RoIjoxNCwicGFzc3dvcmRIaXN0b3J5Q291bnQiOjI0LCJtYXhQYXNzd29yZEFnZURheXMiOjkwLCJsb2Nrb3V0VGhyZXNob2xkIjo1LCJsb2Nrb3V0RHVyYXRpb25NaW51dGVzIjozMCwibG9ja291dE9ic2VydmF0aW9uV2luZG93TWludXRlcyI6MzB9LCJncm91cFBvbGljeSI6eyJpbmFjdGl2aXR5VGltZW91dFNlY29uZHMiOjkwMCwic2VjdXJpdHlMb2dNYXhTaXplS2IiOjEwNDg1NzZ9LCJncG9UYXJnZXRzIjp7IndvcmtzcGFjZXNPdSI6Ik9VPVdvcmtTcGFjZXMsT1U9Q29tcHV0ZXJzIiwiYWRtaW5PdSI6Ik9VPUFkbWluLE9VPUNvbXB1dGVycyJ9LCJsb2NhbEFkbWluaXN0cmF0b3JHcm91cHMiOlsiV1MtQWRtaW5zIiwiV1MtTG9jYWxBZG1pbnMiXSwid2luUm0iOnsiaXB2NEZpbHRlciI6IjEwLjEuMS45Ni0xMC4xLjEuMTExLDEwLjEuMS4xMTItMTAuMS4xLjEyNyIsInJlbW90ZUFkZHJlc3NlcyI6WyIxMC4xLjEuOTYvMjgiLCIxMC4xLjEuMTEyLzI4Il19fQ==",
           ],
           "DnsIpAddresses": [
             {
@@ -735,7 +735,7 @@ exports[`Stack Snapshot Tests directory Complete CloudFormation template snapsho
         "GroupDescription": "Management instance: no inbound, outbound to the VPC only",
         "SecurityGroupEgress": [
           {
-            "CidrIp": "10.97.220.0/23",
+            "CidrIp": "10.1.0.0/23",
             "Description": "Inside the VPC",
             "IpProtocol": "-1",
           },
@@ -881,7 +881,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
   "Resources": {
     "ClosedVpc8AA052A6": {
       "Properties": {
-        "CidrBlock": "10.97.220.0/23",
+        "CidrBlock": "10.1.0.0/23",
         "EnableDnsHostnames": true,
         "EnableDnsSupport": true,
         "InstanceTenancy": "default",
@@ -922,7 +922,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
         ],
         "SecurityGroupIngress": [
           {
-            "CidrIp": "10.97.220.0/23",
+            "CidrIp": "10.1.0.0/23",
             "Description": "HTTPS from the VPC",
             "FromPort": 443,
             "IpProtocol": "tcp",
@@ -1336,7 +1336,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetadaz158762886": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az1",
-        "CidrBlock": "10.97.221.0/28",
+        "CidrBlock": "10.1.1.0/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1353,7 +1353,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetadaz4D23F4061": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az4",
-        "CidrBlock": "10.97.221.16/28",
+        "CidrBlock": "10.1.1.16/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1370,7 +1370,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetmanageaz19C87D468": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az1",
-        "CidrBlock": "10.97.221.96/28",
+        "CidrBlock": "10.1.1.96/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1387,7 +1387,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetmanageaz40F1E9F1B": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az4",
-        "CidrBlock": "10.97.221.112/28",
+        "CidrBlock": "10.1.1.112/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1404,7 +1404,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnettgwaz1920F8094": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az1",
-        "CidrBlock": "10.97.221.224/28",
+        "CidrBlock": "10.1.1.224/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1421,7 +1421,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnettgwaz4CA540C75": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az4",
-        "CidrBlock": "10.97.221.240/28",
+        "CidrBlock": "10.1.1.240/28",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1438,7 +1438,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetvpceaz16F527EDC": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az1",
-        "CidrBlock": "10.97.221.32/27",
+        "CidrBlock": "10.1.1.32/27",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1455,7 +1455,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetvpceaz452E897D1": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az4",
-        "CidrBlock": "10.97.221.64/27",
+        "CidrBlock": "10.1.1.64/27",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1472,7 +1472,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetwsaz1C45D646B": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az1",
-        "CidrBlock": "10.97.220.0/25",
+        "CidrBlock": "10.1.0.0/25",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1489,7 +1489,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
     "ClosedVpcSubnetwsaz41D97D049": {
       "Properties": {
         "AvailabilityZoneId": "apne1-az4",
-        "CidrBlock": "10.97.220.128/25",
+        "CidrBlock": "10.1.0.128/25",
         "MapPublicIpOnLaunch": false,
         "Tags": [
           {
@@ -1538,7 +1538,7 @@ exports[`Stack Snapshot Tests network Complete CloudFormation template snapshot 
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "02b51ab524e7bcf8f477de3e71e5f9a72e448301b26ba62e9e75a14f9c55a093.zip",
+          "S3Key": "f178182c7c3aac6ad18bdaae53a2d38f72b2cf690d17b9efa635c7ce37f77d71.zip",
         },
         "Description": "Lambda function for removing all inbound/outbound rules from the VPC default security group",
         "Handler": "__entrypoint__.handler",
@@ -1689,7 +1689,7 @@ exports[`Stack Snapshot Tests usageReport Complete CloudFormation template snaps
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "faa95a81ae7d7373f3e1f242268f904eb748d8d0fdd306e8a6fe515a1905a7d6.zip",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
         },
         "Description": {
           "Fn::Join": [
@@ -2948,7 +2948,7 @@ exports[`Stack Snapshot Tests workspaces Complete CloudFormation template snapsh
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
+          "S3Key": "5c9fd00ba20b9f0f8161f2bd2ccae0f9c29df2b76d34155b8bf281abc354adc8.zip",
         },
         "Description": "AWS CDK resource provider framework - isComplete (Test/WorkSpaces/WorkSpacesDirectory/Provider)",
         "Environment": {
@@ -3105,7 +3105,7 @@ exports[`Stack Snapshot Tests workspaces Complete CloudFormation template snapsh
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
+          "S3Key": "5c9fd00ba20b9f0f8161f2bd2ccae0f9c29df2b76d34155b8bf281abc354adc8.zip",
         },
         "Description": "AWS CDK resource provider framework - onEvent (Test/WorkSpaces/WorkSpacesDirectory/Provider)",
         "Environment": {
@@ -3272,7 +3272,7 @@ exports[`Stack Snapshot Tests workspaces Complete CloudFormation template snapsh
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "e16ffb3b34af185b8b30c88fdb19faa13b6c42bb38580485c4e84b384ee48b63.zip",
+          "S3Key": "5c9fd00ba20b9f0f8161f2bd2ccae0f9c29df2b76d34155b8bf281abc354adc8.zip",
         },
         "Description": "AWS CDK resource provider framework - onTimeout (Test/WorkSpaces/WorkSpacesDirectory/Provider)",
         "Environment": {
@@ -3654,14 +3654,14 @@ exports[`Stack Snapshot Tests workspaces Complete CloudFormation template snapsh
         ],
         "SecurityGroupIngress": [
           {
-            "CidrIp": "10.97.221.96/28",
+            "CidrIp": "10.1.1.96/28",
             "Description": "WinRM from management",
             "FromPort": 5985,
             "IpProtocol": "tcp",
             "ToPort": 5985,
           },
           {
-            "CidrIp": "10.97.221.112/28",
+            "CidrIp": "10.1.1.112/28",
             "Description": "WinRM from management",
             "FromPort": 5985,
             "IpProtocol": "tcp",

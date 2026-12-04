@@ -236,7 +236,7 @@ function scriptLines(parts: string[]): string[] {
   return parts.join('\n').replace(/\r\n/g, '\n').split('\n');
 }
 
-/** `10.97.221.96/28` -> `10.97.221.96-10.97.221.111` (WinRM IPv4Filter syntax). */
+/** `10.1.1.96/28` -> `10.1.1.96-10.1.1.111` (WinRM IPv4Filter syntax). */
 export function cidrToRange(cidr: string): string {
   const [address, prefixText] = cidr.split('/');
   const prefix = Number(prefixText);

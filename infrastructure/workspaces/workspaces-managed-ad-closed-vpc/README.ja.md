@@ -42,7 +42,7 @@ AD の OU・グループ・パスワードポリシー（PSO）・GPO は、管�
 
 | コンポーネント | 役割 |
 | --- | --- |
-| VPC `10.97.220.0/23` | IGW・NAT なし。5 種類のサブネット（下表）を `apne1-az1` / `apne1-az4` に置く |
+| VPC `10.1.0.0/23` | IGW・NAT なし。5 種類のサブネット（下表）を `apne1-az1` / `apne1-az4` に置く |
 | IP アクセス制御グループ | 標準 PC のグローバル IP（最大 30 ルール）だけにストリーミングを許可する |
 | WorkSpaces ディレクトリ登録 | Python のカスタムリソース。登録後に、許可するクライアント（Windows のみ）、既定の OU、再接続の無効化、セルフサービスの無効化、IP アクセス制御グループの関連付けを設定する |
 | AWS Managed Microsoft AD（Standard） | `wsdev.example.co.jp`、NetBIOS 名 `WSDEV`。ds-data を有効化する |
@@ -55,12 +55,12 @@ AD の OU・グループ・パスワードポリシー（PSO）・GPO は、管�
 
 | 名前 | 用途 | AZ ID | CIDR |
 | --- | --- | --- | --- |
-| ws-az1 / ws-az4 | WorkSpaces | apne1-az1 / apne1-az4 | 10.97.220.0/25 / 10.97.220.128/25 |
-| ad-az1 / ad-az4 | Managed AD | apne1-az1 / apne1-az4 | 10.97.221.0/28 / 10.97.221.16/28 |
-| vpce-az1 / vpce-az4 | VPC エンドポイント | apne1-az1 / apne1-az4 | 10.97.221.32/27 / 10.97.221.64/27 |
-| manage-az1 / manage-az4 | 管理用インスタンス | apne1-az1 / apne1-az4 | 10.97.221.96/28 / 10.97.221.112/28 |
-| （空き） | 予備 | ― | 10.97.221.128/26、10.97.221.192/27 |
-| tgw-az1 / tgw-az4 | TGW アタッチメント（作成はしない） | apne1-az1 / apne1-az4 | 10.97.221.224/28 / 10.97.221.240/28 |
+| ws-az1 / ws-az4 | WorkSpaces | apne1-az1 / apne1-az4 | 10.1.0.0/25 / 10.1.0.128/25 |
+| ad-az1 / ad-az4 | Managed AD | apne1-az1 / apne1-az4 | 10.1.1.0/28 / 10.1.1.16/28 |
+| vpce-az1 / vpce-az4 | VPC エンドポイント | apne1-az1 / apne1-az4 | 10.1.1.32/27 / 10.1.1.64/27 |
+| manage-az1 / manage-az4 | 管理用インスタンス | apne1-az1 / apne1-az4 | 10.1.1.96/28 / 10.1.1.112/28 |
+| （空き） | 予備 | ― | 10.1.1.128/26、10.1.1.192/27 |
+| tgw-az1 / tgw-az4 | TGW アタッチメント（作成はしない） | apne1-az1 / apne1-az4 | 10.1.1.224/28 / 10.1.1.240/28 |
 
 ### AD の構成（ブートストラップで作るもの）
 

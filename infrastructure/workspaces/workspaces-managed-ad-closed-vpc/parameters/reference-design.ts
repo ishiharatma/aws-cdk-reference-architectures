@@ -4,32 +4,32 @@ import { DirectoryParams, NetworkParams } from 'lib/types';
 /**
  * Network layout shared by every environment of this reference.
  *
- * 10.97.220.0/23 is split so that WorkSpaces get the largest blocks (/25 each) and the
+ * 10.1.0.0/23 is split so that WorkSpaces get the largest blocks (/25 each) and the
  * remaining /24 holds AD, endpoints, management and the Transit Gateway attachment.
  * WorkSpaces Personal in Tokyo supports only apne1-az1 and apne1-az4, so every tier uses
- * those two AZ IDs. 10.97.221.128/26 and 10.97.221.192/27 are left unallocated as spare.
+ * those two AZ IDs. 10.1.1.128/26 and 10.1.1.192/27 are left unallocated as spare.
  */
 export const referenceNetwork: NetworkParams = {
-  vpcCidr: '10.97.220.0/23',
+  vpcCidr: '10.1.0.0/23',
   workspacesSubnets: [
-    { name: 'ws-az1', availabilityZoneId: 'apne1-az1', cidr: '10.97.220.0/25' },
-    { name: 'ws-az4', availabilityZoneId: 'apne1-az4', cidr: '10.97.220.128/25' },
+    { name: 'ws-az1', availabilityZoneId: 'apne1-az1', cidr: '10.1.0.0/25' },
+    { name: 'ws-az4', availabilityZoneId: 'apne1-az4', cidr: '10.1.0.128/25' },
   ],
   directorySubnets: [
-    { name: 'ad-az1', availabilityZoneId: 'apne1-az1', cidr: '10.97.221.0/28' },
-    { name: 'ad-az4', availabilityZoneId: 'apne1-az4', cidr: '10.97.221.16/28' },
+    { name: 'ad-az1', availabilityZoneId: 'apne1-az1', cidr: '10.1.1.0/28' },
+    { name: 'ad-az4', availabilityZoneId: 'apne1-az4', cidr: '10.1.1.16/28' },
   ],
   endpointSubnets: [
-    { name: 'vpce-az1', availabilityZoneId: 'apne1-az1', cidr: '10.97.221.32/27' },
-    { name: 'vpce-az4', availabilityZoneId: 'apne1-az4', cidr: '10.97.221.64/27' },
+    { name: 'vpce-az1', availabilityZoneId: 'apne1-az1', cidr: '10.1.1.32/27' },
+    { name: 'vpce-az4', availabilityZoneId: 'apne1-az4', cidr: '10.1.1.64/27' },
   ],
   managementSubnets: [
-    { name: 'manage-az1', availabilityZoneId: 'apne1-az1', cidr: '10.97.221.96/28' },
-    { name: 'manage-az4', availabilityZoneId: 'apne1-az4', cidr: '10.97.221.112/28' },
+    { name: 'manage-az1', availabilityZoneId: 'apne1-az1', cidr: '10.1.1.96/28' },
+    { name: 'manage-az4', availabilityZoneId: 'apne1-az4', cidr: '10.1.1.112/28' },
   ],
   transitGatewaySubnets: [
-    { name: 'tgw-az1', availabilityZoneId: 'apne1-az1', cidr: '10.97.221.224/28' },
-    { name: 'tgw-az4', availabilityZoneId: 'apne1-az4', cidr: '10.97.221.240/28' },
+    { name: 'tgw-az1', availabilityZoneId: 'apne1-az1', cidr: '10.1.1.224/28' },
+    { name: 'tgw-az4', availabilityZoneId: 'apne1-az4', cidr: '10.1.1.240/28' },
   ],
   // Endpoints the management instance needs to be operated by SSM without internet access
   // (Run Command / Session Manager / Fleet Manager RDP), to read the AD admin secret and to
