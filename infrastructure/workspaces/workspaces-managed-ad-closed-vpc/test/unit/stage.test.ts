@@ -224,7 +224,7 @@ describe('WorkSpaces directory (R1)', () => {
   test('registration handler runs on Python', () => {
     t.workspaces.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'index.is_complete',
-      Runtime: 'python3.14',
+      Runtime: 'python3.15',
     });
   });
 
@@ -325,7 +325,7 @@ describe('Requirement 6: monthly usage report', () => {
   test('Python Lambda on a monthly JST schedule', () => {
     t.usageReport.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'index.handler',
-      Runtime: 'python3.14',
+      Runtime: 'python3.15',
       Environment: {
         Variables: Match.objectLike({
           INACTIVE_THRESHOLD_DAYS: '30',
