@@ -283,3 +283,40 @@ See also [network-firewall-inspection.md](network-firewall-inspection.md) for th
 - **`s3assets.Asset` with `bundling.local` (a file copy) and `assetHashType: OUTPUT`** builds a MicroVM image context
   at synth time without Docker; the hash then follows the copied manifests.
 
+
+## Docker inside a MicroVM (Strix spike, verified 2026-12-07)
+
+Base image `al2023-1` version 4.2, ARM_64, 4096 MiB, `additionalOsCapabilities: ['ALL']`, container base
+`python:3.12-slim-bookworm` with Debian's `docker.io` (20.10.24).
+
+- **`dockerd` starts with default options inside the MicroVM's application container**: storage driver `overlay2`,
+  cgroup v2 (`/sys/fs/cgroup` is `cgroup2fs`, root filesystem ext4, 63 GB at a 4 GiB baseline). Containers ran on
+  both `--network host` and the default bridge, so bridge networking (iptables NAT) works even though the iptables
+  `owner` match and nftables do not (see the metadata endpoint section).
+- **Start `dockerd` and `docker pull` before the snapshot by holding the `ready` hook at 503** until they finish
+  (`readyTimeoutInSeconds` up to 3600). A 3.97 GB image pulled in 37–46 s during the build was still present, and
+  `dockerd` was still answering, in MicroVMs started from the snapshot (`validate` hook and later `RunMicrovm`).
+- **The application runs with `NoNewPrivs: 1`, and containers started by `dockerd` inherit it.** `sudo` inside such a
+  container fails with `The "no new privileges" flag is set, which prevents sudo from running as root.` An image whose
+  entrypoint calls `sudo` as a non-root user (the Strix sandbox runs as `pentester` and uses sudo for its proxy setup)
+  exits 1 at start. A derived image with only `USER root` added avoids the setuid step and started normally.
+  The flag cannot be cleared once set, so fix the image, not the VM.
+- **A bridge-network container could not reach the metadata endpoint**: an IMDSv2 token `PUT` to `169.254.169.254`
+  from busybox on the default bridge timed out, while root in the application container got a token. A container on
+  `--network host` shares the application's network and is not covered by this.
+- **A MicroVM with a 4 GiB baseline reported `nproc` 8 and 16 GB of memory** (the 4× peak).
+
+## Image creation validation (Strix Executor B, verified 2026-12-07)
+
+Both errors below come from the `AWS::Lambda::MicrovmImage` create call, not from `cdk synth`, unit tests or
+cdk-nag, and each failed attempt cost a create plus a rollback (about 10 minutes).
+
+- **`baseImageVersion` takes the major version only.** `'4.2'` fails with `Invalid baseMicroVMImageVersion: 4.2.
+  Expected a single major version number (e.g., 1).` `list-managed-microvm-image-versions` lists `imageVersion`
+  values `0` to `4` for `al2023-1` in ap-northeast-1; a version string such as 4.2 seen elsewhere is not accepted.
+- **`AWS_REGION` is a reserved image environment variable name**: `Environment variable key 'AWS_REGION' is
+  reserved`. Pass the Region under another name and set `AWS_REGION` in the entrypoint if the application needs it.
+- **Docker setup during the image build with the build role**: `aws ecr get-login-password` + `docker pull` of a
+  1.45 GB (3.97 GB unpacked) image from the account's ECR and a derived `docker build` took 48–54 s in the `ready`
+  hook (`overlay2`, cgroup v2). The build role needs `ecr:GetAuthorizationToken` and pull permissions on the
+  repository.

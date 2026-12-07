@@ -951,5 +951,17 @@
     "level": 300,
     "date": "2026-11-30",
     "articles": {}
+  },
+  {
+    "id": "strix-bedrock-pentest",
+    "title": "AI penetration testing with Strix and Amazon Bedrock in a closed VPC",
+    "description": "Runs the open-source AI pentest agent Strix with Claude on Amazon Bedrock against a commit's source code and its running deployment (white-box + dynamic), inside a VPC with no route to the internet. A merge into develop starts a Step Functions job: an SSM allowlist fixes the target URL, the commit is pinned with GetBranch, a DynamoDB lock keeps one scan per repository, and the scan runs on either CodeBuild (privileged, custom runner image) or one Lambda MicroVM per job (Docker and the sandbox image kept in the snapshot). Results go to S3 with a metadata.json, summaries to SNS email and a Teams relay; Strix's --max-budget, a daily Bedrock token alarm and a monthly budget cap the cost. Deploy-verified against OWASP Juice Shop: 24-28 findings per quick scan in 21-25 minutes for $21-26 of Bedrock usage on both executors; the MicroVM started scanning about 8 s after the job reached it.",
+    "image": "strix-bedrock-pentest/overview.drawio.svg",
+    "tags": ["CDK", "TypeScript", "Amazon Bedrock", "Claude", "Strix", "Security", "Penetration testing", "CodeBuild", "Lambda MicroVMs", "Step Functions", "EventBridge", "CodeCommit", "DynamoDB", "SNS", "ECS Fargate"],
+    "link": "strix-bedrock-pentest",
+    "difficulty": "advanced",
+    "level": 400,
+    "date": "2026-12-07",
+    "articles": {}
   }
 ]
