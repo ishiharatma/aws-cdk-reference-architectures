@@ -1,5 +1,6 @@
+import * as cdk from 'aws-cdk-lib';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import { DirectoryParams, NetworkParams } from 'lib/types';
+import { AptMirrorParams, DirectoryParams, NetworkParams } from 'lib/types';
 
 /**
  * Network layout shared by every environment of this reference.
@@ -100,4 +101,43 @@ export const referenceDirectory: DirectoryParams = {
     // point for keeping the ~2-week PoC period. Adjust after observing the real volume.
     securityLogMaxSizeKb: 1048576,
   },
+};
+
+/**
+ * apt mirror for Ubuntu 24.04 on WSL. Disabled by default: set `enabled: true` in the
+ * environment's parameter file to create the stack.
+ *
+ * Only packages matching `priorities` / `packages` (and their dependencies) are mirrored, so the
+ * pool stays small enough to be rebuilt from scratch on every run.
+ */
+export const referenceAptMirror: AptMirrorParams = {
+  enabled: false,
+  release: 'noble',
+  architectures: ['amd64'],
+  components: ['main', 'universe'],
+  // Regional EC2 mirror of archive.ubuntu.com: fast and free of internet egress charges.
+  upstreamUrl: 'http://ap-northeast-1.ec2.archive.ubuntu.com/ubuntu',
+  // Security updates reach security.ubuntu.com first.
+  securityUpstreamUrl: 'http://security.ubuntu.com/ubuntu',
+  priorities: ['required', 'important', 'standard'],
+  packages: [
+    'ubuntu-wsl',
+    'build-essential',
+    'git',
+    'curl',
+    'unzip',
+    'jq',
+    'python3-pip',
+    'python3-venv',
+  ],
+  prefix: 'ubuntu',
+  // Every Monday 03:00 JST.
+  scheduleExpression: 'cron(0 3 ? * MON *)',
+  timeZone: cdk.TimeZone.ASIA_TOKYO,
+  instanceType: 't3.medium',
+  useSpot: true,
+  volumeSizeGiB: 50,
+  maxRuntimeMinutes: 180,
+  syncVpcCidr: '10.255.255.0/27',
+  logRetentionDays: 90,
 };

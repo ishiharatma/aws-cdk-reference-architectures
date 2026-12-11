@@ -184,3 +184,50 @@ export interface UsageReportParams {
   /** Days CSV reports are kept in S3. */
   readonly reportRetentionDays: number;
 }
+
+/**
+ * Optional apt mirror for Ubuntu on WSL inside the closed VPC.
+ *
+ * A short-lived EC2 instance in a separate internet-facing sync VPC mirrors a filtered subset of
+ * the Ubuntu archive with aptly and publishes it to S3. WorkSpaces read it anonymously through
+ * the closed VPC's S3 gateway endpoint (`aws:SourceVpce` condition in the bucket policy).
+ */
+export interface AptMirrorParams {
+  /** Create the apt mirror stack. Default: false (the stack is not created). */
+  readonly enabled: boolean;
+  /** Ubuntu release code name to mirror (e.g. `noble`). `-updates` and `-security` are merged in. */
+  readonly release: string;
+  /** Architectures to mirror (e.g. `amd64`). */
+  readonly architectures: string[];
+  /** Upstream components to mirror (e.g. `main`, `universe`). Published as one `main` component. */
+  readonly components: string[];
+  /** Upstream archive for the release and `-updates` pockets. */
+  readonly upstreamUrl: string;
+  /** Upstream archive for the `-security` pocket. */
+  readonly securityUpstreamUrl: string;
+  /**
+   * Package priorities always mirrored (with dependencies), so the base system of the WSL image
+   * can be upgraded. Empty array = only `packages`.
+   */
+  readonly priorities: string[];
+  /** Additional package names to mirror (with dependencies). */
+  readonly packages: string[];
+  /** S3 key prefix of the published repository (e.g. `ubuntu`). */
+  readonly prefix: string;
+  /** EventBridge Scheduler expression of the sync. */
+  readonly scheduleExpression: string;
+  /** Time zone of the schedule. */
+  readonly timeZone: cdk.TimeZone;
+  /** Instance type of the sync instance. */
+  readonly instanceType: string;
+  /** Launch the sync instance as a one-time Spot instance. */
+  readonly useSpot: boolean;
+  /** Root volume size of the sync instance (GiB); holds the aptly pool during the sync. */
+  readonly volumeSizeGiB: number;
+  /** The sync instance shuts itself down (and terminates) after this many minutes. */
+  readonly maxRuntimeMinutes: number;
+  /** CIDR of the sync VPC (/27 or larger; not connected to the closed VPC). */
+  readonly syncVpcCidr: string;
+  /** Days sync logs are kept. */
+  readonly logRetentionDays: number;
+}

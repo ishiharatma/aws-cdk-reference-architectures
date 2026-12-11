@@ -1,5 +1,1499 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`Stack Snapshot Tests aptMirror Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "Filtered Ubuntu apt mirror on S3 for WSL in the closed VPC (aptly)",
+  "Outputs": {
+    "LogBucketName": {
+      "Value": {
+        "Ref": "AptMirrorLogBucket53BD949E",
+      },
+    },
+    "ManualSyncCommand": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "aws ec2 run-instances --launch-template LaunchTemplateId=",
+            {
+              "Ref": "AptMirrorSyncLaunchTemplate25BA51E9",
+            },
+            ",Version='$Latest' --subnet-id ",
+            {
+              "Ref": "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA",
+            },
+          ],
+        ],
+      },
+    },
+    "RepositoryBucketName": {
+      "Value": {
+        "Ref": "AptMirrorRepositoryBucket0BABE828",
+      },
+    },
+    "RepositoryUrl": {
+      "Description": "URIs: value of the apt source on Ubuntu (WSL)",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Fn::GetAtt": [
+                "AptMirrorRepositoryBucket0BABE828",
+                "RegionalDomainName",
+              ],
+            },
+            "/ubuntu",
+          ],
+        ],
+      },
+    },
+    "SigningKeyUrl": {
+      "Description": "Public key for Signed-By (available after the first sync)",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Fn::GetAtt": [
+                "AptMirrorRepositoryBucket0BABE828",
+                "RegionalDomainName",
+              ],
+            },
+            "/ubuntu/internal-repo.gpg",
+          ],
+        ],
+      },
+    },
+    "SyncLaunchTemplateId": {
+      "Value": {
+        "Ref": "AptMirrorSyncLaunchTemplate25BA51E9",
+      },
+    },
+    "SyncSubnetId": {
+      "Value": {
+        "Ref": "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AptMirrorLogBucket53BD949E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 90,
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorLogBucketAutoDeleteObjectsCustomResourceC08786BC": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "AptMirrorLogBucketPolicy982F60A7",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "AptMirrorLogBucket53BD949E",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorLogBucketPolicy982F60A7": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "AptMirrorLogBucket53BD949E",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AptMirrorLogBucket53BD949E",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorLogBucket53BD949E",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:DeleteObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:PutBucketPolicy",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AptMirrorLogBucket53BD949E",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorLogBucket53BD949E",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "s3:PutObject",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "AptMirrorRepositoryBucket0BABE828",
+                      "Arn",
+                    ],
+                  },
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "logging.s3.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "AptMirrorLogBucket53BD949E",
+                        "Arn",
+                      ],
+                    },
+                    "/s3-access/*",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "AptMirrorRepositoryBucket0BABE828": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 7,
+              },
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "LoggingConfiguration": {
+          "DestinationBucketName": {
+            "Ref": "AptMirrorLogBucket53BD949E",
+          },
+          "LogFilePrefix": "s3-access/",
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled",
+        },
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorRepositoryBucketAutoDeleteObjectsCustomResourceEF82DC08": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "AptMirrorRepositoryBucketPolicy89D0EFBD",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "AptMirrorRepositoryBucket0BABE828",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorRepositoryBucketPolicy89D0EFBD": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "AptMirrorRepositoryBucket0BABE828",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AptMirrorRepositoryBucket0BABE828",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorRepositoryBucket0BABE828",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:DeleteObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:PutBucketPolicy",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AptMirrorRepositoryBucket0BABE828",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorRepositoryBucket0BABE828",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "s3:GetObject",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceVpce": {
+                    "Fn::GetStackOutput": {
+                      "OutputName": "PublishOutputRefClosedVpcS3GatewayEndpoint807D06722E2D7439",
+                      "Region": "ap-northeast-1",
+                      "StackName": "test-test-ws-network",
+                    },
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "AptMirrorRepositoryBucket0BABE828",
+                        "Arn",
+                      ],
+                    },
+                    "/*",
+                  ],
+                ],
+              },
+              "Sid": "AnonymousReadFromClosedVpcOnly",
+            },
+            {
+              "Action": "s3:ListBucket",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceVpce": {
+                    "Fn::GetStackOutput": {
+                      "OutputName": "PublishOutputRefClosedVpcS3GatewayEndpoint807D06722E2D7439",
+                      "Region": "ap-northeast-1",
+                      "StackName": "test-test-ws-network",
+                    },
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AptMirrorRepositoryBucket0BABE828",
+                  "Arn",
+                ],
+              },
+              "Sid": "AnonymousListFromClosedVpcOnly",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "AptMirrorScheduleFDB1D5FB": {
+      "Properties": {
+        "Description": "Launch the apt mirror sync instance",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF",
+        },
+        "Name": "test-test-apt-mirror-sync",
+        "ScheduleExpression": "cron(0 3 ? * MON *)",
+        "ScheduleExpressionTimezone": "Asia/Tokyo",
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":scheduler:::aws-sdk:ec2:runInstances",
+              ],
+            ],
+          },
+          "Input": {
+            "Fn::Join": [
+              "",
+              [
+                "{"LaunchTemplate":{"LaunchTemplateId":"",
+                {
+                  "Ref": "AptMirrorSyncLaunchTemplate25BA51E9",
+                },
+                "","Version":"$Latest"},"MinCount":1,"MaxCount":1,"SubnetId":"",
+                {
+                  "Ref": "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA",
+                },
+                ""}",
+              ],
+            ],
+          },
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 86400,
+            "MaximumRetryAttempts": 2,
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRoleForTarget5b327088B83AE0",
+              "Arn",
+            ],
+          },
+        },
+      },
+      "Type": "AWS::Scheduler::Schedule",
+    },
+    "AptMirrorSigningKey3F0F8243": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "ASCII-armored GPG private key that signs the internal apt repository (created by the first sync)",
+        "GenerateSecretString": {},
+      },
+      "Type": "AWS::SecretsManager::Secret",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorSyncLaunchTemplate25BA51E9": {
+      "DependsOn": [
+        "AptMirrorSyncRoleDefaultPolicy16F620E3",
+        "AptMirrorSyncRole0F12AB16",
+      ],
+      "Properties": {
+        "LaunchTemplateData": {
+          "BlockDeviceMappings": [
+            {
+              "DeviceName": "/dev/sda1",
+              "Ebs": {
+                "DeleteOnTermination": true,
+                "Encrypted": true,
+                "VolumeSize": 50,
+                "VolumeType": "gp3",
+              },
+            },
+          ],
+          "IamInstanceProfile": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "AptMirrorSyncLaunchTemplateProfileE6EF6D02",
+                "Arn",
+              ],
+            },
+          },
+          "ImageId": "resolve:ssm:/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id",
+          "InstanceInitiatedShutdownBehavior": "terminate",
+          "InstanceMarketOptions": {
+            "MarketType": "spot",
+            "SpotOptions": {
+              "InstanceInterruptionBehavior": "terminate",
+              "SpotInstanceType": "one-time",
+            },
+          },
+          "InstanceType": "t3.medium",
+          "MetadataOptions": {
+            "HttpTokens": "required",
+          },
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "AptMirrorSyncSecurityGroupABF1B75A",
+                "GroupId",
+              ],
+            },
+          ],
+          "TagSpecifications": [
+            {
+              "ResourceType": "instance",
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "test-test-apt-mirror-sync",
+                },
+              ],
+            },
+            {
+              "ResourceType": "volume",
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "test-test-apt-mirror-sync",
+                },
+              ],
+            },
+          ],
+          "UserData": {
+            "Fn::Base64": {
+              "Fn::Join": [
+                "",
+                [
+                  "#!/bin/bash
+export REGION='ap-northeast-1'
+export BUCKET='",
+                  {
+                    "Ref": "AptMirrorRepositoryBucket0BABE828",
+                  },
+                  "'
+export PREFIX='ubuntu'
+export LOG_BUCKET='",
+                  {
+                    "Ref": "AptMirrorLogBucket53BD949E",
+                  },
+                  "'
+export SECRET_ID='",
+                  {
+                    "Ref": "AptMirrorSigningKey3F0F8243",
+                  },
+                  "'
+export RELEASE='noble'
+export ARCHITECTURES='amd64'
+export COMPONENTS='main,universe'
+export UPSTREAM_URL='http://ap-northeast-1.ec2.archive.ubuntu.com/ubuntu'
+export SECURITY_UPSTREAM_URL='http://security.ubuntu.com/ubuntu'
+export FILTER='Priority (required) | Priority (important) | Priority (standard) | ubuntu-wsl | build-essential | git | curl | unzip | jq | python3-pip | python3-venv'
+export MAX_RUNTIME_MINUTES='180'
+# apt mirror sync (EC2 user data body).
+#
+# The CDK construct prepends \`export NAME=value\` lines for:
+#   REGION BUCKET PREFIX LOG_BUCKET SECRET_ID RELEASE ARCHITECTURES COMPONENTS
+#   UPSTREAM_URL SECURITY_UPSTREAM_URL FILTER MAX_RUNTIME_MINUTES
+#
+# Flow: install aptly -> load (or create once) the signing key from Secrets Manager ->
+# mirror <release>, <release>-updates, <release>-security with the package filter ->
+# merge the snapshots (latest version wins) -> publish to S3 as one distribution ->
+# upload the log -> shut down (the instance terminates on shutdown).
+#
+# The aptly database lives on the instance only. Every run rebuilds the filtered mirror from
+# scratch; files already in the S3 pool with the same checksum are not uploaded again.
+
+set -euo pipefail
+export HOME=/root
+export DEBIAN_FRONTEND=noninteractive
+export PATH="/snap/bin:\${PATH}"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+LOG=/var/log/apt-mirror-sync.log
+exec >>"\${LOG}" 2>&1
+
+# Watchdog: never keep the instance longer than MAX_RUNTIME_MINUTES.
+shutdown -h "+\${MAX_RUNTIME_MINUTES}" "apt mirror sync watchdog" || true
+
+finish() {
+  local status=$?
+  local result=SUCCEEDED
+  if [ "\${status}" -ne 0 ]; then
+    result=FAILED
+  fi
+  echo "[$(date -u +%FT%TZ)] finished: \${result} (exit \${status})"
+  if command -v aws >/dev/null 2>&1; then
+    aws s3 cp "\${LOG}" "s3://\${LOG_BUCKET}/sync-logs/\${STAMP}-\${result}.log" \\
+      --region "\${REGION}" --only-show-errors || true
+  fi
+  shutdown -h now
+}
+trap finish EXIT
+
+log() { echo "[$(date -u +%FT%TZ)] $*"; }
+
+# ---------------------------------------------------------------------------
+# Tools
+# ---------------------------------------------------------------------------
+log "installing aptly, gnupg and the AWS CLI"
+apt-get update -q
+apt-get install -y -q aptly gnupg ubuntu-keyring
+snap install aws-cli --classic
+
+APTLY_CONF=/etc/aptly.conf
+ARCH_JSON="\\"\${ARCHITECTURES//,/\\",\\"}\\""
+cat >"\${APTLY_CONF}" <<EOF
+{
+  "rootDir": "/var/lib/aptly",
+  "downloadConcurrency": 8,
+  "architectures": [\${ARCH_JSON}],
+  "gpgProvider": "gpg",
+  "S3PublishEndpoints": {
+    "repo": {
+      "region": "\${REGION}",
+      "bucket": "\${BUCKET}",
+      "acl": "none"
+    }
+  }
+}
+EOF
+ap() { aptly -config="\${APTLY_CONF}" "$@"; }
+
+# ---------------------------------------------------------------------------
+# Signing key: created on the first run, then reused from Secrets Manager.
+# (No xtrace in this script, so the key never reaches the log.)
+# ---------------------------------------------------------------------------
+log "loading the repository signing key"
+KEY_MATERIAL="$(aws secretsmanager get-secret-value --secret-id "\${SECRET_ID}" \\
+  --query SecretString --output text --region "\${REGION}")"
+if [[ "\${KEY_MATERIAL}" == "-----BEGIN PGP PRIVATE KEY BLOCK-----"* ]]; then
+  printf '%s\\n' "\${KEY_MATERIAL}" | gpg --batch --import
+else
+  log "no signing key yet: generating one"
+  gpg --batch --pinentry-mode loopback --passphrase '' \\
+    --quick-gen-key "Internal APT mirror <apt-mirror@invalid>" rsa4096 sign never
+  umask 077
+  gpg --batch --pinentry-mode loopback --passphrase '' --armor --export-secret-keys \\
+    >/root/signing-key.asc
+  aws secretsmanager put-secret-value --secret-id "\${SECRET_ID}" \\
+    --secret-string file:///root/signing-key.asc --region "\${REGION}" >/dev/null
+  shred -u /root/signing-key.asc
+fi
+unset KEY_MATERIAL
+FPR="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/ { print $10; exit }')"
+log "signing key fingerprint: \${FPR}"
+gpg --batch --export "\${FPR}" >/root/internal-repo.gpg
+gpg --batch --armor --export "\${FPR}" >/root/internal-repo.asc
+
+# ---------------------------------------------------------------------------
+# Mirror -> snapshot -> merge -> publish
+# ---------------------------------------------------------------------------
+KEYRING=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+IFS=',' read -r -a COMPONENT_LIST <<<"\${COMPONENTS}"
+SNAPSHOTS=()
+for POCKET in "\${RELEASE}" "\${RELEASE}-updates" "\${RELEASE}-security"; do
+  URL="\${UPSTREAM_URL}"
+  if [[ "\${POCKET}" == *-security ]]; then
+    URL="\${SECURITY_UPSTREAM_URL}"
+  fi
+  log "mirroring \${POCKET} from \${URL}"
+  ap mirror create -keyring="\${KEYRING}" -architectures="\${ARCHITECTURES}" \\
+    -filter="\${FILTER}" -filter-with-deps \\
+    "\${POCKET}" "\${URL}" "\${POCKET}" "\${COMPONENT_LIST[@]}"
+  ap mirror update -keyring="\${KEYRING}" "\${POCKET}"
+  ap snapshot create "\${POCKET}-\${STAMP}" from mirror "\${POCKET}"
+  SNAPSHOTS+=("\${POCKET}-\${STAMP}")
+done
+
+log "merging \${SNAPSHOTS[*]}"
+ap snapshot merge -latest "\${RELEASE}-merged-\${STAMP}" "\${SNAPSHOTS[@]}"
+
+log "publishing to s3://\${BUCKET}/\${PREFIX}"
+ap publish snapshot -batch -gpg-key="\${FPR}" \\
+  -distribution="\${RELEASE}" -component=main -architectures="\${ARCHITECTURES}" \\
+  -origin="internal-mirror" -label="internal-mirror" \\
+  -skip-contents -skip-bz2 \\
+  "\${RELEASE}-merged-\${STAMP}" "s3:repo:\${PREFIX}"
+
+aws s3 cp /root/internal-repo.gpg "s3://\${BUCKET}/\${PREFIX}/internal-repo.gpg" \\
+  --region "\${REGION}" --only-show-errors
+aws s3 cp /root/internal-repo.asc "s3://\${BUCKET}/\${PREFIX}/internal-repo.asc" \\
+  --region "\${REGION}" --only-show-errors
+printf 'synced_at=%s\\nrelease=%s\\nfingerprint=%s\\npackages=%s\\n' \\
+  "\${STAMP}" "\${RELEASE}" "\${FPR}" \\
+  "$(ap snapshot show "\${RELEASE}-merged-\${STAMP}" | awk -F': ' '/^Number of packages/ { print $2 }')" \\
+  >/root/last-sync.txt
+aws s3 cp /root/last-sync.txt "s3://\${BUCKET}/\${PREFIX}/last-sync.txt" \\
+  --region "\${REGION}" --only-show-errors
+
+log "done"
+",
+                ],
+              ],
+            },
+          },
+        },
+        "LaunchTemplateName": "test-test-apt-mirror-sync",
+        "TagSpecifications": [
+          {
+            "ResourceType": "launch-template",
+            "Tags": [
+              {
+                "Key": "Name",
+                "Value": "test-test-apt-mirror-sync",
+              },
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::EC2::LaunchTemplate",
+    },
+    "AptMirrorSyncLaunchTemplateProfileE6EF6D02": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "AptMirrorSyncRole0F12AB16",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::InstanceProfile",
+    },
+    "AptMirrorSyncRole0F12AB16": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "apt mirror sync instance",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/AmazonSSMManagedInstanceCore",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AptMirrorSyncRoleDefaultPolicy16F620E3": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:Abort*",
+                "s3:DeleteObject*",
+                "s3:GetBucket*",
+                "s3:GetObject*",
+                "s3:List*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AptMirrorRepositoryBucket0BABE828",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorRepositoryBucket0BABE828",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:Abort*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "AptMirrorLogBucket53BD949E",
+                        "Arn",
+                      ],
+                    },
+                    "/sync-logs/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "secretsmanager:DescribeSecret",
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:PutSecretValue",
+                "secretsmanager:UpdateSecret",
+                "secretsmanager:UpdateSecretVersionStage",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "AptMirrorSigningKey3F0F8243",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AptMirrorSyncRoleDefaultPolicy16F620E3",
+        "Roles": [
+          {
+            "Ref": "AptMirrorSyncRole0F12AB16",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AptMirrorSyncSecurityGroupABF1B75A": {
+      "Properties": {
+        "GroupDescription": "apt mirror sync instance: no inbound, HTTP/HTTPS outbound only",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Ubuntu archive (HTTP)",
+            "FromPort": 80,
+            "IpProtocol": "tcp",
+            "ToPort": 80,
+          },
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "AWS APIs, snap store",
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptMirrorSyncVpcCC06D1A9",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "AptMirrorSyncVpcCC06D1A9": {
+      "Properties": {
+        "CidrBlock": "10.255.255.0/27",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-sync-vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "AptMirrorSyncVpcFlowLogF8A0E4A4": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "AptMirrorSyncVpcFlowLogIAMRole2FC0A38D",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "AptMirrorSyncVpcFlowLogGroupAC476E95",
+        },
+        "ResourceId": {
+          "Ref": "AptMirrorSyncVpcCC06D1A9",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptMirror/AptMirror/SyncVpcFlowLog",
+          },
+        ],
+        "TrafficType": "ALL",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "AptMirrorSyncVpcFlowLogGroupAC476E95": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 90,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorSyncVpcFlowLogIAMRole2FC0A38D": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptMirror/AptMirror/SyncVpcFlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AptMirrorSyncVpcFlowLogIAMRoleDefaultPolicy8A49B969": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:DescribeLogStreams",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AptMirrorSyncVpcFlowLogGroupAC476E95",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AptMirrorSyncVpcFlowLogIAMRoleDefaultPolicy8A49B969",
+        "Roles": [
+          {
+            "Ref": "AptMirrorSyncVpcFlowLogIAMRole2FC0A38D",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AptMirrorSyncVpcIGW1174D654": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-sync-vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::InternetGateway",
+    },
+    "AptMirrorSyncVpcRestrictDefaultSecurityGroupCustomResourceDA95DEDD": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Account": "123456789012",
+        "DefaultSecurityGroupId": {
+          "Fn::GetAtt": [
+            "AptMirrorSyncVpcCC06D1A9",
+            "DefaultSecurityGroup",
+          ],
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::VpcRestrictDefaultSG",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptMirrorSyncVpcVPCGW83B2D122": {
+      "Properties": {
+        "InternetGatewayId": {
+          "Ref": "AptMirrorSyncVpcIGW1174D654",
+        },
+        "VpcId": {
+          "Ref": "AptMirrorSyncVpcCC06D1A9",
+        },
+      },
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+    },
+    "AptMirrorSyncVpcpublicSubnet1DefaultRoute97B9528A": {
+      "DependsOn": [
+        "AptMirrorSyncVpcVPCGW83B2D122",
+      ],
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "AptMirrorSyncVpcIGW1174D654",
+        },
+        "RouteTableId": {
+          "Ref": "AptMirrorSyncVpcpublicSubnet1RouteTableB0DFC5CD",
+        },
+      },
+      "Type": "AWS::EC2::Route",
+    },
+    "AptMirrorSyncVpcpublicSubnet1RouteTableAssociation283CB79C": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AptMirrorSyncVpcpublicSubnet1RouteTableB0DFC5CD",
+        },
+        "SubnetId": {
+          "Ref": "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "AptMirrorSyncVpcpublicSubnet1RouteTableB0DFC5CD": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptMirror/AptMirror/SyncVpc/publicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptMirrorSyncVpcCC06D1A9",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA": {
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.255.255.0/28",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "public",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public",
+          },
+          {
+            "Key": "Name",
+            "Value": "Test/AptMirror/AptMirror/SyncVpc/publicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptMirrorSyncVpcCC06D1A9",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "AptMirrorLogBucket53BD949E",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E": {
+      "DependsOn": [
+        "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "f178182c7c3aac6ad18bdaae53a2d38f72b2cf690d17b9efa635c7ce37f77d71.zip",
+        },
+        "Description": "Lambda function for removing all inbound/outbound rules from the VPC default security group",
+        "Handler": "__entrypoint__.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+        "Policies": [
+          {
+            "PolicyDocument": {
+              "Statement": [
+                {
+                  "Action": [
+                    "ec2:AuthorizeSecurityGroupIngress",
+                    "ec2:AuthorizeSecurityGroupEgress",
+                    "ec2:RevokeSecurityGroupIngress",
+                    "ec2:RevokeSecurityGroupEgress",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:aws:ec2:ap-northeast-1:123456789012:security-group/",
+                          {
+                            "Fn::GetAtt": [
+                              "AptMirrorSyncVpcCC06D1A9",
+                              "DefaultSecurityGroup",
+                            ],
+                          },
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              ],
+              "Version": "2012-10-17",
+            },
+            "PolicyName": "Inline",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SchedulerRoleForTarget5b327088B83AE0": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                  "aws:SourceArn": "arn:aws:scheduler:ap-northeast-1:123456789012:schedule-group/default",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SchedulerRoleForTarget5b3270DefaultPolicy6EF019B6": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "ec2:RunInstances",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:ec2:ap-northeast-1:123456789012:instance/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:network-interface/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:spot-instances-request/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:volume/*",
+                "arn:aws:ec2:ap-northeast-1::image/*",
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:ec2:ap-northeast-1:123456789012:launch-template/",
+                      {
+                        "Ref": "AptMirrorSyncLaunchTemplate25BA51E9",
+                      },
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:ec2:ap-northeast-1:123456789012:security-group/",
+                      {
+                        "Fn::GetAtt": [
+                          "AptMirrorSyncSecurityGroupABF1B75A",
+                          "GroupId",
+                        ],
+                      },
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:ec2:ap-northeast-1:123456789012:subnet/",
+                      {
+                        "Ref": "AptMirrorSyncVpcpublicSubnet1SubnetD7F76CBA",
+                      },
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "ec2:CreateTags",
+              "Condition": {
+                "StringEquals": {
+                  "ec2:CreateAction": "RunInstances",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:ec2:ap-northeast-1:123456789012:instance/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:network-interface/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:spot-instances-request/*",
+                "arn:aws:ec2:ap-northeast-1:123456789012:volume/*",
+              ],
+            },
+            {
+              "Action": "ssm:GetParameters",
+              "Effect": "Allow",
+              "Resource": "arn:aws:ssm:ap-northeast-1::parameter/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id",
+            },
+            {
+              "Action": "iam:PassRole",
+              "Condition": {
+                "StringEquals": {
+                  "iam:PassedToService": "ec2.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AptMirrorSyncRole0F12AB16",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "iam:CreateServiceLinkedRole",
+              "Condition": {
+                "StringEquals": {
+                  "iam:AWSServiceName": "spot.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "arn:aws:iam::123456789012:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SchedulerRoleForTarget5b3270DefaultPolicy6EF019B6",
+        "Roles": [
+          {
+            "Ref": "SchedulerRoleForTarget5b327088B83AE0",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Stack Snapshot Tests aptMirror Resource types and counts 1`] = `
+{
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::InternetGateway": 1,
+  "AWS::EC2::LaunchTemplate": 1,
+  "AWS::EC2::Route": 1,
+  "AWS::EC2::RouteTable": 1,
+  "AWS::EC2::SecurityGroup": 1,
+  "AWS::EC2::Subnet": 1,
+  "AWS::EC2::SubnetRouteTableAssociation": 1,
+  "AWS::EC2::VPC": 1,
+  "AWS::EC2::VPCGatewayAttachment": 1,
+  "AWS::IAM::InstanceProfile": 1,
+  "AWS::IAM::Policy": 3,
+  "AWS::IAM::Role": 5,
+  "AWS::Lambda::Function": 2,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::S3::Bucket": 2,
+  "AWS::S3::BucketPolicy": 2,
+  "AWS::Scheduler::Schedule": 1,
+  "AWS::SecretsManager::Secret": 1,
+  "Custom::S3AutoDeleteObjects": 2,
+  "Custom::VpcRestrictDefaultSG": 1,
+}
+`;
+
 exports[`Stack Snapshot Tests directory Complete CloudFormation template snapshot 1`] = `
 {
   "Description": "AWS Managed Microsoft AD and the management instance that builds OUs / GPOs",

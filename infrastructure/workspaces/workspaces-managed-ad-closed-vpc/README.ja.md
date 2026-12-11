@@ -92,6 +92,7 @@ PSO：CustomerPSO-01 を編集して WS-Users に適用
 | `<project>-<env>-ws-directory` | Managed AD、管理者パスワード（Secrets Manager）、ds-data の有効化、管理用インスタンス、SSM ドキュメント 2 つと関連付け | network |
 | `<project>-<env>-ws-workspaces` | IP アクセス制御グループ、WorkSpaces 用の追加セキュリティグループ、`workspaces_DefaultRole`、ディレクトリ登録、運用者ロール | network、directory |
 | `<project>-<env>-ws-usage-report` | S3、SNS、Lambda、EventBridge Scheduler | ― |
+| `<project>-<env>-ws-apt-mirror`（任意、既定では作らない） | S3（リポジトリとログ）、同期用 VPC（パブリックサブネット 1 つ）、起動テンプレート、EventBridge Scheduler、署名鍵（Secrets Manager） | network（S3 ゲートウェイエンドポイントの ID） |
 
 ## 🎯 設計判断とベストプラクティス
 
@@ -132,6 +133,17 @@ WorkSpaces の既定の OU（`OU=WorkSpaces`）は、ブートストラップが
 
 最終接続日時は `DescribeWorkspacesConnectionStatus` の `LastKnownUserConnectionTimestamp` から取ります（1 回で 25 件まで）。Lambda は WorkSpaces、S3、SNS の API を呼ぶだけなので、VPC に入れるとエンドポイントが増えるだけです。CSV は Excel で文字化けしないよう BOM 付きの UTF-8 にし、一度も接続していないもの、しきい値（既定 30 日）以上使っていないもの、使っているもの、の順に並べます。
 
+### 9. WSL の Ubuntu 向けの apt ミラーは任意のスタックにする
+
+閉じた VPC の中では `apt` が外に出られません。`aptMirror.enabled: true` にすると、aptly で絞り込んだ Ubuntu のミラーを S3 に公開するスタックを作ります（既定は `false` で、作りません）。
+
+- **読み取り**：WorkSpaces からの `apt` は匿名のリクエストなので、バケットポリシーで `aws:SourceVpce` が閉じた VPC の S3 ゲートウェイエンドポイントのときだけ `GetObject` / `ListBucket` を許可します。値が固定の `aws:SourceVpce` 条件は「パブリック」と判定されないので、ブロックパブリックアクセスは 4 項目とも有効のままです。匿名のリクエストでは SSE-KMS を復号できないので、暗号化は SSE-S3 にしています。`ListBucket` を許可しているのは、存在しないキーを 403 ではなく 404 にして、apt が省略可能な索引を無視できるようにするためです。
+- **同期**：EventBridge Scheduler が `ec2:RunInstances` で使い捨てのインスタンスを起動します。置き場所は閉じた VPC とはつながっていない専用の同期用 VPC（パブリックサブネット 1 つ、インバウンドなし）です。AMI は起動テンプレートの `resolve:ssm:` で毎回最新の Ubuntu 24.04 を使い、処理が終わると自分で停止して終了します。
+- **中身**：`noble`、`noble-updates`、`noble-security` を `priorities`（required / important / standard）と `packages` とその依存先で絞ってミラーし、最新の版を 1 つのスイート `noble`（コンポーネントは `main`）にまとめて公開します。aptly のデータベースはインスタンスの中だけにあり、毎回作り直します。S3 に同じチェックサムのファイルがあればアップロードしません。
+- **署名**：GPG 鍵は最初の同期で作り、Secrets Manager に保存します。
+
+WSL を入れる手順と、ミラーを使わずにイメージを持ち込む簡単な方法は、[docs/wsl-ubuntu-offline.ja.md](./docs/wsl-ubuntu-offline.ja.md) にまとめています。
+
 ## ⚠️ 未検証の点
 
 実際の環境にデプロイするときに確認が必要な点です。
@@ -144,6 +156,7 @@ WorkSpaces の既定の OU（`OU=WorkSpaces`）は、ブートストラップが
 | 4 | CloudFormation の `WorkspaceProperties` には接続方式の項目がない | ベンダーは API またはコンソールで、`Protocols: ["WSP"]`（DCV）を指定して作る |
 | 5 | IGW のない VPC での Windows Update や、Microsoft 365 のライセンス認証などの外向きの通信 | 経路は TGW 経由の共通出口で用意する（このスタックでは作らない） |
 | 6 | Managed AD の PSO 名（`CustomerPSO-01`） | `Get-ADFineGrainedPasswordPolicy -Filter *` で名前を確認する |
+| 7 | apt ミラーの同期（Scheduler からの `RunInstances`、aptly の S3 への公開、WSL の `apt update`） | `ManualSyncCommand` で同期し、`sync-logs/` のログと WorkSpace の中での `apt update` で確認する |
 
 ## 🏛️ Well-Architected との対応
 
@@ -170,6 +183,15 @@ ap-northeast-1、月 730 時間、2026-11 時点の AWS の価格表。
 | フローログ、CloudWatch Logs、Lambda、S3、SNS | 従量 | 数ドル |
 | **基盤の合計（WorkSpaces を除く）** | | **約 $270** |
 
+apt ミラー（任意）を作った場合の追加分です。同期 1 回を 1 時間と仮定しています。
+
+| 項目 | 単価 | 月額 |
+| --- | --- | --- |
+| 同期用インスタンス t3.medium（On-Demand の場合） | $0.0544 / 時間 × 週 1 回 | 約 $0.24（Spot ならさらに安い） |
+| パブリック IPv4（同期中のみ） | $0.005 / 時間 | 約 $0.02 |
+| Secrets Manager（署名鍵） | $0.40 / シークレット月 | $0.40 |
+| S3（リポジトリ） | $0.025 / GB 月 | ミラーの量による |
+
 WorkSpaces（Windows Server 2025、ライセンス込み）は 1 台ごとに次のとおりです。
 
 | バンドル | AlwaysOn（月額） | AutoStop（月額＋時間） | AutoStop が安い時間の上限 |
@@ -192,6 +214,8 @@ WorkSpaces（Windows Server 2025、ライセンス込み）は 1 台ごとに次
 - **監査**：プロセス作成（4688、コマンドライン付き）と PowerShell（4104）を記録する。VPC のフローログはすべてのトラフィックを対象にする。
 
 CDK Nag の抑制（すべて `test/compliance/cdk-nag.test.ts`）：EC28/EC29（管理用インスタンス）、IAM4（`AmazonSSMManagedInstanceCore`、WorkSpaces の既定ロールのマネージドポリシー、`AWSLambdaBasicExecutionRole`）、IAM5（リソースレベルの権限に対応していない WorkSpaces / DS / EC2 の API、Provider フレームワーク、`reports/*` への Put、`alias/aws/sns` の KMS）、L1・SF1・SF2（CDK の Provider フレームワーク）、SMG4（Managed AD の Admin はローテーションに `ResetUserPassword` を呼ぶ独自の処理が必要）。`cdk validate` の F3006（`AWS::WorkSpaces::WorkspaceIpGroup`）は、同梱の cfn-lint の情報が古いことによる誤検知です。ap-northeast-1 の CloudFormation レジストリには `LIVE` で登録されています。
+
+apt ミラー（任意）の抑制：SMG4（署名鍵をローテーションすると、`Signed-By` で鍵を固定した全利用者の設定が壊れる）、IAM4（同期用インスタンスの `AmazonSSMManagedInstanceCore`）、IAM5（リポジトリ用バケットへの `grants.readWrite` と `sync-logs/*` への Put、`RunInstances` で起動前には ID が決まらないインスタンス・ボリューム・ENI・Spot リクエストと AMI）。
 
 ## 📋 前提条件
 
@@ -244,7 +268,8 @@ PROJECT=myproject ENV=dev npm run stage:deploy:all
 | 種類 | ファイル | 内容 |
 | --- | --- | --- |
 | ユニット | `test/unit/stage.test.ts` | IGW・NAT がないこと、10 個のサブネットの AZ ID と CIDR、予備の CIDR を使っていないこと、TGW を作っていないこと、エンドポイント、ブートストラップの設定（OU、グループ、PSO、WinRM フィルター、4 つの GPO）、ディレクトリの設定、運用者ロールの Allow / Deny（Deny のパターンが Allow を潰していないことも確認）、レポート、パラメーターの検証 |
-| スナップショット | `test/snapshot/snapshot.test.ts` | 4 スタックのテンプレートとリソース数 |
+| ユニット | `test/unit/apt-mirror.test.ts` | apt ミラーが既定では作られないこと、有効にしたときのバケット（SSE-S3、BPA、`aws:SourceVpce` での匿名読み取り）、同期用 VPC と SG、起動テンプレート（`resolve:ssm:`、IMDSv2、終了時の動作、Spot）、スケジュールと IAM、aptly のフィルター |
+| スナップショット | `test/snapshot/snapshot.test.ts` | 4 スタックと、有効にしたときの apt ミラーのテンプレートとリソース数 |
 | コンプライアンス | `test/compliance/cdk-nag.test.ts` | AwsSolutions。抑制はすべて理由付き |
 | Python | `src/lambda/*/test_*.py` | CSV（BOM、JST）、並び順、メールの本文と件名の長さ、デバイスの許可と拒否、IP グループの差分 |
 
@@ -264,6 +289,10 @@ PROJECT=myproject ENV=dev npm run validate -w workspaces/workspaces-managed-ad-c
 | `directory.groupPolicy.securityLogMaxSizeKb` | 1048576（1 GB） | 4688 の量を見て調整する |
 | `workspaces.userEnabledAsLocalAdministrator` | `true`（PoC） | 本番は `false` |
 | `usageReport.inactiveThresholdDays` | 30 | 「使っていない」とみなす日数 |
+| `aptMirror.enabled` | `false` | `true` で apt ミラーのスタックを作る |
+| `aptMirror.packages` | `ubuntu-wsl`、`build-essential`、`git` など | ミラーするパッケージ（依存先も含む） |
+| `aptMirror.scheduleExpression` | `cron(0 3 ? * MON *)`（毎週月曜 3:00 JST） | 同期の間隔 |
+| `aptMirror.useSpot` | `true` | Spot の容量が足りなければ `false` |
 | `operatorRole.trustedPrincipalArns` | `[]`（このアカウント） | ベンダーの IAM ユーザーやロールに絞る |
 
 ## 🔧 トラブルシューティング
@@ -292,6 +321,9 @@ PROJECT=myproject ENV=dev npm run stage:destroy:all
 - [アプリケーションの管理（ライセンス込みアプリ）](https://docs.aws.amazon.com/workspaces/latest/adminguide/manage-applications.html)
 - [AWS Directory Service Data API リファレンス](https://docs.aws.amazon.com/directoryservicedata/latest/DirectoryServiceDataAPIReference/Welcome.html)
 - [Amazon WorkSpaces の料金](https://aws.amazon.com/workspaces-family/workspaces/pricing/)
+- [WorkSpaces Personal の入れ子の仮想化](https://docs.aws.amazon.com/workspaces/latest/adminguide/nested-virtualization.html)
+- [aptly](https://www.aptly.info/doc/overview/)
+- 手順書：[docs/wsl-ubuntu-offline.ja.md](./docs/wsl-ubuntu-offline.ja.md)（インターネットのない WorkSpaces で WSL の Ubuntu を使う）
 - ナレッジベース：[docs/knowledge/workspaces-managed-ad.md](../../../docs/knowledge/workspaces-managed-ad.md)
 
 ---
