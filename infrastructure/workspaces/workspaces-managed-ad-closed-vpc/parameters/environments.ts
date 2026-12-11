@@ -1,5 +1,6 @@
 import { Environment, EnvironmentConfig } from '@common/parameters/environments';
 import {
+  AptMirrorParams,
   DirectoryParams,
   ManagementInstanceParams,
   NetworkParams,
@@ -24,6 +25,8 @@ export interface EnvParams extends EnvironmentConfig {
   readonly operatorRole: OperatorRoleParams;
   /** Monthly usage report (requirement 6). */
   readonly usageReport: UsageReportParams;
+  /** Optional apt mirror for Ubuntu on WSL. Omitted or `enabled: false` = not created. */
+  readonly aptMirror?: AptMirrorParams;
 }
 
 // Object to store parameters for each environment

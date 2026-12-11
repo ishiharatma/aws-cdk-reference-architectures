@@ -6,6 +6,7 @@ import { NetworkStack } from 'lib/stacks/network-stack';
 import { DirectoryStack } from 'lib/stacks/directory-stack';
 import { WorkSpacesStack } from 'lib/stacks/workspaces-stack';
 import { UsageReportStack } from 'lib/stacks/usage-report-stack';
+import { AptMirrorStack } from 'lib/stacks/apt-mirror-stack';
 
 /** Properties of {@link Stage}. */
 export interface StageProps extends cdk.StageProps {
@@ -18,13 +19,15 @@ export interface StageProps extends cdk.StageProps {
 
 /**
  * Network -> Directory (Managed AD + bootstrap) -> WorkSpaces (registration + operator role),
- * plus the independent usage report stack.
+ * plus the independent usage report stack and the optional apt mirror stack.
  */
 export class WorkspacesManagedAdClosedVpcStage extends cdk.Stage {
   public readonly network: NetworkStack;
   public readonly directory: DirectoryStack;
   public readonly workspaces: WorkSpacesStack;
   public readonly usageReport: UsageReportStack;
+  /** Created only when `params.aptMirror.enabled` is true. */
+  public readonly aptMirror?: AptMirrorStack;
 
   /**
 
@@ -89,5 +92,16 @@ export class WorkspacesManagedAdClosedVpcStage extends cdk.Stage {
       usageReport: params.usageReport,
       autoDeleteObjects: props.isAutoDeleteObject,
     });
+
+    if (params.aptMirror?.enabled) {
+      this.aptMirror = new AptMirrorStack(this, 'AptMirror', {
+        ...common,
+        stackName: `${namePrefix}-ws-apt-mirror`,
+        description: 'Filtered Ubuntu apt mirror on S3 for WSL in the closed VPC (aptly)',
+        aptMirror: params.aptMirror,
+        s3GatewayEndpointId: this.network.network.s3GatewayEndpoint.ref,
+        autoDeleteObjects: props.isAutoDeleteObject,
+      });
+    }
   }
 }

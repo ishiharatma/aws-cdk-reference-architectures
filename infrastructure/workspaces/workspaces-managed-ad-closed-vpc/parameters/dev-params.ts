@@ -1,7 +1,11 @@
 import * as cdk from 'aws-cdk-lib';
 import { params, EnvParams } from 'parameters/environments';
 import { Environment } from '@common/parameters/environments';
-import { referenceDirectory, referenceNetwork } from 'parameters/reference-design';
+import {
+  referenceAptMirror,
+  referenceDirectory,
+  referenceNetwork,
+} from 'parameters/reference-design';
 
 /**
  * Development Environment Parameters
@@ -46,6 +50,9 @@ const devParams: EnvParams = {
     notificationEmails: ['change-me@example.com'],
     reportRetentionDays: 400,
   },
+
+  // apt mirror for Ubuntu on WSL. Set `enabled: true` to create the stack.
+  aptMirror: { ...referenceAptMirror, enabled: false },
 };
 
 // Register in the params object

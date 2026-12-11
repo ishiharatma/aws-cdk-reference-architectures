@@ -2,7 +2,9 @@ import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams, params } from 'parameters/environments';
+import { referenceAptMirror } from 'parameters/reference-design';
 import { WorkspacesManagedAdClosedVpcStage } from 'lib/stages/workspaces-managed-ad-closed-vpc-stage';
+import { AptMirrorStack } from 'lib/stacks/apt-mirror-stack';
 import '../parameters';
 // Same feature flags as `cdk synth` (jest does not read cdk.json on its own).
 import cdkJson from 'cdk.json';
@@ -39,6 +41,19 @@ export function buildStage(
   });
 }
 
+/** Overrides that turn the optional apt mirror stack on. */
+export const aptMirrorEnabled: Partial<EnvParams> = {
+  aptMirror: { ...referenceAptMirror, enabled: true },
+};
+
+/** The apt mirror stack of a stage built with {@link aptMirrorEnabled}. */
+export function requireAptMirror(stage: WorkspacesManagedAdClosedVpcStage): AptMirrorStack {
+  if (!stage.aptMirror) {
+    throw new Error('apt mirror stack is not enabled in this stage');
+  }
+  return stage.aptMirror;
+}
+
 /** Templates of every stack in the stage. */
 export function templates(stage: WorkspacesManagedAdClosedVpcStage): Record<string, Template> {
   return {
@@ -46,5 +61,6 @@ export function templates(stage: WorkspacesManagedAdClosedVpcStage): Record<stri
     directory: Template.fromStack(stage.directory),
     workspaces: Template.fromStack(stage.workspaces),
     usageReport: Template.fromStack(stage.usageReport),
+    ...(stage.aptMirror ? { aptMirror: Template.fromStack(stage.aptMirror) } : {}),
   };
 }

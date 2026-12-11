@@ -92,6 +92,7 @@ PSO: CustomerPSO-01 edited and applied to WS-Users
 | `<project>-<env>-ws-directory` | Managed AD, admin password (Secrets Manager), ds-data enablement, management instance, two SSM documents and the association | network |
 | `<project>-<env>-ws-workspaces` | IP access control group, extra WorkSpaces security group, `workspaces_DefaultRole`, directory registration, operator role | network, directory |
 | `<project>-<env>-ws-usage-report` | S3, SNS, Lambda, EventBridge Scheduler | ― |
+| `<project>-<env>-ws-apt-mirror` (optional, not created by default) | S3 (repository and logs), sync VPC (one public subnet), launch template, EventBridge Scheduler, signing key (Secrets Manager) | network (ID of the S3 gateway endpoint) |
 
 ## 🎯 Design Decisions & Best Practices
 
@@ -132,6 +133,17 @@ Allowed actions are Allow statements. Actions that must never happen are explici
 
 The last connection time comes from `LastKnownUserConnectionTimestamp` of `DescribeWorkspacesConnectionStatus` (25 IDs per call). The function only calls the WorkSpaces, S3 and SNS APIs, so putting it in the VPC would only add endpoints. The CSV is UTF-8 with a BOM so Excel shows Japanese names correctly, and rows are ordered never connected → unused for the threshold (30 days by default) or longer → active.
 
+### 9. The apt mirror for Ubuntu on WSL is an optional stack
+
+`apt` cannot leave the closed VPC. With `aptMirror.enabled: true`, a stack publishes a filtered Ubuntu mirror built with aptly to S3 (the default is `false`: not created).
+
+- **Reads**: `apt` from WorkSpaces sends anonymous requests, so the bucket policy allows `GetObject` / `ListBucket` only when `aws:SourceVpce` is the closed VPC's S3 gateway endpoint. A fixed-value `aws:SourceVpce` condition is not judged "public", so all four Block Public Access settings stay on. Anonymous requests cannot decrypt SSE-KMS, so the bucket uses SSE-S3. `ListBucket` is allowed so that missing keys return 404 instead of 403 and apt can skip optional indexes.
+- **Sync**: EventBridge Scheduler launches a disposable instance with `ec2:RunInstances` into a dedicated sync VPC (one public subnet, no inbound) that is not connected to the closed VPC. The launch template's `resolve:ssm:` picks the latest Ubuntu 24.04 AMI every time, and the instance shuts itself down and terminates when done.
+- **Content**: `noble`, `noble-updates` and `noble-security`, filtered by `priorities` (required / important / standard), `packages` and their dependencies, are merged into one suite `noble` (component `main`) holding the latest versions. The aptly database lives only on the instance and is rebuilt every run; files already in S3 with the same checksum are not uploaded again.
+- **Signing**: the GPG key is created by the first sync and kept in Secrets Manager.
+
+Installing WSL, and a simpler way that brings in an image instead of using the mirror, are described in [docs/wsl-ubuntu-offline.md](./docs/wsl-ubuntu-offline.md).
+
 ## ⚠️ Not yet verified
 
 Points to check when deploying to a real environment.
@@ -144,6 +156,7 @@ Points to check when deploying to a real environment.
 | 4 | CloudFormation `WorkspaceProperties` has no protocol property | The vendor creates WorkSpaces through the API or console with `Protocols: ["WSP"]` (DCV) |
 | 5 | Outbound traffic from a VPC without an IGW (Windows Update, Microsoft 365 activation, ...) | Provide the path through the shared egress over TGW (not created by these stacks) |
 | 6 | Name of the Managed AD PSO (`CustomerPSO-01`) | `Get-ADFineGrainedPasswordPolicy -Filter *` |
+| 7 | apt mirror sync (`RunInstances` from Scheduler, aptly publishing to S3, `apt update` on WSL) | Sync with `ManualSyncCommand`, check the log under `sync-logs/` and `apt update` inside a WorkSpace |
 
 ## 🏛️ Well-Architected Alignment
 
@@ -170,6 +183,15 @@ ap-northeast-1, 730 hours per month, AWS price list as of 2026-11.
 | Flow logs, CloudWatch Logs, Lambda, S3, SNS | usage | a few dollars |
 | **Foundation total (without WorkSpaces)** | | **~$270** |
 
+Added by the optional apt mirror, assuming one sync takes an hour:
+
+| Item | Unit price | Monthly |
+| --- | --- | --- |
+| Sync instance t3.medium (On-Demand) | $0.0544 / hour × weekly | ~$0.24 (less with Spot) |
+| Public IPv4 (during the sync only) | $0.005 / hour | ~$0.02 |
+| Secrets Manager (signing key) | $0.40 / secret-month | $0.40 |
+| S3 (repository) | $0.025 / GB-month | depends on the mirror size |
+
 WorkSpaces (Windows Server 2025, license included), per WorkSpace:
 
 | Bundle | AlwaysOn (monthly) | AutoStop (monthly + hourly) | AutoStop is cheaper below |
@@ -192,6 +214,8 @@ WorkSpaces (Windows Server 2025, license included), per WorkSpace:
 - **Audit**: process creation (4688 with command line) and PowerShell (4104). VPC flow logs capture all traffic.
 
 CDK Nag suppressions (all in `test/compliance/cdk-nag.test.ts`): EC28/EC29 (management instance), IAM4 (`AmazonSSMManagedInstanceCore`, the WorkSpaces default role's managed policies, `AWSLambdaBasicExecutionRole`), IAM5 (WorkSpaces / DS / EC2 APIs without resource-level permissions, the Provider framework, Put under `reports/*`, KMS for `alias/aws/sns`), L1 / SF1 / SF2 (CDK Provider framework), SMG4 (rotating the Managed AD Admin needs a custom rotation calling `ResetUserPassword`). The `cdk validate` finding F3006 (`AWS::WorkSpaces::WorkspaceIpGroup`) is a false positive from the bundled cfn-lint data; the CloudFormation registry in ap-northeast-1 lists the type as `LIVE`.
+
+Suppressions for the optional apt mirror: SMG4 (rotating the signing key would break every client that pinned it with `Signed-By`), IAM4 (`AmazonSSMManagedInstanceCore` on the sync instance), IAM5 (`grants.readWrite` on the repository bucket and Put on `sync-logs/*`; instances, volumes, ENIs, Spot requests and AMIs whose IDs do not exist before `RunInstances`).
 
 ## 📋 Prerequisites
 
@@ -244,7 +268,8 @@ Outputs: `RegistrationCode` (entered in the WorkSpaces client), `OperatorRoleArn
 | Type | File | Covers |
 | --- | --- | --- |
 | Unit | `test/unit/stage.test.ts` | No IGW / NAT, AZ ID and CIDR of all 10 subnets, spare CIDRs unused, no TGW, endpoints, bootstrap config (OUs, groups, PSO, WinRM filter, the four GPOs), directory settings, operator role Allow / Deny (including "no Deny pattern blocks an Allow"), report, parameter validation |
-| Snapshot | `test/snapshot/snapshot.test.ts` | Templates and resource counts of the four stacks |
+| Unit | `test/unit/apt-mirror.test.ts` | The apt mirror is not created by default; when enabled: bucket (SSE-S3, BPA, anonymous read via `aws:SourceVpce`), sync VPC and SG, launch template (`resolve:ssm:`, IMDSv2, shutdown behavior, Spot), schedule and IAM, aptly filter |
+| Snapshot | `test/snapshot/snapshot.test.ts` | Templates and resource counts of the four stacks and of the apt mirror when enabled |
 | Compliance | `test/compliance/cdk-nag.test.ts` | AwsSolutions, every suppression with a reason |
 | Python | `src/lambda/*/test_*.py` | CSV (BOM, JST), ordering, mail body and subject length, device allow / deny, IP group diff |
 
@@ -264,6 +289,10 @@ PROJECT=myproject ENV=dev npm run validate -w workspaces/workspaces-managed-ad-c
 | `directory.groupPolicy.securityLogMaxSizeKb` | 1048576 (1 GB) | Tune after observing the 4688 volume |
 | `workspaces.userEnabledAsLocalAdministrator` | `true` (PoC) | `false` in production |
 | `usageReport.inactiveThresholdDays` | 30 | Days without connection that count as unused |
+| `aptMirror.enabled` | `false` | `true` creates the apt mirror stack |
+| `aptMirror.packages` | `ubuntu-wsl`, `build-essential`, `git`, ... | Packages to mirror (with dependencies) |
+| `aptMirror.scheduleExpression` | `cron(0 3 ? * MON *)` (Mondays 03:00 JST) | Sync interval |
+| `aptMirror.useSpot` | `true` | `false` when Spot capacity is short |
 | `operatorRole.trustedPrincipalArns` | `[]` (this account) | Restrict to the vendor's IAM users or roles |
 
 ## 🔧 Troubleshooting
@@ -292,6 +321,9 @@ PROJECT=myproject ENV=dev npm run stage:destroy:all
 - [Manage applications (license-included apps)](https://docs.aws.amazon.com/workspaces/latest/adminguide/manage-applications.html)
 - [AWS Directory Service Data API Reference](https://docs.aws.amazon.com/directoryservicedata/latest/DirectoryServiceDataAPIReference/Welcome.html)
 - [Amazon WorkSpaces pricing](https://aws.amazon.com/workspaces-family/workspaces/pricing/)
+- [Nested virtualization for WorkSpaces Personal](https://docs.aws.amazon.com/workspaces/latest/adminguide/nested-virtualization.html)
+- [aptly](https://www.aptly.info/doc/overview/)
+- Guide: [docs/wsl-ubuntu-offline.md](./docs/wsl-ubuntu-offline.md) (Ubuntu on WSL in WorkSpaces without internet access)
 - Knowledge base: [docs/knowledge/workspaces-managed-ad.md](../../../docs/knowledge/workspaces-managed-ad.md)
 
 ---

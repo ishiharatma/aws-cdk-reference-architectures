@@ -36,6 +36,8 @@ export class ClosedVpc extends Construct {
   public readonly management: SubnetTier;
   public readonly transitGateway: SubnetTier;
   public readonly endpointSecurityGroup: ec2.ISecurityGroup;
+  /** S3 gateway endpoint; its ID is the `aws:SourceVpce` of requests from WorkSpaces to S3. */
+  public readonly s3GatewayEndpoint: ec2.CfnVPCEndpoint;
 
   /**
 
@@ -97,7 +99,7 @@ export class ClosedVpc extends Construct {
     // ------------------------------------------------------------------
     // S3 gateway endpoint: no hourly charge. Used by the SSM agent (updates, Run Command
     // output) on the management instance and by WorkSpaces users for package downloads.
-    new ec2.CfnVPCEndpoint(this, 'S3GatewayEndpoint', {
+    this.s3GatewayEndpoint = new ec2.CfnVPCEndpoint(this, 'S3GatewayEndpoint', {
       vpcId: vpc.vpcId,
       serviceName: `com.amazonaws.${cdk.Stack.of(this).region}.s3`,
       vpcEndpointType: 'Gateway',

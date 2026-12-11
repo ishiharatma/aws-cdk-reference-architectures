@@ -1,7 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { Annotations, Match } from 'aws-cdk-lib/assertions';
 import { AwsSolutionsChecks, NagPackSuppression, NagSuppressions } from 'cdk-nag';
-import { buildStage, newApp } from '../helpers/stage';
+import { aptMirrorEnabled, buildStage, newApp, requireAptMirror } from '../helpers/stage';
 
 const lambdaBasicExecution: NagPackSuppression = {
   id: 'AwsSolutions-IAM4',
@@ -13,8 +13,15 @@ const lambdaBasicExecution: NagPackSuppression = {
 
 describe('CDK Nag AwsSolutions Pack', () => {
   const app = newApp();
-  const stage = buildStage({ app });
-  const stacks: cdk.Stack[] = [stage.network, stage.directory, stage.workspaces, stage.usageReport];
+  // The optional apt mirror stack is turned on so it is checked too.
+  const stage = buildStage({ app, overrides: aptMirrorEnabled });
+  const stacks: cdk.Stack[] = [
+    stage.network,
+    stage.directory,
+    stage.workspaces,
+    stage.usageReport,
+    requireAptMirror(stage),
+  ];
 
   // ---------------------------------------------------------------- Directory
   NagSuppressions.addResourceSuppressions(stage.directory.managementInstance.instance, [
@@ -147,6 +154,60 @@ describe('CDK Nag AwsSolutions Pack', () => {
       reason:
         'EventBridge Scheduler target role: invoke any version of the report function (<arn>:*).',
       appliesTo: [{ regex: '/^Resource::<UsageReportFunction.+\\.Arn>:\\*$/g' }],
+    },
+  ]);
+
+  // ---------------------------------------------------------------- apt mirror (optional)
+  const aptMirror = requireAptMirror(stage).mirror;
+  NagSuppressions.addResourceSuppressions(aptMirror.signingKey, [
+    {
+      id: 'AwsSolutions-SMG4',
+      reason:
+        'The secret holds the GPG key that signs the apt repository. Rotating it would break every client that pinned ' +
+        'the public key with Signed-By, so it is replaced deliberately, not on a schedule.',
+    },
+  ]);
+  NagSuppressions.addResourceSuppressions(
+    aptMirror.role,
+    [
+      {
+        id: 'AwsSolutions-IAM4',
+        reason:
+          'AmazonSSMManagedInstanceCore lets operators open Session Manager on a running sync instance; no inbound port is opened.',
+        appliesTo: ['Policy::arn:<AWS::Partition>:iam::aws:policy/AmazonSSMManagedInstanceCore'],
+      },
+      {
+        id: 'AwsSolutions-IAM5',
+        reason:
+          'aptly publishes the whole repository (dists/ and pool/) to the dedicated repository bucket; grantReadWrite on ' +
+          'that bucket only. The log grant is limited to the sync-logs/ prefix.',
+        appliesTo: [
+          'Action::s3:Abort*',
+          'Action::s3:DeleteObject*',
+          'Action::s3:GetBucket*',
+          'Action::s3:GetObject*',
+          'Action::s3:List*',
+          { regex: '/^Resource::<AptMirrorRepositoryBucket.+\\.Arn>\\/\\*$/g' },
+          { regex: '/^Resource::<AptMirrorLogBucket.+\\.Arn>\\/sync-logs\\/\\*$/g' },
+        ],
+      },
+    ],
+    true
+  );
+  NagSuppressions.addStackSuppressions(requireAptMirror(stage), [
+    {
+      id: 'AwsSolutions-IAM5',
+      reason:
+        'EventBridge Scheduler role for ec2:RunInstances: the instance, volume, network interface and Spot request IDs ' +
+        'do not exist before the launch, and the AMI is resolved from the Canonical SSM parameter at launch. The launch ' +
+        'template, subnet and security group are fixed, and iam:PassRole is limited to the sync role.',
+      appliesTo: [
+        {
+          regex:
+            '/^Resource::arn:aws:ec2:ap-northeast-1:123456789012:(instance|volume|network-interface|spot-instances-request)\\/\\*$/g',
+        },
+        'Resource::arn:aws:ec2:ap-northeast-1::image/*',
+      ],
     },
   ]);
 
