@@ -161,7 +161,7 @@ Points to check when deploying to a real environment.
 | 4 | CloudFormation `WorkspaceProperties` has no protocol property | The vendor creates WorkSpaces through the API or console with `Protocols: ["WSP"]` (DCV) |
 | 5 | Outbound traffic from a VPC without an IGW (Windows Update, Microsoft 365 activation, ...) | Provide the path through the shared egress over TGW (not created by these stacks) |
 | 6 | Name of the Managed AD PSO (`CustomerPSO-01`) | `Get-ADFineGrainedPasswordPolicy -Filter *` |
-| 7 | The apt mirror launched by Scheduler, and `apt update` inside a WorkSpace | Manual sync (`ManualSyncCommand`), publishing to S3, and `apt-get update` / `full-upgrade` from WSL2 and an Ubuntu EC2 instance on a closed network are verified (2026-12-12, [results](./docs/apt-mirror-ec2-verification.md#results-2026-12-12-ap-northeast-1)). For the Scheduler launch, check `sync-logs/` after the first scheduled run |
+| 7 | `apt update` inside a real WorkSpace (apt mirror) | The sync launched by Scheduler, publishing to S3, and `apt-get update` / `full-upgrade` from WSL2 and an Ubuntu EC2 instance on a closed network are verified (2026-12-12, [results](./docs/apt-mirror-ec2-verification.md#results-2026-12-12-ap-northeast-1)). A WorkSpace reads through the S3 gateway endpoint in the same way; run `configure-internal-apt.sh` inside a WorkSpace to confirm |
 
 ## 🏛️ Well-Architected Alignment
 

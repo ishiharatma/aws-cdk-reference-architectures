@@ -100,6 +100,7 @@ npx cdk destroy "WorkspacesManagedAdClosedVpc${ENV^}/AptMirror" \
 | 項目 | 結果 |
 | --- | --- |
 | 同期 | 約 2 分（Spot の t3.medium）、592 オブジェクト、311.5 MB |
+| Scheduler からの起動 | 1 回だけの `at(...)` 式で実行。CloudTrail の `RunInstances` は Scheduler のターゲット用ロール（User-Agent `AmazonEventBridgeScheduler`）から呼ばれ、Spot インスタンスが起動。署名鍵の生成から公開まで約 2 分で `SUCCEEDED`、インスタンスは自分で終了（`User initiated`） |
 | NAT インスタンス（t4g.micro） | iptables は active、`MASQUERADE` と `ip_forward=1` が設定済み、メモリは 916 MiB 中 123 MiB を使用 |
 | WSL のセットアップ | 機能の有効化 → 再起動 → WSL 3.0.5 → Ubuntu 24.04.5 が `VERSION 2` で起動（`HypervisorPresent: True`） |
 | ルートを外したあとの private サブネット | `10.255.254.0/24 local` と S3 のプレフィックスリスト → `vpce-...` だけ |

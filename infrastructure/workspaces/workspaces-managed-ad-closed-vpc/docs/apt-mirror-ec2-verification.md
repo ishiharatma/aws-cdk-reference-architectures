@@ -100,6 +100,7 @@ The mirror was synced with the reference values: `noble`, amd64, `main` and `uni
 | Item | Result |
 | --- | --- |
 | Sync | About 2 minutes (Spot t3.medium), 592 objects, 311.5 MB |
+| Launch by Scheduler | Run with a one-time `at(...)` expression. CloudTrail shows `RunInstances` called by the Scheduler target role (User-Agent `AmazonEventBridgeScheduler`), launching a Spot instance. From key generation to publishing took about 2 minutes and ended `SUCCEEDED`; the instance terminated itself (`User initiated`) |
 | NAT instance (t4g.micro) | iptables active, `MASQUERADE` and `ip_forward=1` set, 123 of 916 MiB memory used |
 | WSL setup | Features enabled → reboot → WSL 3.0.5 → Ubuntu 24.04.5 running as `VERSION 2` (`HypervisorPresent: True`) |
 | Private subnet after the route was removed | Only `10.255.254.0/24 local` and the S3 prefix list → `vpce-...` |

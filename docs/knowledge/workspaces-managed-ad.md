@@ -168,3 +168,17 @@ After `apt-get full-upgrade` from the aptly mirror, WSL still listed `tmux` as u
 3.4-1ubuntu0.3, but apt reported `The following upgrades have been deferred due to phasing`. This is
 apt's phased-update logic on the client, not a missing package. `APT::Get::Always-Include-Phased-Updates
 "true";` takes such updates immediately.
+
+## EventBridge Scheduler → `ec2:RunInstances` with a launch template (deploy-verified 2026-12-12)
+
+The apt mirror's schedule (universal target `arn:aws:scheduler:::aws-sdk:ec2:runInstances`, input
+`LaunchTemplate {LaunchTemplateId, Version: "$Latest"}`, `SubnetId`, one-time Spot in the template, AMI from
+`resolve:ssm:` at launch) launched the sync instance and the sync ended `SUCCEEDED`. The target role's
+statements were enough as written: `ec2:RunInstances` on the launch template / subnet / security group /
+`instance|volume|network-interface|spot-instances-request/*` / `image/*`, `ec2:CreateTags` with
+`ec2:CreateAction = RunInstances`, `ssm:GetParameters` on the public Canonical parameter, `iam:PassRole`
+(`iam:PassedToService = ec2.amazonaws.com`) and `iam:CreateServiceLinkedRole` for Spot. CloudTrail recorded
+`RunInstances` from the assumed target role with User-Agent `AmazonEventBridgeScheduler ...`.
+
+To test a weekly schedule without waiting, set the schedule expression to a one-time `at(YYYY-MM-DDThh:mm:ss)`
+(in the schedule's time zone) a few minutes ahead and redeploy; it fired within 20 seconds of the set time.

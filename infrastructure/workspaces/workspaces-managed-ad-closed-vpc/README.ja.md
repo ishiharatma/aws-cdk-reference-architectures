@@ -161,7 +161,7 @@ WSL を入れる手順と、ミラーを使わずにイメージを持ち込む�
 | 4 | CloudFormation の `WorkspaceProperties` には接続方式の項目がない | ベンダーは API またはコンソールで、`Protocols: ["WSP"]`（DCV）を指定して作る |
 | 5 | IGW のない VPC での Windows Update や、Microsoft 365 のライセンス認証などの外向きの通信 | 経路は TGW 経由の共通出口で用意する（このスタックでは作らない） |
 | 6 | Managed AD の PSO 名（`CustomerPSO-01`） | `Get-ADFineGrainedPasswordPolicy -Filter *` で名前を確認する |
-| 7 | apt ミラーを Scheduler から起動すること、および WorkSpace の中での `apt update` | 手動の同期（`ManualSyncCommand`）、S3 への公開、閉じたネットワークの WSL2 と Ubuntu の EC2 からの `apt-get update` / `full-upgrade` は確認済み（2026-12-12、[確認結果](./docs/apt-mirror-ec2-verification.ja.md#確認結果2026-12-12ap-northeast-1)）。Scheduler からの起動は、初回の定時実行のあとに `sync-logs/` を確認する |
+| 7 | 実際の WorkSpace の中での `apt update`（apt ミラー） | Scheduler からの同期の起動、S3 への公開、閉じたネットワークの WSL2 と Ubuntu の EC2 からの `apt-get update` / `full-upgrade` は確認済み（2026-12-12、[確認結果](./docs/apt-mirror-ec2-verification.ja.md#確認結果2026-12-12ap-northeast-1)）。WorkSpace でも同じく S3 ゲートウェイエンドポイント経由で読むので、WorkSpace の中で `configure-internal-apt.sh` を実行して確かめる |
 
 ## 🏛️ Well-Architected との対応
 
