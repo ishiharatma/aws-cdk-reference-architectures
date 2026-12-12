@@ -36,10 +36,8 @@
   },
   "permissions": {
     "allow": [
-      "Bash(python3 -c ' *)",
       "Read(//tmp/**)",
       "Bash(npm --version)",
-      "Bash(npm pkg *)",
       "Bash(npx cdk synth)",
       "Bash(aws sts *)",
       "Bash(aws logs filter-log-events *)",
