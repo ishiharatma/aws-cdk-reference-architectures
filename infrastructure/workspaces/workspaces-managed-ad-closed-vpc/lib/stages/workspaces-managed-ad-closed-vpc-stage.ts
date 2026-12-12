@@ -7,6 +7,7 @@ import { DirectoryStack } from 'lib/stacks/directory-stack';
 import { WorkSpacesStack } from 'lib/stacks/workspaces-stack';
 import { UsageReportStack } from 'lib/stacks/usage-report-stack';
 import { AptMirrorStack } from 'lib/stacks/apt-mirror-stack';
+import { AptVerificationStack } from 'lib/stacks/apt-verification-stack';
 
 /** Properties of {@link Stage}. */
 export interface StageProps extends cdk.StageProps {
@@ -19,7 +20,8 @@ export interface StageProps extends cdk.StageProps {
 
 /**
  * Network -> Directory (Managed AD + bootstrap) -> WorkSpaces (registration + operator role),
- * plus the independent usage report stack and the optional apt mirror stack.
+ * plus the independent usage report stack, the optional apt mirror stack and its optional EC2
+ * verification stack.
  */
 export class WorkspacesManagedAdClosedVpcStage extends cdk.Stage {
   public readonly network: NetworkStack;
@@ -28,6 +30,8 @@ export class WorkspacesManagedAdClosedVpcStage extends cdk.Stage {
   public readonly usageReport: UsageReportStack;
   /** Created only when `params.aptMirror.enabled` is true. */
   public readonly aptMirror?: AptMirrorStack;
+  /** Created only when both `params.aptMirror.enabled` and `params.aptVerification.enabled` are true. */
+  public readonly aptVerification?: AptVerificationStack;
 
   /**
 
@@ -93,13 +97,32 @@ export class WorkspacesManagedAdClosedVpcStage extends cdk.Stage {
       autoDeleteObjects: props.isAutoDeleteObject,
     });
 
+    if (params.aptVerification?.enabled && !params.aptMirror?.enabled) {
+      throw new Error('aptVerification.enabled requires aptMirror.enabled');
+    }
+    if (params.aptMirror?.enabled && params.aptVerification?.enabled) {
+      // Created first: the mirror's bucket policy allows its S3 gateway endpoint.
+      this.aptVerification = new AptVerificationStack(this, 'AptVerification', {
+        ...common,
+        stackName: `${namePrefix}-ws-apt-verify`,
+        description:
+          'EC2 verification of the apt mirror (NAT instance, Windows Server + WSL2, Ubuntu)',
+        aptVerification: params.aptVerification,
+      });
+    }
+
     if (params.aptMirror?.enabled) {
       this.aptMirror = new AptMirrorStack(this, 'AptMirror', {
         ...common,
         stackName: `${namePrefix}-ws-apt-mirror`,
         description: 'Filtered Ubuntu apt mirror on S3 for WSL in the closed VPC (aptly)',
         aptMirror: params.aptMirror,
-        s3GatewayEndpointId: this.network.network.s3GatewayEndpoint.ref,
+        s3GatewayEndpointIds: [
+          this.network.network.s3GatewayEndpoint.ref,
+          ...(this.aptVerification
+            ? [this.aptVerification.verification.s3GatewayEndpoint.vpcEndpointId]
+            : []),
+        ],
         autoDeleteObjects: props.isAutoDeleteObject,
       });
     }

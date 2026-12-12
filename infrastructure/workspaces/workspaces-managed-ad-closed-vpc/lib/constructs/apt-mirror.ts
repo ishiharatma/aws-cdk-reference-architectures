@@ -21,8 +21,11 @@ const SYNC_SCRIPT = path.join(__dirname, '../../src/ec2/apt-mirror-sync.sh');
 export interface AptMirrorProps {
   readonly namePrefix: string;
   readonly params: AptMirrorParams;
-  /** ID of the closed VPC's S3 gateway endpoint; the only source allowed to read the repository. */
-  readonly s3GatewayEndpointId: string;
+  /**
+   * IDs of the S3 gateway endpoints allowed to read the repository: the closed VPC's, plus the
+   * verification VPC's when the verification stack is enabled.
+   */
+  readonly s3GatewayEndpointIds: string[];
   readonly removalPolicy: cdk.RemovalPolicy;
   readonly autoDeleteObjects: boolean;
 }
@@ -119,7 +122,13 @@ export class AptMirror extends Construct {
       removalPolicy: props.removalPolicy,
       autoDeleteObjects: props.autoDeleteObjects,
     });
-    const fromClosedVpc = { StringEquals: { 'aws:SourceVpce': props.s3GatewayEndpointId } };
+    if (props.s3GatewayEndpointIds.length === 0) {
+      throw new Error('aptMirror: at least one S3 gateway endpoint must be allowed');
+    }
+    const endpointIds = props.s3GatewayEndpointIds;
+    const fromClosedVpc = {
+      StringEquals: { 'aws:SourceVpce': endpointIds.length === 1 ? endpointIds[0] : endpointIds },
+    };
     bucket.addToResourcePolicy(
       new iam.PolicyStatement({
         sid: 'AnonymousReadFromClosedVpcOnly',

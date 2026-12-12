@@ -3,6 +3,7 @@ import { params, EnvParams } from 'parameters/environments';
 import { Environment } from '@common/parameters/environments';
 import {
   referenceAptMirror,
+  referenceAptVerification,
   referenceDirectory,
   referenceNetwork,
 } from 'parameters/reference-design';
@@ -53,6 +54,8 @@ const devParams: EnvParams = {
 
   // apt mirror for Ubuntu on WSL. Set `enabled: true` to create the stack.
   aptMirror: { ...referenceAptMirror, enabled: false },
+  // EC2 verification of the apt mirror (Windows Server + WSL2, Ubuntu). Needs `aptMirror.enabled`.
+  aptVerification: { ...referenceAptVerification, enabled: false },
 };
 
 // Register in the params object

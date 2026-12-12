@@ -92,7 +92,8 @@ PSO：CustomerPSO-01 を編集して WS-Users に適用
 | `<project>-<env>-ws-directory` | Managed AD、管理者パスワード（Secrets Manager）、ds-data の有効化、管理用インスタンス、SSM ドキュメント 2 つと関連付け | network |
 | `<project>-<env>-ws-workspaces` | IP アクセス制御グループ、WorkSpaces 用の追加セキュリティグループ、`workspaces_DefaultRole`、ディレクトリ登録、運用者ロール | network、directory |
 | `<project>-<env>-ws-usage-report` | S3、SNS、Lambda、EventBridge Scheduler | ― |
-| `<project>-<env>-ws-apt-mirror`（任意、既定では作らない） | S3（リポジトリとログ）、同期用 VPC（パブリックサブネット 1 つ）、起動テンプレート、EventBridge Scheduler、署名鍵（Secrets Manager） | network（S3 ゲートウェイエンドポイントの ID） |
+| `<project>-<env>-ws-apt-mirror`（任意、既定では作らない） | S3（リポジトリとログ）、同期用 VPC（パブリックサブネット 1 つ）、起動テンプレート、EventBridge Scheduler、署名鍵（Secrets Manager） | network（S3 ゲートウェイエンドポイントの ID）、apt-verify（作る場合） |
+| `<project>-<env>-ws-apt-verify`（任意、既定では作らない） | 検証用 VPC、NAT インスタンス、Windows Server 2025（WSL2）と Ubuntu の EC2、S3 ゲートウェイエンドポイント、SSM のエンドポイントとドキュメント 3 つ | ― |
 
 ## 🎯 設計判断とベストプラクティス
 
@@ -144,6 +145,10 @@ WorkSpaces の既定の OU（`OU=WorkSpaces`）は、ブートストラップが
 
 WSL を入れる手順と、ミラーを使わずにイメージを持ち込む簡単な方法は、[docs/wsl-ubuntu-offline.ja.md](./docs/wsl-ubuntu-offline.ja.md) にまとめています。
 
+### 10. apt ミラーは、AD を作らずに EC2 で確かめられるようにする
+
+`aptVerification.enabled: true` にすると、Managed AD と WorkSpaces を作らずに、ミラーを閉じたネットワークから確かめる検証用スタックを作ります（既定は `false`）。NAT インスタンスのある VPC で WSL と Ubuntu を入れたあと、`egressEnabled: false` で再デプロイしてデフォルトルートを外し、Windows Server 2025 の WSL2 と Ubuntu の EC2 から `apt-get update` / `full-upgrade` を実行します。WSL2 には入れ子の仮想化（m8i.large）が必要です。また、ルートを外すための再デプロイでインスタンスが作り直されないよう、AMI を `cdk.context.json` に固定しています。手順と確認結果は [docs/apt-mirror-ec2-verification.ja.md](./docs/apt-mirror-ec2-verification.ja.md) にまとめています。
+
 ## ⚠️ 未検証の点
 
 実際の環境にデプロイするときに確認が必要な点です。
@@ -156,7 +161,7 @@ WSL を入れる手順と、ミラーを使わずにイメージを持ち込む�
 | 4 | CloudFormation の `WorkspaceProperties` には接続方式の項目がない | ベンダーは API またはコンソールで、`Protocols: ["WSP"]`（DCV）を指定して作る |
 | 5 | IGW のない VPC での Windows Update や、Microsoft 365 のライセンス認証などの外向きの通信 | 経路は TGW 経由の共通出口で用意する（このスタックでは作らない） |
 | 6 | Managed AD の PSO 名（`CustomerPSO-01`） | `Get-ADFineGrainedPasswordPolicy -Filter *` で名前を確認する |
-| 7 | apt ミラーの同期（Scheduler からの `RunInstances`、aptly の S3 への公開、WSL の `apt update`） | `ManualSyncCommand` で同期し、`sync-logs/` のログと WorkSpace の中での `apt update` で確認する |
+| 7 | apt ミラーを Scheduler から起動すること、および WorkSpace の中での `apt update` | 手動の同期（`ManualSyncCommand`）、S3 への公開、閉じたネットワークの WSL2 と Ubuntu の EC2 からの `apt-get update` / `full-upgrade` は確認済み（2026-12-12、[確認結果](./docs/apt-mirror-ec2-verification.ja.md#確認結果2026-12-12ap-northeast-1)）。Scheduler からの起動は、初回の定時実行のあとに `sync-logs/` を確認する |
 
 ## 🏛️ Well-Architected との対応
 
@@ -190,7 +195,9 @@ apt ミラー（任意）を作った場合の追加分です。同期 1 回を 
 | 同期用インスタンス t3.medium（On-Demand の場合） | $0.0544 / 時間 × 週 1 回 | 約 $0.24（Spot ならさらに安い） |
 | パブリック IPv4（同期中のみ） | $0.005 / 時間 | 約 $0.02 |
 | Secrets Manager（署名鍵） | $0.40 / シークレット月 | $0.40 |
-| S3（リポジトリ） | $0.025 / GB 月 | ミラーの量による |
+| S3（リポジトリ） | $0.025 / GB 月 | ミラーの量による（参照値で 311.5 MB） |
+
+EC2 での検証用スタック（任意）は、動かしているあいだ 1 時間あたり約 $0.44 かかります（Windows の m8i.large が $0.2287/時間）。内訳は [docs/apt-mirror-ec2-verification.ja.md](./docs/apt-mirror-ec2-verification.ja.md#コストap-northeast-1検証のあいだだけ) を参照してください。
 
 WorkSpaces（Windows Server 2025、ライセンス込み）は 1 台ごとに次のとおりです。
 
@@ -293,6 +300,8 @@ PROJECT=myproject ENV=dev npm run validate -w workspaces/workspaces-managed-ad-c
 | `aptMirror.packages` | `ubuntu-wsl`、`build-essential`、`git` など | ミラーするパッケージ（依存先も含む） |
 | `aptMirror.scheduleExpression` | `cron(0 3 ? * MON *)`（毎週月曜 3:00 JST） | 同期の間隔 |
 | `aptMirror.useSpot` | `true` | Spot の容量が足りなければ `false` |
+| `aptVerification.enabled` | `false` | `true` で EC2 の検証用スタックを作る（`aptMirror.enabled` も必要） |
+| `aptVerification.egressEnabled` | `true` | WSL を入れたあと `false` にして、private サブネットを閉じる |
 | `operatorRole.trustedPrincipalArns` | `[]`（このアカウント） | ベンダーの IAM ユーザーやロールに絞る |
 
 ## 🔧 トラブルシューティング
@@ -324,6 +333,8 @@ PROJECT=myproject ENV=dev npm run stage:destroy:all
 - [WorkSpaces Personal の入れ子の仮想化](https://docs.aws.amazon.com/workspaces/latest/adminguide/nested-virtualization.html)
 - [aptly](https://www.aptly.info/doc/overview/)
 - 手順書：[docs/wsl-ubuntu-offline.ja.md](./docs/wsl-ubuntu-offline.ja.md)（インターネットのない WorkSpaces で WSL の Ubuntu を使う）
+- 手順書：[docs/apt-mirror-ec2-verification.ja.md](./docs/apt-mirror-ec2-verification.ja.md)（apt ミラーを EC2 で確かめる）
+- [Amazon EC2 の入れ子の仮想化](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html)
 - ナレッジベース：[docs/knowledge/workspaces-managed-ad.md](../../../docs/knowledge/workspaces-managed-ad.md)
 
 ---

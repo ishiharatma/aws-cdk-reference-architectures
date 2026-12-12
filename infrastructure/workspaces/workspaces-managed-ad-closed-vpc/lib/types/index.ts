@@ -231,3 +231,38 @@ export interface AptMirrorParams {
   /** Days sync logs are kept. */
   readonly logRetentionDays: number;
 }
+
+/**
+ * Optional verification environment for the apt mirror (requires `aptMirror.enabled`).
+ *
+ * A small VPC independent of Managed AD / WorkSpaces: a NAT instance in a public subnet and one
+ * private subnet for a Windows Server instance (WSL2, nested virtualization) and an Ubuntu
+ * instance. The private subnet reaches the mirror through its own S3 gateway endpoint, which the
+ * mirror's bucket policy allows next to the closed VPC's endpoint.
+ */
+export interface AptVerificationParams {
+  /** Create the verification stack. Default: false. */
+  readonly enabled: boolean;
+  /** CIDR of the verification VPC (/24 or larger; not connected to the closed VPC). */
+  readonly vpcCidr: string;
+  /**
+   * Default route from the private subnet to the NAT instance.
+   * `true` while WSL and the Ubuntu distribution are installed, `false` for the closed-network
+   * verification (the subnet then has the local route and the S3 gateway endpoint only).
+   */
+  readonly egressEnabled: boolean;
+  /**
+   * NAT instance type (Graviton; Amazon Linux 2023 arm64). 1 GiB or more: `t4g.nano` runs out of
+   * memory while installing iptables at boot and never forwards traffic.
+   */
+  readonly natInstanceType: string;
+  /**
+   * Windows Server instance type. Must support nested virtualization (M7i / C7i / R7i / M8i /
+   * C8i / R8i families and their flex / d variants); WSL2 needs Hyper-V inside the instance.
+   */
+  readonly windowsInstanceType: string;
+  /** Ubuntu instance type (amd64: the mirror publishes the architectures in `aptMirror`). */
+  readonly linuxInstanceType: string;
+  /** Root volume size of the Windows instance (GiB). */
+  readonly windowsVolumeSizeGiB: number;
+}

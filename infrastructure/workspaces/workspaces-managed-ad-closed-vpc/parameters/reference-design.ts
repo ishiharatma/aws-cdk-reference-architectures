@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import { AptMirrorParams, DirectoryParams, NetworkParams } from 'lib/types';
+import { AptMirrorParams, AptVerificationParams, DirectoryParams, NetworkParams } from 'lib/types';
 
 /**
  * Network layout shared by every environment of this reference.
@@ -140,4 +140,21 @@ export const referenceAptMirror: AptMirrorParams = {
   maxRuntimeMinutes: 180,
   syncVpcCidr: '10.255.255.0/27',
   logRetentionDays: 90,
+};
+
+/**
+ * EC2 verification environment for the apt mirror: Windows Server + WSL2 and Ubuntu in a
+ * private subnet whose only way out is an optional NAT instance route.
+ */
+export const referenceAptVerification: AptVerificationParams = {
+  enabled: false,
+  vpcCidr: '10.255.254.0/24',
+  egressEnabled: true,
+  // Not t4g.nano: on Amazon Linux 2023 its 0.5 GiB is not enough for the boot-time
+  // `dnf install iptables-services` (OOM-killed), and the instance then forwards nothing.
+  natInstanceType: 't4g.micro',
+  // Smallest 8th-generation Intel size with nested virtualization (2 vCPU / 8 GiB).
+  windowsInstanceType: 'm8i.large',
+  linuxInstanceType: 't3.micro',
+  windowsVolumeSizeGiB: 60,
 };

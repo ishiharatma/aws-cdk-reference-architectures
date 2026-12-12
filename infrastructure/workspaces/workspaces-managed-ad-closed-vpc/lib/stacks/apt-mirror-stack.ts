@@ -7,8 +7,8 @@ import { AptMirrorParams } from 'lib/types';
 export interface AptMirrorStackProps extends cdk.StackProps {
   readonly namePrefix: string;
   readonly aptMirror: AptMirrorParams;
-  /** ID of the closed VPC's S3 gateway endpoint. */
-  readonly s3GatewayEndpointId: string;
+  /** IDs of the S3 gateway endpoints allowed to read the repository. */
+  readonly s3GatewayEndpointIds: string[];
   readonly removalPolicy: cdk.RemovalPolicy;
   readonly autoDeleteObjects: boolean;
 }
@@ -32,7 +32,7 @@ export class AptMirrorStack extends cdk.Stack {
     this.mirror = new AptMirror(this, 'AptMirror', {
       namePrefix: props.namePrefix,
       params: props.aptMirror,
-      s3GatewayEndpointId: props.s3GatewayEndpointId,
+      s3GatewayEndpointIds: props.s3GatewayEndpointIds,
       removalPolicy: props.removalPolicy,
       autoDeleteObjects: props.autoDeleteObjects,
     });

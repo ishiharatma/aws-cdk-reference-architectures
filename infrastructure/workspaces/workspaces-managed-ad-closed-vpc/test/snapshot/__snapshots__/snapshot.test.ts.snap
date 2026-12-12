@@ -1494,6 +1494,1621 @@ exports[`Stack Snapshot Tests aptMirror Resource types and counts 1`] = `
 }
 `;
 
+exports[`Stack Snapshot Tests aptVerification Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "EC2 verification of the apt mirror (NAT instance, Windows Server + WSL2, Ubuntu)",
+  "Outputs": {
+    "EgressEnabled": {
+      "Description": "Default route from the private subnet to the NAT instance",
+      "Value": "true",
+    },
+    "NatInstanceId": {
+      "Value": {
+        "Ref": "AptVerificationNatInstance921C78D0",
+      },
+    },
+    "PublishOutputRefAptVerificationVpcS3GatewayEndpoint5919E566781DEDD2": {
+      "Value": {
+        "Ref": "AptVerificationVpcS3GatewayEndpoint5919E566",
+      },
+    },
+    "S3GatewayEndpointId": {
+      "Value": {
+        "Ref": "AptVerificationVpcS3GatewayEndpoint5919E566",
+      },
+    },
+    "UbuntuInstanceId": {
+      "Value": {
+        "Ref": "AptVerificationUbuntuInstance80042999",
+      },
+    },
+    "UbuntuVerifyDocument": {
+      "Value": {
+        "Ref": "AptVerificationUbuntuVerifyDocument663C31E4",
+      },
+    },
+    "WindowsInstanceId": {
+      "Value": {
+        "Ref": "AptVerificationWindowsInstance176984A1",
+      },
+    },
+    "WslDistribution": {
+      "Value": "Ubuntu-24.04",
+    },
+    "WslSetupDocument": {
+      "Value": {
+        "Ref": "AptVerificationWslSetupDocument91B633D9",
+      },
+    },
+    "WslVerifyDocument": {
+      "Value": {
+        "Ref": "AptVerificationWslVerifyDocumentE2AC07D4",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AptVerificationEndpointSecurityGroup40E2C565": {
+      "Properties": {
+        "GroupDescription": "SSM interface endpoints: HTTPS from the verification VPC only",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "255.255.255.255/32",
+            "Description": "Disallow all traffic",
+            "FromPort": 252,
+            "IpProtocol": "icmp",
+            "ToPort": 86,
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": "10.255.254.0/24",
+            "Description": "HTTPS from the verification VPC",
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "AptVerificationFlowLogGroupB1B741DE": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptVerificationInstanceRole2DA7D529": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "apt mirror verification instances (Run Command / Session Manager)",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/AmazonSSMManagedInstanceCore",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AptVerificationInstanceSecurityGroup12D42B4D": {
+      "Properties": {
+        "GroupDescription": "Verification instances: no inbound; outbound is limited by the route table",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "AptVerificationNatInstance921C78D0": {
+      "DependsOn": [
+        "AptVerificationNatRole434D92ED",
+      ],
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/xvda",
+            "Ebs": {
+              "Encrypted": true,
+              "VolumeSize": 8,
+              "VolumeType": "gp3",
+            },
+          },
+        ],
+        "IamInstanceProfile": {
+          "Ref": "AptVerificationNatInstanceInstanceProfile34FCAED5",
+        },
+        "ImageId": "ami-00000000000000000",
+        "InstanceType": "t4g.micro",
+        "LaunchTemplate": {
+          "LaunchTemplateName": "TestAptVerificationNatInstanceLaunchTemplate42F5F9E6",
+          "Version": {
+            "Fn::GetAtt": [
+              "AptVerificationNatInstanceLaunchTemplate9E71A8CE",
+              "LatestVersionNumber",
+            ],
+          },
+        },
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "AptVerificationNatSecurityGroup985AF430",
+              "GroupId",
+            ],
+          },
+        ],
+        "SourceDestCheck": false,
+        "SubnetId": {
+          "Ref": "AptVerificationVpcpublicSubnet1Subnet5A8EE9AB",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-nat",
+          },
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash
+set -euxo pipefail
+dnf install -y iptables-services
+echo "net.ipv4.ip_forward=1" >/etc/sysctl.d/90-nat.conf
+sysctl -p /etc/sysctl.d/90-nat.conf
+systemctl enable --now iptables
+iface="$(ip -o -4 route show to default | awk '{print $5; exit}')"
+iptables -t nat -A POSTROUTING -o "\${iface}" -j MASQUERADE
+iptables -F FORWARD
+service iptables save",
+        },
+      },
+      "Type": "AWS::EC2::Instance",
+    },
+    "AptVerificationNatInstanceInstanceProfile34FCAED5": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "AptVerificationNatRole434D92ED",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::InstanceProfile",
+    },
+    "AptVerificationNatInstanceLaunchTemplate9E71A8CE": {
+      "Properties": {
+        "LaunchTemplateData": {
+          "MetadataOptions": {
+            "HttpTokens": "required",
+          },
+        },
+        "LaunchTemplateName": "TestAptVerificationNatInstanceLaunchTemplate42F5F9E6",
+      },
+      "Type": "AWS::EC2::LaunchTemplate",
+    },
+    "AptVerificationNatRole434D92ED": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "apt mirror verification NAT instance (Session Manager only)",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/AmazonSSMManagedInstanceCore",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AptVerificationNatSecurityGroup985AF430": {
+      "Properties": {
+        "GroupDescription": "NAT instance: all traffic from the verification VPC",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": "10.255.254.0/24",
+            "Description": "Forwarded traffic from the private subnet",
+            "IpProtocol": "-1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "AptVerificationPrivateDefaultRoute89250F96": {
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "InstanceId": {
+          "Ref": "AptVerificationNatInstance921C78D0",
+        },
+        "RouteTableId": {
+          "Ref": "AptVerificationVpcprivateSubnet1RouteTable92161C19",
+        },
+      },
+      "Type": "AWS::EC2::Route",
+    },
+    "AptVerificationUbuntuInstance80042999": {
+      "DependsOn": [
+        "AptVerificationInstanceRole2DA7D529",
+      ],
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "Encrypted": true,
+              "VolumeSize": 16,
+              "VolumeType": "gp3",
+            },
+          },
+        ],
+        "IamInstanceProfile": {
+          "Ref": "AptVerificationUbuntuInstanceInstanceProfile6055624E",
+        },
+        "ImageId": "ami-00000000000000002",
+        "InstanceType": "t3.micro",
+        "LaunchTemplate": {
+          "LaunchTemplateName": "TestAptVerificationUbuntuInstanceLaunchTemplate78DC814A",
+          "Version": {
+            "Fn::GetAtt": [
+              "AptVerificationUbuntuInstanceLaunchTemplate71380C41",
+              "LatestVersionNumber",
+            ],
+          },
+        },
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "AptVerificationInstanceSecurityGroup12D42B4D",
+              "GroupId",
+            ],
+          },
+        ],
+        "SubnetId": {
+          "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-ubuntu",
+          },
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash",
+        },
+      },
+      "Type": "AWS::EC2::Instance",
+    },
+    "AptVerificationUbuntuInstanceInstanceProfile6055624E": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "AptVerificationInstanceRole2DA7D529",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::InstanceProfile",
+    },
+    "AptVerificationUbuntuInstanceLaunchTemplate71380C41": {
+      "Properties": {
+        "LaunchTemplateData": {
+          "MetadataOptions": {
+            "HttpTokens": "required",
+          },
+        },
+        "LaunchTemplateName": "TestAptVerificationUbuntuInstanceLaunchTemplate78DC814A",
+      },
+      "Type": "AWS::EC2::LaunchTemplate",
+    },
+    "AptVerificationUbuntuVerifyDocument663C31E4": {
+      "Properties": {
+        "Content": {
+          "description": "Point apt on Ubuntu (EC2) at the mirror and update packages",
+          "mainSteps": [
+            {
+              "action": "aws:runShellScript",
+              "inputs": {
+                "runCommand": [
+                  "set -eu",
+                  "install -d -m 0755 /opt/apt-verify",
+                  "cat >/opt/apt-verify/configure-internal-apt.sh <<'APT_VERIFY_EOF'",
+                  "#!/bin/bash
+# Point apt on Ubuntu (WSL) at the internal mirror published by the apt mirror stack.
+#
+# Usage (inside WSL, as a user with sudo):
+#   sudo bash configure-internal-apt.sh https://<bucket>.s3.ap-northeast-1.amazonaws.com/ubuntu [release]
+#
+# - Downloads the repository public key and pins it with Signed-By.
+# - Disables the default Ubuntu sources (they are unreachable from the closed VPC).
+# - Turns off translation downloads and Ubuntu Pro / motd news lookups that would time out.
+# Re-running the script is safe.
+
+set -euo pipefail
+
+REPO_URL="\${1:?usage: $0 <repository-url> [release]}"
+REPO_URL="\${REPO_URL%/}"
+RELEASE="\${2:-$(. /etc/os-release && echo "\${VERSION_CODENAME}")}"
+KEYRING=/etc/apt/keyrings/internal-repo.gpg
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "run with sudo" >&2
+  exit 1
+fi
+
+echo "== repository: \${REPO_URL} (\${RELEASE})"
+
+# 1. Public key (published by the sync instance next to dists/)
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL --retry 3 "\${REPO_URL}/internal-repo.gpg" -o "\${KEYRING}.new"
+chmod 0644 "\${KEYRING}.new"
+mv "\${KEYRING}.new" "\${KEYRING}"
+echo "== signing key:"
+gpg --show-keys --with-fingerprint "\${KEYRING}" 2>/dev/null || true
+
+# 2. Disable the default sources (deb822 on 24.04+, sources.list on older releases)
+for file in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+  if [ -s "\${file}" ]; then
+    mv "\${file}" "\${file}.disabled"
+    echo "== disabled \${file}"
+  fi
+done
+
+# 3. Internal source (the mirror publishes every pocket merged into one suite / component)
+cat >/etc/apt/sources.list.d/internal.sources <<EOF
+Types: deb
+URIs: \${REPO_URL}
+Suites: \${RELEASE}
+Components: main
+Signed-By: \${KEYRING}
+EOF
+
+# 4. The mirror has no translation or Contents indexes
+cat >/etc/apt/apt.conf.d/99internal-mirror <<'EOF'
+Acquire::Languages "none";
+Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled "false";
+EOF
+
+# 5. Lookups that need the internet
+if command -v pro >/dev/null 2>&1; then
+  pro config set apt_news=false >/dev/null 2>&1 || true
+fi
+if [ -f /etc/default/motd-news ]; then
+  sed -i 's/^ENABLED=1/ENABLED=0/' /etc/default/motd-news
+fi
+
+apt-get update
+echo "== done. Next: sudo apt full-upgrade"",
+                  "APT_VERIFY_EOF",
+                  "cat >/opt/apt-verify/verify-apt.sh <<'APT_VERIFY_EOF'",
+                  "#!/bin/bash
+# Closed-network apt check for the apt mirror (Ubuntu on EC2 and Ubuntu on WSL).
+#
+# Usage (as root):
+#   bash verify-apt.sh https://<bucket>.s3.<region>.amazonaws.com/ubuntu
+#
+# configure-internal-apt.sh must sit next to this script. The script
+#   1. checks that the Ubuntu archive on the internet is NOT reachable,
+#   2. checks that the mirror is reachable (S3 gateway endpoint),
+#   3. points apt at the mirror (configure-internal-apt.sh),
+#   4. runs apt-get update / full-upgrade / install,
+# and prints a summary block. Detailed output goes to /var/log/apt-verify.log.
+
+set -uo pipefail
+
+REPO_URL="\${1:?usage: $0 <repository-url>}"
+REPO_URL="\${REPO_URL%/}"
+RELEASE="$(. /etc/os-release && echo "\${VERSION_CODENAME}")"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LOG=/var/log/apt-verify.log
+TEST_PACKAGE=jq
+# Not in the filtered mirror: must have no install candidate.
+ABSENT_PACKAGE=nginx
+export DEBIAN_FRONTEND=noninteractive
+
+: >"\${LOG}"
+declare -a SUMMARY=()
+record() { SUMMARY+=("$(printf '%-24s %s' "$1" "$2")"); }
+run() { echo "+ $*" >>"\${LOG}"; "$@" >>"\${LOG}" 2>&1; }
+
+record host "$(hostname) ($(. /etc/os-release && echo "\${PRETTY_NAME}"), kernel $(uname -r))"
+if grep -qi microsoft /proc/sys/kernel/osrelease; then
+  record environment "WSL$(grep -qi wsl2 /proc/sys/kernel/osrelease && echo 2)"
+else
+  record environment "EC2"
+fi
+
+# 1. Internet (expected: unreachable)
+if curl -sS -m 10 -o /dev/null http://archive.ubuntu.com/ubuntu/ >>"\${LOG}" 2>&1; then
+  record internet "REACHABLE (archive.ubuntu.com)"
+else
+  record internet "unreachable (archive.ubuntu.com)"
+fi
+
+# 2. Mirror through the S3 gateway endpoint
+code="$(curl -s -o /dev/null -w '%{http_code}' -m 10 "\${REPO_URL}/dists/\${RELEASE}/InRelease")"
+record mirror-InRelease "HTTP \${code}"
+
+# 3. apt sources
+if run bash "\${HERE}/configure-internal-apt.sh" "\${REPO_URL}" "\${RELEASE}"; then
+  record configure "ok"
+else
+  record configure "FAILED (see \${LOG})"
+fi
+
+# 4. apt
+if run apt-get update; then record apt-get-update "ok"; else record apt-get-update "FAILED"; fi
+before="$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)"
+record upgradable-before "\${before}"
+if run apt-get -y -o Dpkg::Options::=--force-confold full-upgrade; then
+  record full-upgrade "ok"
+else
+  record full-upgrade "FAILED"
+fi
+after="$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)"
+record upgradable-after "\${after}"
+local_only="$(apt list --installed 2>/dev/null | grep -c ',local\\]' || true)"
+record installed-not-in-mirror "\${local_only}"
+if run apt-get install -y --reinstall "\${TEST_PACKAGE}"; then
+  record "install \${TEST_PACKAGE}" "ok ($(dpkg-query -W -f='\${Version}' "\${TEST_PACKAGE}"))"
+else
+  record "install \${TEST_PACKAGE}" "FAILED"
+fi
+record "\${TEST_PACKAGE} source" "$(apt-cache policy "\${TEST_PACKAGE}" | awk '/https?:\\/\\//{print $2; exit}')"
+candidate="$(apt-cache policy "\${ABSENT_PACKAGE}" | awk '/Candidate:/{print $2}')"
+record "\${ABSENT_PACKAGE} candidate" "\${candidate:-(none)}"
+
+echo "===== apt mirror verification ====="
+printf '%s\\n' "\${SUMMARY[@]}"
+echo "detail: \${LOG}"",
+                  "APT_VERIFY_EOF",
+                  "bash /opt/apt-verify/verify-apt.sh '{{ RepositoryUrl }}'",
+                ],
+                "timeoutSeconds": "3600",
+              },
+              "name": "verifyUbuntu",
+              "precondition": {
+                "StringEquals": [
+                  "platformType",
+                  "Linux",
+                ],
+              },
+            },
+          ],
+          "parameters": {
+            "RepositoryUrl": {
+              "allowedPattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$",
+              "description": "RepositoryUrl output of the apt mirror stack",
+              "type": "String",
+            },
+          },
+          "schemaVersion": "2.2",
+        },
+        "DocumentFormat": "JSON",
+        "DocumentType": "Command",
+        "Name": "test-test-apt-verify-ubuntu",
+        "UpdateMethod": "NewVersion",
+      },
+      "Type": "AWS::SSM::Document",
+    },
+    "AptVerificationVpc5E6921D3": {
+      "Properties": {
+        "CidrBlock": "10.255.254.0/24",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "AptVerificationVpcEc2MessagesEndpoint2167199B": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "AptVerificationEndpointSecurityGroup40E2C565",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ec2messages",
+        "SubnetIds": [
+          {
+            "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "AptVerificationVpcFlowLog2ADC7CB1": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "AptVerificationVpcFlowLogIAMRole9C35C3D1",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "AptVerificationFlowLogGroupB1B741DE",
+        },
+        "ResourceId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "ALL",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "AptVerificationVpcFlowLogIAMRole9C35C3D1": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "AptVerificationVpcFlowLogIAMRoleDefaultPolicy3528CA73": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:DescribeLogStreams",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AptVerificationFlowLogGroupB1B741DE",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "AptVerificationVpcFlowLogIAMRoleDefaultPolicy3528CA73",
+        "Roles": [
+          {
+            "Ref": "AptVerificationVpcFlowLogIAMRole9C35C3D1",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "AptVerificationVpcIGW037AD0A2": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::InternetGateway",
+    },
+    "AptVerificationVpcRestrictDefaultSecurityGroupCustomResource6C379CBF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Account": "123456789012",
+        "DefaultSecurityGroupId": {
+          "Fn::GetAtt": [
+            "AptVerificationVpc5E6921D3",
+            "DefaultSecurityGroup",
+          ],
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::VpcRestrictDefaultSG",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AptVerificationVpcS3GatewayEndpoint5919E566": {
+      "Properties": {
+        "RouteTableIds": [
+          {
+            "Ref": "AptVerificationVpcprivateSubnet1RouteTable92161C19",
+          },
+        ],
+        "ServiceName": {
+          "Fn::Join": [
+            "",
+            [
+              "com.amazonaws.",
+              {
+                "Ref": "AWS::Region",
+              },
+              ".s3",
+            ],
+          ],
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+        "VpcEndpointType": "Gateway",
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "AptVerificationVpcSsmEndpointA125DD6B": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "AptVerificationEndpointSecurityGroup40E2C565",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ssm",
+        "SubnetIds": [
+          {
+            "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "AptVerificationVpcSsmMessagesEndpoint00505CD7": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "AptVerificationEndpointSecurityGroup40E2C565",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ssmmessages",
+        "SubnetIds": [
+          {
+            "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "AptVerificationVpcVPCGWB80B8FA0": {
+      "Properties": {
+        "InternetGatewayId": {
+          "Ref": "AptVerificationVpcIGW037AD0A2",
+        },
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+    },
+    "AptVerificationVpcprivateSubnet1RouteTable92161C19": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/privateSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "AptVerificationVpcprivateSubnet1RouteTableAssociationB58EFD83": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AptVerificationVpcprivateSubnet1RouteTable92161C19",
+        },
+        "SubnetId": {
+          "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "AptVerificationVpcprivateSubnet1Subnet82C0550B": {
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.255.254.64/26",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "private",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/privateSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "AptVerificationVpcpublicSubnet1DefaultRoute11EB4960": {
+      "DependsOn": [
+        "AptVerificationVpcVPCGWB80B8FA0",
+      ],
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "AptVerificationVpcIGW037AD0A2",
+        },
+        "RouteTableId": {
+          "Ref": "AptVerificationVpcpublicSubnet1RouteTableC0A85DF4",
+        },
+      },
+      "Type": "AWS::EC2::Route",
+    },
+    "AptVerificationVpcpublicSubnet1RouteTableAssociationF66A76B4": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AptVerificationVpcpublicSubnet1RouteTableC0A85DF4",
+        },
+        "SubnetId": {
+          "Ref": "AptVerificationVpcpublicSubnet1Subnet5A8EE9AB",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "AptVerificationVpcpublicSubnet1RouteTableC0A85DF4": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/publicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "AptVerificationVpcpublicSubnet1Subnet5A8EE9AB": {
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.255.254.0/28",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "public",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public",
+          },
+          {
+            "Key": "Name",
+            "Value": "Test/AptVerification/AptVerification/Vpc/publicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "AptVerificationVpc5E6921D3",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "AptVerificationWindowsInstance176984A1": {
+      "Properties": {
+        "LaunchTemplate": {
+          "LaunchTemplateId": {
+            "Ref": "AptVerificationWindowsLaunchTemplate24589F4D",
+          },
+          "Version": {
+            "Fn::GetAtt": [
+              "AptVerificationWindowsLaunchTemplate24589F4D",
+              "LatestVersionNumber",
+            ],
+          },
+        },
+        "SubnetId": {
+          "Ref": "AptVerificationVpcprivateSubnet1Subnet82C0550B",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "test-test-apt-verify-windows",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::Instance",
+    },
+    "AptVerificationWindowsLaunchTemplate24589F4D": {
+      "DependsOn": [
+        "AptVerificationInstanceRole2DA7D529",
+      ],
+      "Properties": {
+        "LaunchTemplateData": {
+          "BlockDeviceMappings": [
+            {
+              "DeviceName": "/dev/sda1",
+              "Ebs": {
+                "Encrypted": true,
+                "VolumeSize": 60,
+                "VolumeType": "gp3",
+              },
+            },
+          ],
+          "CpuOptions": {
+            "NestedVirtualization": "enabled",
+          },
+          "IamInstanceProfile": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "AptVerificationWindowsLaunchTemplateProfile16940400",
+                "Arn",
+              ],
+            },
+          },
+          "ImageId": "ami-00000000000000001",
+          "InstanceType": "m8i.large",
+          "MetadataOptions": {
+            "HttpTokens": "required",
+          },
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "AptVerificationInstanceSecurityGroup12D42B4D",
+                "GroupId",
+              ],
+            },
+          ],
+          "TagSpecifications": [
+            {
+              "ResourceType": "instance",
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "Test/AptVerification/AptVerification/WindowsLaunchTemplate",
+                },
+              ],
+            },
+            {
+              "ResourceType": "volume",
+              "Tags": [
+                {
+                  "Key": "Name",
+                  "Value": "Test/AptVerification/AptVerification/WindowsLaunchTemplate",
+                },
+              ],
+            },
+          ],
+          "UserData": {
+            "Fn::Base64": "<powershell></powershell>",
+          },
+        },
+        "LaunchTemplateName": "test-test-apt-verify-windows",
+        "TagSpecifications": [
+          {
+            "ResourceType": "launch-template",
+            "Tags": [
+              {
+                "Key": "Name",
+                "Value": "Test/AptVerification/AptVerification/WindowsLaunchTemplate",
+              },
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::EC2::LaunchTemplate",
+    },
+    "AptVerificationWindowsLaunchTemplateProfile16940400": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "AptVerificationInstanceRole2DA7D529",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::InstanceProfile",
+    },
+    "AptVerificationWslSetupDocument91B633D9": {
+      "Properties": {
+        "Content": {
+          "description": "Install WSL2 and Ubuntu-24.04 (needs the NAT route; reboots once)",
+          "mainSteps": [
+            {
+              "action": "aws:runPowerShellScript",
+              "inputs": {
+                "runCommand": [
+                  "# Helpers shared by the WSL SSM documents.",
+                  "#",
+                  "# SSM runs scripts as LocalSystem, and WSL refuses it (WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED).",
+                  "# Invoke-AsWslUser runs a PowerShell snippet as a dedicated local user through a one-shot",
+                  "# scheduled task and returns its output. The user's password is random and reset on every call;",
+                  "# it is never stored. The user is a local administrator (see below); it exists only on this",
+                  "# verification instance.",
+                  "$WslUser = 'wslverify'",
+                  "$WslWorkDir = 'C:\\ProgramData\\apt-verify'",
+                  "",
+                  "function New-RandomPassword {",
+                  "  $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%+=?@'",
+                  "  $bytes = New-Object byte[] 32",
+                  "  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)",
+                  "  'Aa1!' + (-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] }))",
+                  "}",
+                  "",
+                  "function Invoke-AsWslUser {",
+                  "  param(",
+                  "    [Parameter(Mandatory)][string]$Script,",
+                  "    [int]$TimeoutMinutes = 50",
+                  "  )",
+                  "  New-Item -ItemType Directory -Force -Path $WslWorkDir | Out-Null",
+                  "  $password = New-RandomPassword",
+                  "  $secure = ConvertTo-SecureString $password -AsPlainText -Force",
+                  "  if (-not (Get-LocalUser -Name $WslUser -ErrorAction SilentlyContinue)) {",
+                  "    New-LocalUser -Name $WslUser -Password $secure -PasswordNeverExpires \`",
+                  "      -Description 'Runs WSL for the apt mirror verification' | Out-Null",
+                  "  } else {",
+                  "    Set-LocalUser -Name $WslUser -Password $secure",
+                  "  }",
+                  "  # A scheduled task with a stored password needs "Log on as a batch job", which Windows Server",
+                  "  # grants to Administrators (not to Users). Without it the task never starts (267011).",
+                  "  if (-not (Get-LocalGroupMember -Group 'Administrators' -Member $WslUser -ErrorAction SilentlyContinue)) {",
+                  "    Add-LocalGroupMember -Group 'Administrators' -Member $WslUser",
+                  "  }",
+                  "",
+                  "  $id = [guid]::NewGuid().ToString('N').Substring(0, 8)",
+                  "  $taskScript = Join-Path $WslWorkDir "task-$id.ps1"",
+                  "  $log = Join-Path $WslWorkDir "task-$id.log"",
+                  "  $done = Join-Path $WslWorkDir "task-$id.exit"",
+                  "  @"",
+                  "\`$ErrorActionPreference = 'Continue'",
+                  "\`$env:WSL_UTF8 = '1'",
+                  "& {",
+                  "$Script",
+                  "} *>&1 | Out-File -FilePath '$log' -Encoding utf8",
+                  "Set-Content -Path '$done' -Value \`$LASTEXITCODE",
+                  ""@ | Set-Content -Path $taskScript -Encoding utf8",
+                  "  # The task's user must be able to write the log.",
+                  "  & icacls.exe $WslWorkDir /grant "\${WslUser}:(OI)(CI)M" | Out-Null",
+                  "",
+                  "  $taskName = "apt-verify-$id"",
+                  "  $action = New-ScheduledTaskAction -Execute 'powershell.exe' \`",
+                  "    -Argument "-NoProfile -ExecutionPolicy Bypass -File \`"$taskScript\`""",
+                  "  $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $TimeoutMinutes)",
+                  "  Register-ScheduledTask -TaskName $taskName -Action $action -Settings $settings \`",
+                  "    -User $WslUser -Password $password -RunLevel Limited | Out-Null",
+                  "  try {",
+                  "    Start-ScheduledTask -TaskName $taskName",
+                  "    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)",
+                  "    while (-not (Test-Path $done) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }",
+                  "    if (Test-Path $log) { Get-Content -Path $log -Encoding utf8 }",
+                  "    if (-not (Test-Path $done)) { throw "task $taskName timed out" }",
+                  "    $exit = [int](Get-Content -Path $done)",
+                  "    if ($exit -ne 0) { throw "task $taskName exited with $exit" }",
+                  "  } finally {",
+                  "    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue",
+                  "    Remove-Item -Path $taskScript, $log, $done -Force -ErrorAction SilentlyContinue",
+                  "  }",
+                  "}",
+                  "",
+                  "# Install WSL2 and Ubuntu 24.04 on the Windows Server verification instance.",
+                  "#",
+                  "# Run by the SSM document <prefix>-apt-verify-wsl-setup (as LocalSystem, after wsl-common.ps1)",
+                  "# while the private subnet has its default route to the NAT instance. Safe to re-run:",
+                  "#   1. enables Microsoft-Windows-Subsystem-Linux and VirtualMachinePlatform, then exits 3010 so",
+                  "#      that SSM reboots the instance and runs the script again,",
+                  "#   2. installs the WSL package from the latest GitHub release (the inbox wsl.exe of Windows",
+                  "#      Server 2025 is a stub, and \`wsl --install\` from it does nothing as LocalSystem),",
+                  "#   3. installs the Ubuntu-24.04 distribution as the local user $WslUser (WSL refuses",
+                  "#      LocalSystem) and starts it as WSL2.",
+                  "$ErrorActionPreference = 'Stop'",
+                  "$ProgressPreference = 'SilentlyContinue'",
+                  "$distro = 'Ubuntu-24.04'",
+                  "",
+                  "# 1. Windows features",
+                  "$features = @('Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform')",
+                  "$pending = @($features | Where-Object {",
+                  "    (Get-WindowsOptionalFeature -Online -FeatureName $_).State -ne 'Enabled'",
+                  "  })",
+                  "if ($pending.Count -gt 0) {",
+                  "  Enable-WindowsOptionalFeature -Online -FeatureName $pending -All -NoRestart | Out-Null",
+                  "  Write-Output "Enabled $($pending -join ', '); rebooting (SSM runs this script again)"",
+                  "  exit 3010",
+                  "}",
+                  "Write-Output 'Windows features: enabled'",
+                  "Write-Output "HypervisorPresent: $((Get-CimInstance Win32_ComputerSystem).HypervisorPresent)"",
+                  "",
+                  "# 2. WSL package",
+                  "$ErrorActionPreference = 'Continue'",
+                  "$env:WSL_UTF8 = '1'",
+                  "& wsl.exe --version *> $null",
+                  "$installed = ($LASTEXITCODE -eq 0)",
+                  "$ErrorActionPreference = 'Stop'",
+                  "if (-not $installed) {",
+                  "  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12",
+                  "  $release = Invoke-RestMethod -UseBasicParsing 'https://api.github.com/repos/microsoft/WSL/releases/latest'",
+                  "  $asset = $release.assets | Where-Object { $_.name -match '\\.x64\\.msi$' } | Select-Object -First 1",
+                  "  $msi = Join-Path $env:TEMP $asset.name",
+                  "  Write-Output "Installing WSL $($release.tag_name) ($($asset.name))"",
+                  "  Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $msi",
+                  "  $process = Start-Process msiexec.exe -ArgumentList '/i', $msi, '/qn', '/norestart' -Wait -PassThru",
+                  "  if ($process.ExitCode -notin 0, 3010) { throw "msiexec failed ($($process.ExitCode))" }",
+                  "}",
+                  "",
+                  "# 3. Distribution (as $WslUser)",
+                  "Invoke-AsWslUser -Script @"",
+                  "& wsl.exe --version",
+                  "\`$names = (& wsl.exe --list --quiet | Out-String) -split "\`\`r?\`\`n" | ForEach-Object { \`$_.Trim() }",
+                  "if (\`$names -notcontains '$distro') {",
+                  "  & wsl.exe --install --distribution $distro --web-download --no-launch",
+                  "  if (\`$LASTEXITCODE -ne 0) { exit \`$LASTEXITCODE }",
+                  "}",
+                  "& wsl.exe --distribution $distro --user root -- bash -c 'head -1 /etc/os-release; uname -r'",
+                  "& wsl.exe --list --verbose",
+                  ""@",
+                  "",
+                ],
+                "timeoutSeconds": "3600",
+              },
+              "name": "installWsl",
+              "precondition": {
+                "StringEquals": [
+                  "platformType",
+                  "Windows",
+                ],
+              },
+            },
+          ],
+          "schemaVersion": "2.2",
+        },
+        "DocumentFormat": "JSON",
+        "DocumentType": "Command",
+        "Name": "test-test-apt-verify-wsl-setup",
+        "UpdateMethod": "NewVersion",
+      },
+      "Type": "AWS::SSM::Document",
+    },
+    "AptVerificationWslVerifyDocumentE2AC07D4": {
+      "Properties": {
+        "Content": {
+          "description": "Point apt in Ubuntu-24.04 (WSL2) at the mirror and update packages",
+          "mainSteps": [
+            {
+              "action": "aws:runPowerShellScript",
+              "inputs": {
+                "runCommand": [
+                  "# Helpers shared by the WSL SSM documents.",
+                  "#",
+                  "# SSM runs scripts as LocalSystem, and WSL refuses it (WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED).",
+                  "# Invoke-AsWslUser runs a PowerShell snippet as a dedicated local user through a one-shot",
+                  "# scheduled task and returns its output. The user's password is random and reset on every call;",
+                  "# it is never stored. The user is a local administrator (see below); it exists only on this",
+                  "# verification instance.",
+                  "$WslUser = 'wslverify'",
+                  "$WslWorkDir = 'C:\\ProgramData\\apt-verify'",
+                  "",
+                  "function New-RandomPassword {",
+                  "  $chars = [char[]]'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%+=?@'",
+                  "  $bytes = New-Object byte[] 32",
+                  "  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)",
+                  "  'Aa1!' + (-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] }))",
+                  "}",
+                  "",
+                  "function Invoke-AsWslUser {",
+                  "  param(",
+                  "    [Parameter(Mandatory)][string]$Script,",
+                  "    [int]$TimeoutMinutes = 50",
+                  "  )",
+                  "  New-Item -ItemType Directory -Force -Path $WslWorkDir | Out-Null",
+                  "  $password = New-RandomPassword",
+                  "  $secure = ConvertTo-SecureString $password -AsPlainText -Force",
+                  "  if (-not (Get-LocalUser -Name $WslUser -ErrorAction SilentlyContinue)) {",
+                  "    New-LocalUser -Name $WslUser -Password $secure -PasswordNeverExpires \`",
+                  "      -Description 'Runs WSL for the apt mirror verification' | Out-Null",
+                  "  } else {",
+                  "    Set-LocalUser -Name $WslUser -Password $secure",
+                  "  }",
+                  "  # A scheduled task with a stored password needs "Log on as a batch job", which Windows Server",
+                  "  # grants to Administrators (not to Users). Without it the task never starts (267011).",
+                  "  if (-not (Get-LocalGroupMember -Group 'Administrators' -Member $WslUser -ErrorAction SilentlyContinue)) {",
+                  "    Add-LocalGroupMember -Group 'Administrators' -Member $WslUser",
+                  "  }",
+                  "",
+                  "  $id = [guid]::NewGuid().ToString('N').Substring(0, 8)",
+                  "  $taskScript = Join-Path $WslWorkDir "task-$id.ps1"",
+                  "  $log = Join-Path $WslWorkDir "task-$id.log"",
+                  "  $done = Join-Path $WslWorkDir "task-$id.exit"",
+                  "  @"",
+                  "\`$ErrorActionPreference = 'Continue'",
+                  "\`$env:WSL_UTF8 = '1'",
+                  "& {",
+                  "$Script",
+                  "} *>&1 | Out-File -FilePath '$log' -Encoding utf8",
+                  "Set-Content -Path '$done' -Value \`$LASTEXITCODE",
+                  ""@ | Set-Content -Path $taskScript -Encoding utf8",
+                  "  # The task's user must be able to write the log.",
+                  "  & icacls.exe $WslWorkDir /grant "\${WslUser}:(OI)(CI)M" | Out-Null",
+                  "",
+                  "  $taskName = "apt-verify-$id"",
+                  "  $action = New-ScheduledTaskAction -Execute 'powershell.exe' \`",
+                  "    -Argument "-NoProfile -ExecutionPolicy Bypass -File \`"$taskScript\`""",
+                  "  $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes $TimeoutMinutes)",
+                  "  Register-ScheduledTask -TaskName $taskName -Action $action -Settings $settings \`",
+                  "    -User $WslUser -Password $password -RunLevel Limited | Out-Null",
+                  "  try {",
+                  "    Start-ScheduledTask -TaskName $taskName",
+                  "    $deadline = (Get-Date).AddMinutes($TimeoutMinutes)",
+                  "    while (-not (Test-Path $done) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 }",
+                  "    if (Test-Path $log) { Get-Content -Path $log -Encoding utf8 }",
+                  "    if (-not (Test-Path $done)) { throw "task $taskName timed out" }",
+                  "    $exit = [int](Get-Content -Path $done)",
+                  "    if ($exit -ne 0) { throw "task $taskName exited with $exit" }",
+                  "  } finally {",
+                  "    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue",
+                  "    Remove-Item -Path $taskScript, $log, $done -Force -ErrorAction SilentlyContinue",
+                  "  }",
+                  "}",
+                  "",
+                  "$dir = 'C:\\ProgramData\\apt-verify'",
+                  "New-Item -ItemType Directory -Force -Path $dir | Out-Null",
+                  "$content = @'",
+                  "#!/bin/bash
+# Point apt on Ubuntu (WSL) at the internal mirror published by the apt mirror stack.
+#
+# Usage (inside WSL, as a user with sudo):
+#   sudo bash configure-internal-apt.sh https://<bucket>.s3.ap-northeast-1.amazonaws.com/ubuntu [release]
+#
+# - Downloads the repository public key and pins it with Signed-By.
+# - Disables the default Ubuntu sources (they are unreachable from the closed VPC).
+# - Turns off translation downloads and Ubuntu Pro / motd news lookups that would time out.
+# Re-running the script is safe.
+
+set -euo pipefail
+
+REPO_URL="\${1:?usage: $0 <repository-url> [release]}"
+REPO_URL="\${REPO_URL%/}"
+RELEASE="\${2:-$(. /etc/os-release && echo "\${VERSION_CODENAME}")}"
+KEYRING=/etc/apt/keyrings/internal-repo.gpg
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "run with sudo" >&2
+  exit 1
+fi
+
+echo "== repository: \${REPO_URL} (\${RELEASE})"
+
+# 1. Public key (published by the sync instance next to dists/)
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL --retry 3 "\${REPO_URL}/internal-repo.gpg" -o "\${KEYRING}.new"
+chmod 0644 "\${KEYRING}.new"
+mv "\${KEYRING}.new" "\${KEYRING}"
+echo "== signing key:"
+gpg --show-keys --with-fingerprint "\${KEYRING}" 2>/dev/null || true
+
+# 2. Disable the default sources (deb822 on 24.04+, sources.list on older releases)
+for file in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+  if [ -s "\${file}" ]; then
+    mv "\${file}" "\${file}.disabled"
+    echo "== disabled \${file}"
+  fi
+done
+
+# 3. Internal source (the mirror publishes every pocket merged into one suite / component)
+cat >/etc/apt/sources.list.d/internal.sources <<EOF
+Types: deb
+URIs: \${REPO_URL}
+Suites: \${RELEASE}
+Components: main
+Signed-By: \${KEYRING}
+EOF
+
+# 4. The mirror has no translation or Contents indexes
+cat >/etc/apt/apt.conf.d/99internal-mirror <<'EOF'
+Acquire::Languages "none";
+Acquire::IndexTargets::deb::Contents-deb::DefaultEnabled "false";
+EOF
+
+# 5. Lookups that need the internet
+if command -v pro >/dev/null 2>&1; then
+  pro config set apt_news=false >/dev/null 2>&1 || true
+fi
+if [ -f /etc/default/motd-news ]; then
+  sed -i 's/^ENABLED=1/ENABLED=0/' /etc/default/motd-news
+fi
+
+apt-get update
+echo "== done. Next: sudo apt full-upgrade"",
+                  "'@",
+                  "[System.IO.File]::WriteAllText((Join-Path $dir 'configure-internal-apt.sh'), ($content -replace "\`r\`n", "\`n") + "\`n")",
+                  "$content = @'",
+                  "#!/bin/bash
+# Closed-network apt check for the apt mirror (Ubuntu on EC2 and Ubuntu on WSL).
+#
+# Usage (as root):
+#   bash verify-apt.sh https://<bucket>.s3.<region>.amazonaws.com/ubuntu
+#
+# configure-internal-apt.sh must sit next to this script. The script
+#   1. checks that the Ubuntu archive on the internet is NOT reachable,
+#   2. checks that the mirror is reachable (S3 gateway endpoint),
+#   3. points apt at the mirror (configure-internal-apt.sh),
+#   4. runs apt-get update / full-upgrade / install,
+# and prints a summary block. Detailed output goes to /var/log/apt-verify.log.
+
+set -uo pipefail
+
+REPO_URL="\${1:?usage: $0 <repository-url>}"
+REPO_URL="\${REPO_URL%/}"
+RELEASE="$(. /etc/os-release && echo "\${VERSION_CODENAME}")"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LOG=/var/log/apt-verify.log
+TEST_PACKAGE=jq
+# Not in the filtered mirror: must have no install candidate.
+ABSENT_PACKAGE=nginx
+export DEBIAN_FRONTEND=noninteractive
+
+: >"\${LOG}"
+declare -a SUMMARY=()
+record() { SUMMARY+=("$(printf '%-24s %s' "$1" "$2")"); }
+run() { echo "+ $*" >>"\${LOG}"; "$@" >>"\${LOG}" 2>&1; }
+
+record host "$(hostname) ($(. /etc/os-release && echo "\${PRETTY_NAME}"), kernel $(uname -r))"
+if grep -qi microsoft /proc/sys/kernel/osrelease; then
+  record environment "WSL$(grep -qi wsl2 /proc/sys/kernel/osrelease && echo 2)"
+else
+  record environment "EC2"
+fi
+
+# 1. Internet (expected: unreachable)
+if curl -sS -m 10 -o /dev/null http://archive.ubuntu.com/ubuntu/ >>"\${LOG}" 2>&1; then
+  record internet "REACHABLE (archive.ubuntu.com)"
+else
+  record internet "unreachable (archive.ubuntu.com)"
+fi
+
+# 2. Mirror through the S3 gateway endpoint
+code="$(curl -s -o /dev/null -w '%{http_code}' -m 10 "\${REPO_URL}/dists/\${RELEASE}/InRelease")"
+record mirror-InRelease "HTTP \${code}"
+
+# 3. apt sources
+if run bash "\${HERE}/configure-internal-apt.sh" "\${REPO_URL}" "\${RELEASE}"; then
+  record configure "ok"
+else
+  record configure "FAILED (see \${LOG})"
+fi
+
+# 4. apt
+if run apt-get update; then record apt-get-update "ok"; else record apt-get-update "FAILED"; fi
+before="$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)"
+record upgradable-before "\${before}"
+if run apt-get -y -o Dpkg::Options::=--force-confold full-upgrade; then
+  record full-upgrade "ok"
+else
+  record full-upgrade "FAILED"
+fi
+after="$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)"
+record upgradable-after "\${after}"
+local_only="$(apt list --installed 2>/dev/null | grep -c ',local\\]' || true)"
+record installed-not-in-mirror "\${local_only}"
+if run apt-get install -y --reinstall "\${TEST_PACKAGE}"; then
+  record "install \${TEST_PACKAGE}" "ok ($(dpkg-query -W -f='\${Version}' "\${TEST_PACKAGE}"))"
+else
+  record "install \${TEST_PACKAGE}" "FAILED"
+fi
+record "\${TEST_PACKAGE} source" "$(apt-cache policy "\${TEST_PACKAGE}" | awk '/https?:\\/\\//{print $2; exit}')"
+candidate="$(apt-cache policy "\${ABSENT_PACKAGE}" | awk '/Candidate:/{print $2}')"
+record "\${ABSENT_PACKAGE} candidate" "\${candidate:-(none)}"
+
+echo "===== apt mirror verification ====="
+printf '%s\\n' "\${SUMMARY[@]}"
+echo "detail: \${LOG}"",
+                  "'@",
+                  "[System.IO.File]::WriteAllText((Join-Path $dir 'verify-apt.sh'), ($content -replace "\`r\`n", "\`n") + "\`n")",
+                  "$RepositoryUrl = '{{ RepositoryUrl }}'",
+                  "# Run verify-apt.sh inside Ubuntu-24.04 (WSL2) on the Windows Server verification instance.",
+                  "#",
+                  "# Run by the SSM document <prefix>-apt-verify-wsl (as LocalSystem, after wsl-common.ps1). The",
+                  "# document writes configure-internal-apt.sh and verify-apt.sh to $WslWorkDir and sets",
+                  "# $RepositoryUrl before this script runs.",
+                  "$ErrorActionPreference = 'Stop'",
+                  "$distro = 'Ubuntu-24.04'",
+                  "$linuxDir = '/mnt/c/ProgramData/apt-verify'",
+                  "",
+                  "Invoke-AsWslUser -Script @"",
+                  "& wsl.exe --distribution $distro --user root -- bash $linuxDir/verify-apt.sh '$RepositoryUrl'",
+                  ""@",
+                  "",
+                ],
+                "timeoutSeconds": "3600",
+              },
+              "name": "verifyWsl",
+              "precondition": {
+                "StringEquals": [
+                  "platformType",
+                  "Windows",
+                ],
+              },
+            },
+          ],
+          "parameters": {
+            "RepositoryUrl": {
+              "allowedPattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$",
+              "description": "RepositoryUrl output of the apt mirror stack",
+              "type": "String",
+            },
+          },
+          "schemaVersion": "2.2",
+        },
+        "DocumentFormat": "JSON",
+        "DocumentType": "Command",
+        "Name": "test-test-apt-verify-wsl",
+        "UpdateMethod": "NewVersion",
+      },
+      "Type": "AWS::SSM::Document",
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderHandlerDC833E5E": {
+      "DependsOn": [
+        "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "f178182c7c3aac6ad18bdaae53a2d38f72b2cf690d17b9efa635c7ce37f77d71.zip",
+        },
+        "Description": "Lambda function for removing all inbound/outbound rules from the VPC default security group",
+        "Handler": "__entrypoint__.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomVpcRestrictDefaultSGCustomResourceProviderRole26592FE0": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+        "Policies": [
+          {
+            "PolicyDocument": {
+              "Statement": [
+                {
+                  "Action": [
+                    "ec2:AuthorizeSecurityGroupIngress",
+                    "ec2:AuthorizeSecurityGroupEgress",
+                    "ec2:RevokeSecurityGroupIngress",
+                    "ec2:RevokeSecurityGroupEgress",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:aws:ec2:ap-northeast-1:123456789012:security-group/",
+                          {
+                            "Fn::GetAtt": [
+                              "AptVerificationVpc5E6921D3",
+                              "DefaultSecurityGroup",
+                            ],
+                          },
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              ],
+              "Version": "2012-10-17",
+            },
+            "PolicyName": "Inline",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`Stack Snapshot Tests aptVerification Resource types and counts 1`] = `
+{
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::Instance": 3,
+  "AWS::EC2::InternetGateway": 1,
+  "AWS::EC2::LaunchTemplate": 3,
+  "AWS::EC2::Route": 2,
+  "AWS::EC2::RouteTable": 2,
+  "AWS::EC2::SecurityGroup": 3,
+  "AWS::EC2::Subnet": 2,
+  "AWS::EC2::SubnetRouteTableAssociation": 2,
+  "AWS::EC2::VPC": 1,
+  "AWS::EC2::VPCEndpoint": 4,
+  "AWS::EC2::VPCGatewayAttachment": 1,
+  "AWS::IAM::InstanceProfile": 3,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 4,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SSM::Document": 3,
+  "Custom::VpcRestrictDefaultSG": 1,
+}
+`;
+
 exports[`Stack Snapshot Tests directory Complete CloudFormation template snapshot 1`] = `
 {
   "Description": "AWS Managed Microsoft AD and the management instance that builds OUs / GPOs",
