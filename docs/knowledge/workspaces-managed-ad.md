@@ -117,3 +117,54 @@ bucket with `objectOwnership: BUCKET_OWNER_ENFORCED` then failed **only in jest*
 `«MustBeObjectownershipAccesscontrol» objectOwnership must be set to "ObjectWriter" when accessControl is
 "LogDeliveryWrite"`. Fix: `new cdk.App({ context: cdkJson.context })` (import `cdk.json`; the workspaces'
 `jest.config.js` already maps `^cdk\.json$`), so tests synthesize the same template as the CLI.
+
+## WSL2 on an EC2 Windows Server instance, driven by SSM (deploy-verified 2026-12-12)
+
+Verified with the `aptVerification` stack (Windows Server 2025 on m8i.large, ap-northeast-1, WSL 3.0.5,
+Ubuntu 24.04.5). Everything below was observed on the real instance.
+
+- **Nested virtualization is a launch-template setting.** `AWS::EC2::LaunchTemplate`
+  `CpuOptions.NestedVirtualization: enabled` works (not in the CDK L2; `addPropertyOverride`).
+  `AWS::EC2::Instance` has no such property, so launch the instance from the template (`CfnInstance`
+  with `LaunchTemplate`). After enabling `Microsoft-Windows-Subsystem-Linux` and `VirtualMachinePlatform`
+  and one reboot, `Win32_ComputerSystem.HypervisorPresent` was `True` and the distro ran as `VERSION 2`.
+- **WSL refuses LocalSystem.** SSM Run Command runs as LocalSystem; `wsl --install -d ...` and
+  `wsl -d ...` fail with `WSL_E_LOCAL_SYSTEM_NOT_SUPPORTED`. Running wsl.exe from a scheduled task as
+  a local user works.
+- **That local user must be able to log on as a batch job.** A task registered with `-User/-Password`
+  for a member of `Users` only never starts: `LastTaskResult` stays `267011`
+  (SCHED_S_TASK_HAS_NOT_RUN) and no error is raised. Windows Server grants "Log on as a batch job" to
+  Administrators, not Users; adding the user to Administrators fixed it.
+- **The inbox wsl.exe of Windows Server 2025 is a stub.** As LocalSystem, `wsl --install
+  --no-distribution --web-download` and `wsl --update --web-download` only print "The Windows Subsystem
+  for Linux is not installed" (exit 1). Installing the MSI from the latest GitHub release
+  (`https://api.github.com/repos/microsoft/WSL/releases/latest`, asset `*.x64.msi`) with
+  `msiexec /i ... /qn /norestart` works; afterwards the per-user `wsl --install -d Ubuntu-24.04
+  --web-download --no-launch` downloads and registers the distro.
+- **SSM `exit 3010` reboot-and-rerun works for this flow**: the feature step exits 3010, SSM reboots
+  and re-runs the whole script, which must be idempotent.
+- **Windows PowerShell 5.1 + `$ErrorActionPreference = 'Stop'` + `2>&1` on a native command** turns
+  any stderr line into a terminating error. Switch to `Continue` around wsl.exe calls.
+- **WSL2 traffic leaves through the Windows NIC**, so an S3 bucket policy with `aws:SourceVpce` (the
+  VPC's S3 gateway endpoint) allowed anonymous apt reads from inside WSL2.
+- **`aws:runShellScript` on Ubuntu runs `/bin/sh` (dash)**: `set -o pipefail` fails with
+  `Illegal option -o pipefail`. Use `set -eu` there and put bash-only code in a separate script.
+
+## Redeploys replace instances whose AMI comes from a "latest" SSM parameter (deploy-verified 2026-12-12)
+
+`MachineImage.latestWindows(...)`, `latestAmazonLinux2023(...)` and `fromSsmParameter(...)` without
+`cachedInContext` resolve the AMI on **every deploy** (CloudFormation SSM parameter type). About eight
+hours after the first deploy, an unrelated redeploy replaced both the Windows instance (new launch
+template version → `CfnInstance` replacement) and the NAT instance, losing WSL installed on Windows.
+When a later redeploy must not replace instances (here: removing the NAT route to close a subnet), use
+`MachineImage.fromSsmParameter(name, { os, cachedInContext: true })`: the AMI is looked up once at synth
+time and stored in `cdk.context.json`. Unit tests then need the lookup keys in the app context
+(`ssm:account=<acct>:parameterName=<name>:region=<region>`), because the `dummy-value-for-...`
+placeholder fails synth-time `AWS::EC2::Image.Id` validation.
+
+## Ubuntu phased updates also apply behind a private mirror
+
+After `apt-get full-upgrade` from the aptly mirror, WSL still listed `tmux` as upgradable: the mirror had
+3.4-1ubuntu0.3, but apt reported `The following upgrades have been deferred due to phasing`. This is
+apt's phased-update logic on the client, not a missing package. `APT::Get::Always-Include-Phased-Updates
+"true";` takes such updates immediately.

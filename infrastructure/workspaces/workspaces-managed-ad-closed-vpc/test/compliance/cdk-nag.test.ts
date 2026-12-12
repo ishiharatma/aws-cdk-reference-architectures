@@ -1,7 +1,13 @@
 import * as cdk from 'aws-cdk-lib';
 import { Annotations, Match } from 'aws-cdk-lib/assertions';
 import { AwsSolutionsChecks, NagPackSuppression, NagSuppressions } from 'cdk-nag';
-import { aptMirrorEnabled, buildStage, newApp, requireAptMirror } from '../helpers/stage';
+import {
+  aptVerificationEnabled,
+  buildStage,
+  newApp,
+  requireAptMirror,
+  requireAptVerification,
+} from '../helpers/stage';
 
 const lambdaBasicExecution: NagPackSuppression = {
   id: 'AwsSolutions-IAM4',
@@ -13,14 +19,15 @@ const lambdaBasicExecution: NagPackSuppression = {
 
 describe('CDK Nag AwsSolutions Pack', () => {
   const app = newApp();
-  // The optional apt mirror stack is turned on so it is checked too.
-  const stage = buildStage({ app, overrides: aptMirrorEnabled });
+  // The optional apt mirror and verification stacks are turned on so they are checked too.
+  const stage = buildStage({ app, overrides: aptVerificationEnabled });
   const stacks: cdk.Stack[] = [
     stage.network,
     stage.directory,
     stage.workspaces,
     stage.usageReport,
     requireAptMirror(stage),
+    requireAptVerification(stage),
   ];
 
   // ---------------------------------------------------------------- Directory
@@ -210,6 +217,44 @@ describe('CDK Nag AwsSolutions Pack', () => {
       ],
     },
   ]);
+
+  // ---------------------------------------------------------------- apt verification (optional)
+  const verification = requireAptVerification(stage).verification;
+  NagSuppressions.addResourceSuppressions(
+    [verification.natInstance, verification.linuxInstance, verification.windowsInstance],
+    [
+      {
+        id: 'AwsSolutions-EC28',
+        reason:
+          'Short-lived verification instances, destroyed with the stack after the check; basic monitoring is enough.',
+      },
+      {
+        id: 'AwsSolutions-EC29',
+        reason:
+          'Verification instances hold no data and are destroyed with the stack; termination protection would block cdk destroy.',
+      },
+    ],
+    true
+  );
+  NagSuppressions.addResourceSuppressions(verification.windowsInstance, [
+    {
+      id: 'AwsSolutions-EC26',
+      reason:
+        'The root volume is encrypted in the launch template (Encrypted: true); the rule only inspects the instance resource.',
+    },
+  ]);
+  NagSuppressions.addResourceSuppressions(
+    [verification.instanceRole, verification.natRole],
+    [
+      {
+        id: 'AwsSolutions-IAM4',
+        reason:
+          'AmazonSSMManagedInstanceCore is the AWS-maintained minimum for Run Command / Session Manager; no inbound port is opened.',
+        appliesTo: ['Policy::arn:<AWS::Partition>:iam::aws:policy/AmazonSSMManagedInstanceCore'],
+      },
+    ],
+    true
+  );
 
   cdk.Aspects.of(stage).add(new AwsSolutionsChecks({ verbose: true }));
 

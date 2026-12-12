@@ -92,7 +92,8 @@ PSO: CustomerPSO-01 edited and applied to WS-Users
 | `<project>-<env>-ws-directory` | Managed AD, admin password (Secrets Manager), ds-data enablement, management instance, two SSM documents and the association | network |
 | `<project>-<env>-ws-workspaces` | IP access control group, extra WorkSpaces security group, `workspaces_DefaultRole`, directory registration, operator role | network, directory |
 | `<project>-<env>-ws-usage-report` | S3, SNS, Lambda, EventBridge Scheduler | ― |
-| `<project>-<env>-ws-apt-mirror` (optional, not created by default) | S3 (repository and logs), sync VPC (one public subnet), launch template, EventBridge Scheduler, signing key (Secrets Manager) | network (ID of the S3 gateway endpoint) |
+| `<project>-<env>-ws-apt-mirror` (optional, not created by default) | S3 (repository and logs), sync VPC (one public subnet), launch template, EventBridge Scheduler, signing key (Secrets Manager) | network (ID of the S3 gateway endpoint), apt-verify (when created) |
+| `<project>-<env>-ws-apt-verify` (optional, not created by default) | Verification VPC, NAT instance, Windows Server 2025 (WSL2) and Ubuntu EC2 instances, S3 gateway endpoint, SSM endpoints and three documents | ― |
 
 ## 🎯 Design Decisions & Best Practices
 
@@ -144,6 +145,10 @@ The last connection time comes from `LastKnownUserConnectionTimestamp` of `Descr
 
 Installing WSL, and a simpler way that brings in an image instead of using the mirror, are described in [docs/wsl-ubuntu-offline.md](./docs/wsl-ubuntu-offline.md).
 
+### 10. The apt mirror can be checked on EC2 without creating AD
+
+With `aptVerification.enabled: true`, a verification stack checks the mirror from a closed network without creating Managed AD or WorkSpaces (default `false`). WSL and Ubuntu are installed in a VPC with a NAT instance. A redeploy with `egressEnabled: false` then removes the default route, and `apt-get update` / `full-upgrade` run from WSL2 on Windows Server 2025 and from an Ubuntu EC2 instance. WSL2 needs nested virtualization (m8i.large). The AMIs are pinned in `cdk.context.json` so that the route-removal redeploy does not replace the instances. Steps and results are in [docs/apt-mirror-ec2-verification.md](./docs/apt-mirror-ec2-verification.md).
+
 ## ⚠️ Not yet verified
 
 Points to check when deploying to a real environment.
@@ -156,7 +161,7 @@ Points to check when deploying to a real environment.
 | 4 | CloudFormation `WorkspaceProperties` has no protocol property | The vendor creates WorkSpaces through the API or console with `Protocols: ["WSP"]` (DCV) |
 | 5 | Outbound traffic from a VPC without an IGW (Windows Update, Microsoft 365 activation, ...) | Provide the path through the shared egress over TGW (not created by these stacks) |
 | 6 | Name of the Managed AD PSO (`CustomerPSO-01`) | `Get-ADFineGrainedPasswordPolicy -Filter *` |
-| 7 | apt mirror sync (`RunInstances` from Scheduler, aptly publishing to S3, `apt update` on WSL) | Sync with `ManualSyncCommand`, check the log under `sync-logs/` and `apt update` inside a WorkSpace |
+| 7 | The apt mirror launched by Scheduler, and `apt update` inside a WorkSpace | Manual sync (`ManualSyncCommand`), publishing to S3, and `apt-get update` / `full-upgrade` from WSL2 and an Ubuntu EC2 instance on a closed network are verified (2026-12-12, [results](./docs/apt-mirror-ec2-verification.md#results-2026-12-12-ap-northeast-1)). For the Scheduler launch, check `sync-logs/` after the first scheduled run |
 
 ## 🏛️ Well-Architected Alignment
 
@@ -190,7 +195,9 @@ Added by the optional apt mirror, assuming one sync takes an hour:
 | Sync instance t3.medium (On-Demand) | $0.0544 / hour × weekly | ~$0.24 (less with Spot) |
 | Public IPv4 (during the sync only) | $0.005 / hour | ~$0.02 |
 | Secrets Manager (signing key) | $0.40 / secret-month | $0.40 |
-| S3 (repository) | $0.025 / GB-month | depends on the mirror size |
+| S3 (repository) | $0.025 / GB-month | depends on the mirror size (311.5 MB with the reference values) |
+
+The optional EC2 verification stack costs about $0.44 per hour while it runs (the Windows m8i.large is $0.2287/hour). See [docs/apt-mirror-ec2-verification.md](./docs/apt-mirror-ec2-verification.md#cost-ap-northeast-1-only-while-verifying) for the breakdown.
 
 WorkSpaces (Windows Server 2025, license included), per WorkSpace:
 
@@ -293,6 +300,8 @@ PROJECT=myproject ENV=dev npm run validate -w workspaces/workspaces-managed-ad-c
 | `aptMirror.packages` | `ubuntu-wsl`, `build-essential`, `git`, ... | Packages to mirror (with dependencies) |
 | `aptMirror.scheduleExpression` | `cron(0 3 ? * MON *)` (Mondays 03:00 JST) | Sync interval |
 | `aptMirror.useSpot` | `true` | `false` when Spot capacity is short |
+| `aptVerification.enabled` | `false` | `true` creates the EC2 verification stack (needs `aptMirror.enabled`) |
+| `aptVerification.egressEnabled` | `true` | Set to `false` after installing WSL to close the private subnet |
 | `operatorRole.trustedPrincipalArns` | `[]` (this account) | Restrict to the vendor's IAM users or roles |
 
 ## 🔧 Troubleshooting
@@ -324,6 +333,8 @@ PROJECT=myproject ENV=dev npm run stage:destroy:all
 - [Nested virtualization for WorkSpaces Personal](https://docs.aws.amazon.com/workspaces/latest/adminguide/nested-virtualization.html)
 - [aptly](https://www.aptly.info/doc/overview/)
 - Guide: [docs/wsl-ubuntu-offline.md](./docs/wsl-ubuntu-offline.md) (Ubuntu on WSL in WorkSpaces without internet access)
+- Guide: [docs/apt-mirror-ec2-verification.md](./docs/apt-mirror-ec2-verification.md) (checking the apt mirror on EC2)
+- [Nested virtualization on Amazon EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html)
 - Knowledge base: [docs/knowledge/workspaces-managed-ad.md](../../../docs/knowledge/workspaces-managed-ad.md)
 
 ---

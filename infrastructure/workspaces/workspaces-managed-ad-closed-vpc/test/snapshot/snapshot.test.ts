@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { aptMirrorEnabled, buildStage, templates } from '../helpers/stage';
+import { aptMirrorEnabled, aptVerificationEnabled, buildStage, templates } from '../helpers/stage';
 
 /**
  * Snapshot tests: detect unintended template changes and resource count changes per stack.
@@ -10,6 +10,7 @@ describe('Stack Snapshot Tests', () => {
     ...templates(buildStage()),
     // Optional stack: snapshot it from a stage with `aptMirror.enabled: true`.
     aptMirror: templates(buildStage({ overrides: aptMirrorEnabled })).aptMirror,
+    aptVerification: templates(buildStage({ overrides: aptVerificationEnabled })).aptVerification,
   };
 
   for (const [name, template] of Object.entries(stacks)) {
