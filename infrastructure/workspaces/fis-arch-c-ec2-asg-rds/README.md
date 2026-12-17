@@ -420,7 +420,7 @@ bill by the hour even at idle — destroy the stack promptly after experiments.
 | ALB | 730 h × ($0.0225 / $0.0243 per h) + ~1 LCU × $0.008 | ~$22 | ~$24 |
 | Secrets Manager | 1 secret × $0.40 | $0.40 | $0.40 |
 | Aurora storage / CloudWatch alarm | a few GB + 1 alarm ($0.10) | ~$1 | ~$1 |
-| **Total (running 24×7)** | | **≈ $177 / month** | **≈ $265 / month** |
+| **Total (running 24×7)** | | **≈ $177 / month** | **≈ $225 / month** |
 
 ### One test cycle (deploy → run all 4 experiments → destroy, ~1.5–2 h of runtime)
 
@@ -434,8 +434,8 @@ bill by the hour even at idle — destroy the stack promptly after experiments.
 
 **Correction vs. earlier versions of this doc:** FIS is **not free** — it bills **$0.10 per
 action-minute** (same in both regions); a 5-minute single-action experiment is ~$0.50 and
-running C-1–C-4 once is ~$1.50–2.00. The steady-state cost (~$177 us-east-1 / ~$265 Tokyo per
-month) is dominated by the two always-on Aurora ACUs and the NAT Gateway, not by EC2.
+running C-1–C-4 once is ~$1.50–2.00. The steady-state cost (~$177 us-east-1 / ~$225 Tokyo per
+month) is dominated by the two always-on Aurora instances and the NAT Gateway, not by EC2.
 
 ## Security Considerations
 

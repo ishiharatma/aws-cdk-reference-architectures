@@ -449,7 +449,7 @@ This workspace demonstrates FIS chaos engineering on a Step Functions Saga — t
 - **F-1** verifies a single compensating transaction (`ReleaseInventory`) runs correctly when the middle step fails.
 - **F-3** verifies a two-stage compensation (`RefundPayment` then `ReleaseInventory`, in that order) runs correctly when the final step fails after money has already moved.
 
-The serverless architecture keeps experiment costs minimal (< $0.10 per run) and requires no VPC management, making it easy to iterate on Saga resilience scenarios.
+The serverless architecture keeps experiment costs minimal (about $0.50 per 5-minute experiment, mostly FIS action-minutes) and requires no VPC management, making it easy to iterate on Saga resilience scenarios.
 
 ## References
 

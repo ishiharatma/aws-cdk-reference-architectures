@@ -398,14 +398,14 @@ npm run test:snapshot:update --workspace=fis-arch-g-multiaz-network
 
 Aurora Serverless v2, EC2 instances, and the NAT Gateway incur hourly charges even at idle. Destroy the stack promptly after experiments.
 
-| Service | Billing Model | Estimated cost (1-hour experiment window) |
+| Service | Billing Model | Estimated cost (1-hour experiment window, ap-northeast-1) |
 | ------- | -------------- | ------------------------------------------- |
-| EC2 (t3.small × 2) | Per hour | ~$0.04/hour |
-| Aurora Serverless v2 (min 0.5 ACU × 2 instances) | Per ACU-hour | ~$0.06/hour |
-| NAT Gateway | Per hour + data | ~$0.05/hour |
+| EC2 (t3.small × 2) | Per hour | ~$0.05/hour |
+| Aurora Serverless v2 (min 0.5 ACU × 2 instances) | Per ACU-hour | ~$0.15/hour |
+| NAT Gateway | Per hour + data | ~$0.06/hour |
 | Network Load Balancer | Per hour + LCU | ~$0.02/hour |
 | **FIS** | **$0.10 per action-minute** | A full 4-scenario cycle (mostly two 5-min network-disruption actions) is roughly $1–1.50 |
-| **Total (idle infra, 1-hour window)** | | **~$0.17/hour, plus ~$1–1.50 in FIS action-minutes for one full test cycle** |
+| **Total (idle infra, 1-hour window)** | | **~$0.29/hour, plus ~$1–1.50 in FIS action-minutes for one full test cycle** |
 
 **Correction vs. earlier versions of this doc:** FIS is **not free** — it bills $0.10 per action-minute, same as every other FIS-based workspace in this series.
 
