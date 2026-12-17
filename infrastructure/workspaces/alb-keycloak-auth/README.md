@@ -286,12 +286,12 @@ timeout 5 cat <&3
 
 | Resource | Estimated Cost |
 |---|---|
-| ECS Fargate (Keycloak, 1 task, 1vCPU/2GB) | ~$35/month |
-| ECS Fargate (App, 1 task, 0.25vCPU/0.5GB) | ~$5/month |
-| Aurora Serverless V2 (min 0.5 ACU) | ~$15/month |
+| ECS Fargate (Keycloak, 1 task, 1vCPU/2GB) | ~$45/month |
+| ECS Fargate (App, 1 task, 0.25vCPU/0.5GB) | ~$11/month |
+| Aurora Serverless V2 (min 0.5 ACU) | ~$55/month |
 | ALB x2 | ~$35/month |
 | NAT Instance | ~$10/month |
-| **Total** | **~$100/month** |
+| **Total** | **~$155/month** |
 
 > In development, you can reduce cost by stopping the NAT overnight with the NAT schedule feature.
 

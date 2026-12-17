@@ -287,12 +287,12 @@ timeout 5 cat <&3
 
 | リソース | 概算コスト |
 |---|---|
-| ECS Fargate (Keycloak, 1 task, 1vCPU/2GB) | ~$35/月 |
-| ECS Fargate (App, 1 task, 0.25vCPU/0.5GB) | ~$5/月 |
-| Aurora Serverless V2 (最小 0.5 ACU) | ~$15/月 |
+| ECS Fargate (Keycloak, 1 task, 1vCPU/2GB) | ~$45/月 |
+| ECS Fargate (App, 1 task, 0.25vCPU/0.5GB) | ~$11/月 |
+| Aurora Serverless V2 (最小 0.5 ACU) | ~$55/月 |
 | ALB x2 | ~$35/月 |
 | NAT Instance | ~$10/月 |
-| **合計** | **~$100/月** |
+| **合計** | **~$155/月** |
 
 > 開発時は NAT スケジュール機能で NAT を夜間停止してコスト削減できます。
 

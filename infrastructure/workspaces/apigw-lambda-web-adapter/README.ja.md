@@ -60,7 +60,7 @@ Todos REST API を、**標準的な Express.js の HTTP サーバー**を動か�
 ```
 API Gateway ──AWS_PROXY イベント──▶ Lambda サンドボックス
                                     ├─ /opt/bootstrap（アダプター）  ◀─ AWS_LAMBDA_EXEC_WRAPPER
-                                    │     1. コールドスタート時: `node src/index.js` を起動 → app.listen(8080)
+                                    │     1. コールドスタート時: run.sh が `node index.js` を起動 → app.listen(8080)
                                     │     2. GET :8080/health が 2xx になるまでポーリング（READINESS_CHECK_PATH）
                                     │     3. 呼び出しごと: イベント → HTTP リクエスト → :8080 → HTTP レスポンス → 結果
                                     └─ :8080 の Express アプリ
@@ -75,13 +75,13 @@ API Gateway ──AWS_PROXY イベント──▶ Lambda サンドボックス
 **判断**: ふつうの Express アプリをパッケージし、イベントモデルの橋渡しは Lambda Web Adapter に任せる（`hono/aws-lambda`（[`apigw-lambdalith`](../apigw-lambdalith/)）や手書きの `handler(event)` ではなく）。
 
 **根拠**:
-- ✅ **アプリケーションコードに AWS への結合がゼロ**。`@types/aws-lambda` も `APIGatewayProxyEvent` もない。同じイメージが Lambda・App Runner・ECS/Fargate・ノート PC 上の `node` で**ビルドの分岐なし**に動く。
+- ✅ **アプリケーションコードに AWS への結合がゼロ**。`@types/aws-lambda` も `APIGatewayProxyEvent` もない。同じアプリケーションコードが Lambda、App Runner や ECS/Fargate（コンテナ化した場合）、ノート PC 上の `node` で動く。
 - ✅ **リフト & シフト**。既存の Express/Fastify/Koa/Next.js サービスは、エントリポイントを書き直すのではなく、レイヤー 1 つと環境変数 3 つを足すだけで Lambda に移る。
 - ✅ **馴染みのあるローカル開発**。`npm start` が実際の本番コードパス（実ポート上の実サーバー）であり、エミュレーターではない。
 - ✅ フレームワークのエコシステム（ミドルウェア・ルーター・エラーハンドラー）がそのまま動く。
 
 **トレードオフ**:
-- ❌ **3 パターン中もっとも大きいコールドスタート**。バンドルは約 1 MB（Express + 依存）で、最初のレスポンスの前にアダプターがサーバー起動と readiness チェックを終える必要がある。レイテンシ重視なら SnapStart（Node 22）やプロビジョンド同時実行で緩和する。
+- ❌ **3 パターン中もっとも大きいコールドスタート**。バンドルは約 1 MB（Express + 依存）で、最初のレスポンスの前にアダプターがサーバー起動と readiness チェックを終える必要がある。レイテンシ重視なら プロビジョンド同時実行で緩和する（SnapStart は Node.js ランタイムに非対応）。
 - ❌ 可動部（レイヤー）が 1 つ増え、そのバージョンを追う必要がある。レイヤー ARN はリージョンとアーキテクチャ固有。
 - ❌ IAM が粗く、デプロイの影響範囲も粗い（Lambdalith と同じく 1 ロール・1 デプロイ単位）。
 - ❌ ストリーミングレスポンスには Lambda レスポンスストリーミングと対応するアダプターモードが必要。素のバッファ統合は 6 MB が上限。
@@ -138,7 +138,7 @@ Lambdalith と同一：`ANY /{proxy+}` 1 つ、`cloudWatchRole: true`、ステ�
 | **運用上の優秀性** | 成果物 1 つ・デプロイ 1 回。ローカルの `npm start` が本番のコードパス。ステージにアクセス + `INFO` ログ。保持期間付きの関数専用ロググループ。 |
 | **セキュリティ** | 1 つの DynamoDB テーブルに限定した最小権限ロール 1 つ。SSE + PITR。TLS のみのエンドポイント。認証認可と WAF はドキュメント化された追加項目。 |
 | **信頼性** | マネージドの API Gateway + Lambda + DynamoDB、マルチ AZ。PITR で復元。readiness チェックでコールドスタート時のリクエスト競合を防止。オンデマンド課金がスパイクを吸収。 |
-| **パフォーマンス効率** | ARM64 / Graviton。アダプターのオーバーヘッドはループバック呼び出し。コールドスタートが問題なら SnapStart / プロビジョンド同時実行。 |
+| **パフォーマンス効率** | ARM64 / Graviton。アダプターのオーバーヘッドはループバック呼び出し。コールドスタートが問題なら プロビジョンド同時実行。 |
 | **コスト最適化** | アイドル時のコンピュートなし。`PAY_PER_REQUEST` DynamoDB。ログ/メトリクスは 1 関数分。 |
 | **持続可能性** | Graviton。ゼロにスケール。過剰プロビジョニングなし。 |
 
@@ -289,15 +289,9 @@ router.patch('/:todoId/complete', async (req, res, next) => {
 
 ### コールドスタートのレイテンシを下げる
 
-```typescript
-const webAdapterHandler = new lambdaNodejs.NodejsFunction(this, 'WebAdapterHandler', {
-  // …
-  snapStart: lambda.SnapStartConf.ON_PUBLISHED_VERSIONS, // Node 22 は SnapStart 対応
-});
-```
-またはエイリアスに `provisionedConcurrentExecutions` を設定します。
+エイリアスに `provisionedConcurrentExecutions` を設定します。SnapStart は Node.js ランタイムに対応していません。
 
-### 同じイメージを Fargate で動かす
+### 同じアプリを Fargate で動かす
 
 コードが素のサーバーなので、`lib/` を `ContainerImage.fromAsset('.')` と `ApplicationLoadBalancedFargateService` に置き換えれば、**アプリケーションを一切変更せず**（アダプターを外すだけで）動かせます。
 
@@ -313,7 +307,7 @@ const webAdapterHandler = new lambdaNodejs.NodejsFunction(this, 'WebAdapterHandl
 
 ### アイドル後の最初のリクエストが遅く、その後は速い
 
-想定どおりです。そのリクエストがコールドスタート（バンドル読み込み + `app.listen` + `/health` ポーリング）を負担しました。そのテールレイテンシが問題なら SnapStart かプロビジョンド同時実行を使ってください。
+想定どおりです。そのリクエストがコールドスタート（バンドル読み込み + `app.listen` + `/health` ポーリング）を負担しました。そのテールレイテンシが問題なら プロビジョンド同時実行を使ってください。
 
 ### `cdk deploy` が「CloudWatch Logs role ARN must be set in account settings」で失敗する
 
@@ -337,7 +331,6 @@ npm run destroy:all -w workspaces/apigw-lambda-web-adapter
 - [AWS Lambda Web Adapter (awslabs)](https://github.com/awslabs/aws-lambda-web-adapter)
 - [Lambda 上で Web アプリケーションを実行する](https://aws.amazon.com/jp/blogs/compute/re-platforming-java-applications-using-the-updated-aws-lambda-web-adapter/)
 - [REST API の Lambda プロキシ統合](https://docs.aws.amazon.com/ja_jp/apigateway/latest/developerguide/api-gateway-set-up-simple-proxy.html)
-- [Lambda SnapStart で起動パフォーマンスを改善する](https://docs.aws.amazon.com/ja_jp/lambda/latest/dg/snapstart.html)
 
 ### AWS CDK
 - [aws-apigateway モジュール](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_apigateway-readme.html)

@@ -60,7 +60,7 @@ This is one of three companion workspaces that implement the **same API** three 
 ```
 API Gateway ──AWS_PROXY event──▶ Lambda sandbox
                                   ├─ /opt/bootstrap (adapter)  ◀─ AWS_LAMBDA_EXEC_WRAPPER
-                                  │     1. on cold start: start `node src/index.js` → app.listen(8080)
+                                  │     1. on cold start: run.sh starts `node index.js` → app.listen(8080)
                                   │     2. poll GET :8080/health until 2xx  (READINESS_CHECK_PATH)
                                   │     3. per invoke: event → HTTP request → :8080 → HTTP response → result
                                   └─ Express app on :8080
@@ -75,13 +75,13 @@ The adapter is a Lambda **Extension** written in Rust. It adds no measurable per
 **Decision**: Package a normal Express app and let the Lambda Web Adapter bridge the event model, instead of `hono/aws-lambda` (see [`apigw-lambdalith`](../apigw-lambdalith/)) or a hand-written `handler(event)`.
 
 **Rationale**:
-- ✅ **Zero AWS coupling in application code** — no `@types/aws-lambda`, no `APIGatewayProxyEvent`. The same image runs on Lambda, App Runner, ECS/Fargate, or `node` on a laptop with **no build variants**.
+- ✅ **Zero AWS coupling in application code** — no `@types/aws-lambda`, no `APIGatewayProxyEvent`. The same application code runs on Lambda, on App Runner or ECS/Fargate (containerized), or with `node` on a laptop.
 - ✅ **Lift-and-shift** — an existing Express/Fastify/Koa/Next.js service moves to Lambda by adding a layer and three env vars, not by rewriting the entry point.
 - ✅ **Familiar local development** — `npm start` is the actual production code path (a real server on a real port), not an emulator.
 - ✅ Framework ecosystem (middleware, routers, error handlers) works unchanged.
 
 **Trade-offs**:
-- ❌ **Largest cold start of the three patterns** — the bundle is ~1 MB (Express + deps) and the adapter must boot the server and pass a readiness check before the first response. Mitigate with SnapStart (Node 22) or provisioned concurrency for latency-sensitive APIs.
+- ❌ **Largest cold start of the three patterns** — the bundle is ~1 MB (Express + deps) and the adapter must boot the server and pass a readiness check before the first response. Mitigate with provisioned concurrency (SnapStart does not support Node.js runtimes) for latency-sensitive APIs.
 - ❌ An extra moving part (the layer) whose version you must track; the layer ARN is Region- and architecture-specific.
 - ❌ Coarse IAM and coarse deploy blast radius — same as the Lambdalith (one role, one deploy unit).
 - ❌ Streaming responses need Lambda response streaming + a compatible adapter mode; a plain buffered integration caps at 6 MB.
@@ -138,7 +138,7 @@ Region/account come from `EnvParams` (`parameters/<env>-params.ts`). `isAutoDele
 | **Operational Excellence** | One artifact / one deploy; the local `npm start` path is the production path; access + `INFO` logging on the stage; dedicated function log group with retention. |
 | **Security** | Single least-privilege role scoped to one DynamoDB table; SSE + PITR; TLS-only endpoint; authN/Z and WAF are documented add-ons. |
 | **Reliability** | Managed API Gateway + Lambda + DynamoDB, multi-AZ; PITR for restore; readiness check prevents cold-start request races; on-demand billing absorbs spikes. |
-| **Performance Efficiency** | ARM64 / Graviton; adapter overhead is a loopback call; SnapStart / provisioned concurrency available if the cold start matters. |
+| **Performance Efficiency** | ARM64 / Graviton; adapter overhead is a loopback call; provisioned concurrency available if the cold start matters. |
 | **Cost Optimization** | No idle compute; `PAY_PER_REQUEST` DynamoDB; one function's logs/metrics. |
 | **Sustainability** | Graviton; scale-to-zero; no over-provisioned compute. |
 
@@ -289,15 +289,9 @@ router.patch('/:todoId/complete', async (req, res, next) => {
 
 ### Reduce cold-start latency
 
-```typescript
-const webAdapterHandler = new lambdaNodejs.NodejsFunction(this, 'WebAdapterHandler', {
-  // …
-  snapStart: lambda.SnapStartConf.ON_PUBLISHED_VERSIONS, // Node 22 supports SnapStart
-});
-```
-or add `provisionedConcurrentExecutions` on an alias.
+Add `provisionedConcurrentExecutions` on an alias. SnapStart does not support Node.js runtimes.
 
-### Run the same image on Fargate
+### Run the same app on Fargate
 
 Because the code is a plain server, `lib/` could instead build a `ContainerImage.fromAsset('.')` and an `ApplicationLoadBalancedFargateService` with **no application changes** — the adapter is simply omitted.
 
@@ -313,7 +307,7 @@ The adapter could not reach the server. Check, in order:
 
 ### First request after idle is slow, then fast
 
-Expected: that request paid the cold start (bundle load + `app.listen` + `/health` poll). Use SnapStart or provisioned concurrency if that tail latency matters.
+Expected: that request paid the cold start (bundle load + `app.listen` + `/health` poll). Use provisioned concurrency if that tail latency matters.
 
 ### `cdk deploy` fails: "CloudWatch Logs role ARN must be set in account settings"
 
@@ -337,7 +331,6 @@ In `dev`, `isAutoDeleteObject: true` sets `RemovalPolicy.DESTROY` on the table. 
 - [AWS Lambda Web Adapter (awslabs)](https://github.com/awslabs/aws-lambda-web-adapter)
 - [Run a web application on AWS Lambda](https://aws.amazon.com/blogs/compute/re-platforming-java-applications-using-the-updated-aws-lambda-web-adapter/)
 - [Lambda proxy integration for REST APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-set-up-simple-proxy.html)
-- [Improving startup performance with Lambda SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
 
 ### AWS CDK
 - [aws-apigateway module](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_apigateway-readme.html)

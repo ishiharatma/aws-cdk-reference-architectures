@@ -124,7 +124,7 @@ Once running, `aws ssm describe-instance-information` shows two `mi-…` managed
 - AWS account with the FIS service-linked role (auto-created on first FIS use)
 
 > **Cost note**: this architecture runs a NAT Gateway and two always-on Aurora Serverless v2
-> ACUs — it costs roughly **$180–270 / month** if left running. Destroy the stacks after
+> ACUs — it costs roughly **$180–226 / month** if left running. Destroy the stacks after
 > experiments. See [Cost Estimation](#cost-estimation).
 
 ## Project Directory Structure
@@ -271,7 +271,7 @@ excluding the AWS Free Tier. Regions: **US East (N. Virginia) `us-east-1`** and
 | ALB | 730 h × ($0.0225 / $0.0243 per h) + ~1 LCU × $0.008 | ~$22 | ~$24 |
 | Secrets Manager | 1 secret × $0.40 | $0.40 | $0.40 |
 | Aurora storage / CloudWatch alarm / logs | a few GB + 1 alarm ($0.10) | ~$1 | ~$1 |
-| **Total (running 24×7)** | | **≈ $180 / month** | **≈ $270 / month** |
+| **Total (running 24×7)** | | **≈ $180 / month** | **≈ $226 / month** |
 
 ### One test cycle (deploy → run all 4 experiments → destroy, ~1.5–2 h of runtime)
 
@@ -285,7 +285,7 @@ excluding the AWS Free Tier. Regions: **US East (N. Virginia) `us-east-1`** and
 
 **Correction vs. earlier versions of this doc:** FIS is **not free**. It bills **$0.10 per
 action-minute** (same in both regions). The steady-state figure was also understated — two
-always-on Aurora ACUs plus a NAT Gateway dominate at ~$180 (us-east-1) / ~$270 (Tokyo) per month.
+always-on Aurora ACUs plus a NAT Gateway dominate at ~$180 (us-east-1) / ~$226 (Tokyo) per month.
 
 ## Security Considerations
 
@@ -316,7 +316,7 @@ FIS chaos engineering on a container three-tier web stack:
 - **A-4** — sever ingress to the tasks: does ALB detect unhealthy hosts and does CloudFront fall back?
 
 The heavy lift is A-3/A-4: `aws:ecs:task-*` needs a purpose-built SSM sidecar, `enableFaultInjection`,
-`pidMode: task` and ECS Exec **off**. Running the stack costs ~$180–270/month; a full
+`pidMode: task` and ECS Exec **off**. Running the stack costs ~$180–226/month; a full
 four-experiment test cycle costs about **$2**, dominated by FIS action-minutes.
 
 ## References
