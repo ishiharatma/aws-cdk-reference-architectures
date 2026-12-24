@@ -1,0 +1,2067 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "BatchInstanceId": {
+      "Value": {
+        "Ref": "BatchServerInstance7FB3D3B0",
+      },
+    },
+    "DataBucketName": {
+      "Value": {
+        "Ref": "DataBucketE3889A50",
+      },
+    },
+    "InboundPrefix": {
+      "Value": "inbound/",
+    },
+    "StateMachineArn": {
+      "Value": {
+        "Ref": "BatchWorkflowStateMachineB364075B",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+    "SsmParameterValueawsserviceamiamazonlinuxlatestal2023amikernel61arm64C96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-6.1-arm64",
+      "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
+    },
+  },
+  "Resources": {
+    "AccessLogBucketAutoDeleteObjectsCustomResource01AB31E8": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "AccessLogBucketPolicyF52D2D01",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "AccessLogBucketDA470295",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AccessLogBucketDA470295": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AccessControl": "LogDeliveryWrite",
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 30,
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "ObjectWriter",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AccessLogBucketPolicyF52D2D01": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "AccessLogBucketDA470295",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AccessLogBucketDA470295",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AccessLogBucketDA470295",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "AccessLogBucketDA470295",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "AccessLogBucketDA470295",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-batch-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the batch alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-batch-alarm-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "BatchServerCommandLogGroup3BC82748": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/example-test/batch/run-command",
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "BatchServerFlowLogGroup20A2E38E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "BatchServerInstance7FB3D3B0": {
+      "DependsOn": [
+        "BatchServerInstanceRoleDefaultPolicy0062E02D",
+        "BatchServerInstanceRoleA345B82A",
+      ],
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1a",
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/xvda",
+            "Ebs": {
+              "Encrypted": true,
+              "VolumeSize": 8,
+              "VolumeType": "gp3",
+            },
+          },
+        ],
+        "IamInstanceProfile": {
+          "Ref": "BatchServerInstanceInstanceProfile91692AB8",
+        },
+        "ImageId": {
+          "Ref": "SsmParameterValueawsserviceamiamazonlinuxlatestal2023amikernel61arm64C96584B6F00A464EAD1953AFF4B05118Parameter",
+        },
+        "InstanceType": "t4g.micro",
+        "LaunchTemplate": {
+          "LaunchTemplateName": "InstanceLaunchTemplate",
+          "Version": {
+            "Fn::GetAtt": [
+              "BatchServerInstanceLaunchTemplate069035C7",
+              "LatestVersionNumber",
+            ],
+          },
+        },
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "BatchServerSecurityGroupEBC12A19",
+              "GroupId",
+            ],
+          },
+        ],
+        "SubnetId": {
+          "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Instance",
+          },
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash",
+        },
+      },
+      "Type": "AWS::EC2::Instance",
+    },
+    "BatchServerInstanceInstanceProfile91692AB8": {
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "BatchServerInstanceRoleA345B82A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::InstanceProfile",
+    },
+    "BatchServerInstanceLaunchTemplate069035C7": {
+      "Properties": {
+        "LaunchTemplateData": {
+          "MetadataOptions": {
+            "HttpTokens": "required",
+          },
+        },
+        "LaunchTemplateName": "InstanceLaunchTemplate",
+      },
+      "Type": "AWS::EC2::LaunchTemplate",
+    },
+    "BatchServerInstanceRoleA345B82A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Batch server: Run Command, the inbound objects and the batch output",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/AmazonSSMManagedInstanceCore",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "BatchServerInstanceRoleDefaultPolicy0062E02D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*",
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DataBucketE3889A50",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DataBucketE3889A50",
+                          "Arn",
+                        ],
+                      },
+                      "/inbound/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging",
+                "s3:Abort*",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "DataBucketE3889A50",
+                        "Arn",
+                      ],
+                    },
+                    "/processed/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BatchServerCommandLogGroup3BC82748",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "logs:DescribeLogGroups",
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "DescribeLogGroupsForRunCommandOutput",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "BatchServerInstanceRoleDefaultPolicy0062E02D",
+        "Roles": [
+          {
+            "Ref": "BatchServerInstanceRoleA345B82A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "BatchServerRunBatchDocument9C78B3E5": {
+      "Properties": {
+        "Content": {
+          "description": "Run one batch for an object that arrived in the inbound prefix",
+          "mainSteps": [
+            {
+              "action": "aws:runShellScript",
+              "inputs": {
+                "runCommand": [
+                  "set -euo pipefail",
+                  "# Sample batch called by the SSM document: download the object, count its lines and upload a result file.",
+                  "# Replace the body with the real batch. The document's allowedPattern restricts the arguments to",
+                  "# characters that cannot break out of the single quotes they are passed in.",
+                  "process_object() {",
+                  "  local bucket="$1" key="$2" output_prefix="$3"",
+                  "  local work_dir",
+                  "  work_dir="$(mktemp -d)"",
+                  "  trap 'rm -rf "$work_dir"' EXIT",
+                  "",
+                  "  aws s3 cp "s3://\${bucket}/\${key}" "\${work_dir}/input" --only-show-errors",
+                  "  local lines",
+                  "  lines="$(wc -l < "\${work_dir}/input")"",
+                  "  printf '{"source":"%s","lines":%s,"processedAt":"%s"}\\n' "$key" "$lines" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "\${work_dir}/result.json"",
+                  "  aws s3 cp "\${work_dir}/result.json" "s3://\${bucket}/\${output_prefix}$(basename "$key").result.json" --only-show-errors",
+                  "  echo "processed \${key}: \${lines} lines"",
+                  "}",
+                  "",
+                  "process_object '{{ bucket }}' '{{ key }}' 'processed/'",
+                ],
+              },
+              "name": "processObject",
+            },
+          ],
+          "parameters": {
+            "bucket": {
+              "allowedPattern": "^[a-z0-9.-]{3,63}$",
+              "description": "Bucket of the object",
+              "type": "String",
+            },
+            "key": {
+              "allowedPattern": "^[A-Za-z0-9!_.*()/=-]{1,1024}$",
+              "description": "Key of the object",
+              "type": "String",
+            },
+          },
+          "schemaVersion": "2.2",
+        },
+        "DocumentFormat": "JSON",
+        "DocumentType": "Command",
+        "Name": "example-test-run-batch",
+        "UpdateMethod": "NewVersion",
+      },
+      "Type": "AWS::SSM::Document",
+    },
+    "BatchServerSecurityGroupEBC12A19": {
+      "Properties": {
+        "GroupDescription": "Batch server: no inbound, HTTPS out to the VPC endpoints",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "BatchServerVpc2660C76A": {
+      "Properties": {
+        "CidrBlock": "10.30.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "BatchServerVpcBatchSubnet1RouteTable776DF300": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc/BatchSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "BatchServerVpcBatchSubnet1RouteTableAssociation2DF665E0": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "BatchServerVpcBatchSubnet1RouteTable776DF300",
+        },
+        "SubnetId": {
+          "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "BatchServerVpcBatchSubnet1Subnet5B28F3E3": {
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1a",
+        "CidrBlock": "10.30.0.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Batch",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc/BatchSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "BatchServerVpcEc2MessagesEndpointAD1DD8F0": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "BatchServerVpcEc2MessagesEndpointSecurityGroup24BE35CF",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ec2messages",
+        "SubnetIds": [
+          {
+            "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "BatchServerVpcEc2MessagesEndpointSecurityGroup24BE35CF": {
+      "Properties": {
+        "GroupDescription": "ExampleTestS3EventBatch/BatchServer/Vpc/Ec2MessagesEndpoint/SecurityGroup",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "BatchServerVpc2660C76A",
+                "CidrBlock",
+              ],
+            },
+            "Description": {
+              "Fn::Join": [
+                "",
+                [
+                  "from ",
+                  {
+                    "Fn::GetAtt": [
+                      "BatchServerVpc2660C76A",
+                      "CidrBlock",
+                    ],
+                  },
+                  ":443",
+                ],
+              ],
+            },
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "BatchServerVpcFlowLog9FDC55B0": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "BatchServerVpcFlowLogIAMRole5087EAA8",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "BatchServerFlowLogGroup20A2E38E",
+        },
+        "ResourceId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "ALL",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "BatchServerVpcFlowLogIAMRole5087EAA8": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "BatchServerVpcFlowLogIAMRoleDefaultPolicy5698310E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:DescribeLogStreams",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BatchServerFlowLogGroup20A2E38E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "BatchServerVpcFlowLogIAMRoleDefaultPolicy5698310E",
+        "Roles": [
+          {
+            "Ref": "BatchServerVpcFlowLogIAMRole5087EAA8",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "BatchServerVpcLogsEndpoint5577F569": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "BatchServerVpcLogsEndpointSecurityGroupBC40A1E5",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.logs",
+        "SubnetIds": [
+          {
+            "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "BatchServerVpcLogsEndpointSecurityGroupBC40A1E5": {
+      "Properties": {
+        "GroupDescription": "ExampleTestS3EventBatch/BatchServer/Vpc/LogsEndpoint/SecurityGroup",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "BatchServerVpc2660C76A",
+                "CidrBlock",
+              ],
+            },
+            "Description": {
+              "Fn::Join": [
+                "",
+                [
+                  "from ",
+                  {
+                    "Fn::GetAtt": [
+                      "BatchServerVpc2660C76A",
+                      "CidrBlock",
+                    ],
+                  },
+                  ":443",
+                ],
+              ],
+            },
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "BatchServerVpcS3420A6F50": {
+      "Properties": {
+        "RouteTableIds": [
+          {
+            "Ref": "BatchServerVpcBatchSubnet1RouteTable776DF300",
+          },
+        ],
+        "ServiceName": {
+          "Fn::Join": [
+            "",
+            [
+              "com.amazonaws.",
+              {
+                "Ref": "AWS::Region",
+              },
+              ".s3",
+            ],
+          ],
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcEndpointType": "Gateway",
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "BatchServerVpcSsmEndpoint4E5A9DB9": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "BatchServerVpcSsmEndpointSecurityGroup2447D41D",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ssm",
+        "SubnetIds": [
+          {
+            "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "BatchServerVpcSsmEndpointSecurityGroup2447D41D": {
+      "Properties": {
+        "GroupDescription": "ExampleTestS3EventBatch/BatchServer/Vpc/SsmEndpoint/SecurityGroup",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "BatchServerVpc2660C76A",
+                "CidrBlock",
+              ],
+            },
+            "Description": {
+              "Fn::Join": [
+                "",
+                [
+                  "from ",
+                  {
+                    "Fn::GetAtt": [
+                      "BatchServerVpc2660C76A",
+                      "CidrBlock",
+                    ],
+                  },
+                  ":443",
+                ],
+              ],
+            },
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "BatchServerVpcSsmMessagesEndpoint03EDB85B": {
+      "Properties": {
+        "PrivateDnsEnabled": true,
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "BatchServerVpcSsmMessagesEndpointSecurityGroup8F9A1532",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServiceName": "com.amazonaws.ap-northeast-1.ssmmessages",
+        "SubnetIds": [
+          {
+            "Ref": "BatchServerVpcBatchSubnet1Subnet5B28F3E3",
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcEndpointType": "Interface",
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::VPCEndpoint",
+    },
+    "BatchServerVpcSsmMessagesEndpointSecurityGroup8F9A1532": {
+      "Properties": {
+        "GroupDescription": "ExampleTestS3EventBatch/BatchServer/Vpc/SsmMessagesEndpoint/SecurityGroup",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": {
+              "Fn::GetAtt": [
+                "BatchServerVpc2660C76A",
+                "CidrBlock",
+              ],
+            },
+            "Description": {
+              "Fn::Join": [
+                "",
+                [
+                  "from ",
+                  {
+                    "Fn::GetAtt": [
+                      "BatchServerVpc2660C76A",
+                      "CidrBlock",
+                    ],
+                  },
+                  ":443",
+                ],
+              ],
+            },
+            "FromPort": 443,
+            "IpProtocol": "tcp",
+            "ToPort": 443,
+          },
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestS3EventBatch/BatchServer/Vpc",
+          },
+        ],
+        "VpcId": {
+          "Ref": "BatchServerVpc2660C76A",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "BatchTriggerDeadLetterAlarm72FFCE50": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "EventBridge could not start a batch run and left the event in the DLQ. The file arrived but was not processed.",
+        "AlarmName": "example-test-batch-not-started",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "BatchTriggerDeadLetterQueue382607CF",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "BatchTriggerDeadLetterQueue382607CF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-batch-trigger-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "BatchTriggerDeadLetterQueuePolicyD6B6C742": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BatchTriggerDeadLetterQueue382607CF",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "BatchTriggerObjectCreatedRuleF1D9877B",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "BatchTriggerDeadLetterQueue382607CF",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleExampleTestS3EventBatchBatchTriggerObjectCreatedRuleD6B4C046",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "BatchTriggerDeadLetterQueue382607CF",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "BatchTriggerExecutionsFailedAlarm8152DD1B": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "A batch run failed (the command failed or was cancelled). Check the execution and the Run Command output.",
+        "AlarmName": "example-test-batch-failed",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "StateMachineArn",
+            "Value": {
+              "Ref": "BatchWorkflowStateMachineB364075B",
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ExecutionsFailed",
+        "Namespace": "AWS/States",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "BatchTriggerExecutionsTimedOutAlarmA0987289": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "A batch run exceeded the execution timeout. Check whether the command is still running on the batch server.",
+        "AlarmName": "example-test-batch-timed-out",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "StateMachineArn",
+            "Value": {
+              "Ref": "BatchWorkflowStateMachineB364075B",
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ExecutionsTimedOut",
+        "Namespace": "AWS/States",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "BatchTriggerNoArrivalAlarm0AC3F0D0": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "No file arrived under the inbound prefix for 24 hours. Check the sending side.",
+        "AlarmName": "example-test-batch-no-arrival",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 24,
+        "Dimensions": [
+          {
+            "Name": "StateMachineArn",
+            "Value": {
+              "Ref": "BatchWorkflowStateMachineB364075B",
+            },
+          },
+        ],
+        "EvaluationPeriods": 24,
+        "MetricName": "ExecutionsStarted",
+        "Namespace": "AWS/States",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 3600,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "BatchTriggerObjectCreatedRuleF1D9877B": {
+      "Properties": {
+        "Description": "Start the batch workflow for each object created under the inbound prefix",
+        "EventPattern": {
+          "detail": {
+            "bucket": {
+              "name": [
+                {
+                  "Ref": "DataBucketE3889A50",
+                },
+              ],
+            },
+            "object": {
+              "key": [
+                {
+                  "prefix": "inbound/",
+                },
+              ],
+            },
+          },
+          "detail-type": [
+            "Object Created",
+          ],
+          "source": [
+            "aws.s3",
+          ],
+        },
+        "Name": "example-test-batch-trigger",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "BatchWorkflowStateMachineB364075B",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "BatchTriggerDeadLetterQueue382607CF",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "detail-bucket-name": "$.detail.bucket.name",
+                "detail-object-key": "$.detail.object.key",
+                "detail-object-size": "$.detail.object.size",
+                "id": "$.id",
+              },
+              "InputTemplate": "{"bucket":<detail-bucket-name>,"key":<detail-object-key>,"size":<detail-object-size>,"eventId":<id>}",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 3600,
+              "MaximumRetryAttempts": 10,
+            },
+            "RoleArn": {
+              "Fn::GetAtt": [
+                "BatchWorkflowStateMachineEventsRole3D2B8E56",
+                "Arn",
+              ],
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "BatchWorkflowStateMachineB364075B": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "BatchWorkflowStateMachineRoleDefaultPolicy9099E600",
+        "BatchWorkflowStateMachineRole0D2C2CCC",
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{"StartAt":"SendCommand","States":{"SendCommand":{"Next":"WaitForCommand","Type":"Task","ResultPath":"$.command","ResultSelector":{"commandId.$":"$.Command.CommandId"},"Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::aws-sdk:ssm:sendCommand","Parameters":{"DocumentName":"",
+              {
+                "Ref": "BatchServerRunBatchDocument9C78B3E5",
+              },
+              "","InstanceIds":["",
+              {
+                "Ref": "BatchServerInstance7FB3D3B0",
+              },
+              ""],"TimeoutSeconds":1800,"Parameters":{"bucket.$":"States.Array($.bucket)","key.$":"States.Array($.key)"},"CloudWatchOutputConfig":{"CloudWatchOutputEnabled":true,"CloudWatchLogGroupName":"",
+              {
+                "Ref": "BatchServerCommandLogGroup3BC82748",
+              },
+              ""},"Comment.$":"States.Format('batch for {}', $.key)"}},"WaitForCommand":{"Type":"Wait","Seconds":30,"Next":"GetCommandInvocation"},"CheckCommandStatus":{"Type":"Choice","Choices":[{"Variable":"$.invocation.status","StringEquals":"Success","Next":"BatchSucceeded"},{"Or":[{"Variable":"$.invocation.status","StringEquals":"Pending"},{"Variable":"$.invocation.status","StringEquals":"InProgress"},{"Variable":"$.invocation.status","StringEquals":"Delayed"}],"Next":"WaitForCommand"}],"Default":"BatchFailed"},"GetCommandInvocation":{"Next":"CheckCommandStatus","Retry":[{"ErrorEquals":["Ssm.InvocationDoesNotExistException"],"IntervalSeconds":5,"MaxAttempts":5,"BackoffRate":2}],"Type":"Task","ResultPath":"$.invocation","ResultSelector":{"status.$":"$.Status","statusDetails.$":"$.StatusDetails"},"Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::aws-sdk:ssm:getCommandInvocation","Parameters":{"CommandId.$":"$.command.commandId","InstanceId":"",
+              {
+                "Ref": "BatchServerInstance7FB3D3B0",
+              },
+              ""}},"BatchFailed":{"Type":"Fail","Error":"BatchFailed","CausePath":"States.Format('Run Command ended with {} ({})', $.invocation.status, $.invocation.statusDetails)"},"BatchSucceeded":{"Type":"Succeed"}},"TimeoutSeconds":3600}",
+            ],
+          ],
+        },
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "BatchWorkflowStateMachineLogGroup3A0399A7",
+                    "Arn",
+                  ],
+                },
+              },
+            },
+          ],
+          "IncludeExecutionData": false,
+          "Level": "ALL",
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "BatchWorkflowStateMachineRole0D2C2CCC",
+            "Arn",
+          ],
+        },
+        "StateMachineName": "example-test-batch",
+        "TracingConfiguration": {
+          "Enabled": true,
+        },
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "BatchWorkflowStateMachineEventsRole3D2B8E56": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "BatchWorkflowStateMachineEventsRoleDefaultPolicyE09E78F6": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "states:StartExecution",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "BatchWorkflowStateMachineB364075B",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "BatchWorkflowStateMachineEventsRoleDefaultPolicyE09E78F6",
+        "Roles": [
+          {
+            "Ref": "BatchWorkflowStateMachineEventsRole3D2B8E56",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "BatchWorkflowStateMachineLogGroup3A0399A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/vendedlogs/states/example-test-batch",
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "BatchWorkflowStateMachineRole0D2C2CCC": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition",
+                        },
+                        ":states:ap-northeast-1:123456789012:stateMachine:*",
+                      ],
+                    ],
+                  },
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "BatchWorkflowStateMachineRoleDefaultPolicy9099E600": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "ssm:sendCommand",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":ssm:ap-northeast-1:123456789012:document/",
+                      {
+                        "Ref": "BatchServerRunBatchDocument9C78B3E5",
+                      },
+                    ],
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":ec2:ap-northeast-1:123456789012:instance/",
+                      {
+                        "Ref": "BatchServerInstance7FB3D3B0",
+                      },
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "ssm:GetCommandInvocation",
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "BatchWorkflowStateMachineRoleDefaultPolicy9099E600",
+        "Roles": [
+          {
+            "Ref": "BatchWorkflowStateMachineRole0D2C2CCC",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "BucketNotificationsHandler050a0587b7544547bf325f094a3db8347ECC3691": {
+      "DependsOn": [
+        "BucketNotificationsHandler050a0587b7544547bf325f094a3db834RoleB6FB88EC",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": "import boto3  # type: ignore
+import json
+import logging
+import urllib.request
+
+s3 = boto3.client("s3")
+
+EVENTBRIDGE_CONFIGURATION = 'EventBridgeConfiguration'
+CONFIGURATION_TYPES = ["TopicConfigurations", "QueueConfigurations", "LambdaFunctionConfigurations"]
+
+def handler(event: dict, context):
+  response_status = "SUCCESS"
+  error_message = ""
+  try:
+    props = event["ResourceProperties"]
+    notification_configuration = props["NotificationConfiguration"]
+    managed = props.get('Managed', 'true').lower() == 'true'
+    skipDestinationValidation = props.get('SkipDestinationValidation', 'false').lower() == 'true'
+    stack_id = event['StackId']
+    old = event.get("OldResourceProperties", {}).get("NotificationConfiguration", {})
+    if managed:
+      config = handle_managed(event["RequestType"], notification_configuration)
+    else:
+      config = handle_unmanaged(props["BucketName"], stack_id, event["RequestType"], notification_configuration, old)
+    s3.put_bucket_notification_configuration(Bucket=props["BucketName"], NotificationConfiguration=config, SkipDestinationValidation=skipDestinationValidation)
+  except Exception as e:
+    logging.exception("Failed to put bucket notification configuration")
+    response_status = "FAILED"
+    error_message = f"Error: {str(e)}. "
+  finally:
+    submit_response(event, context, response_status, error_message)
+
+def handle_managed(request_type, notification_configuration):
+  if request_type == 'Delete':
+    return {}
+  return notification_configuration
+
+def handle_unmanaged(bucket, stack_id, request_type, notification_configuration, old):
+  def get_id(n):
+    n['Id'] = ''
+    sorted_notifications = sort_filter_rules(n)
+    strToHash=json.dumps(sorted_notifications, sort_keys=True).replace('"Name": "prefix"', '"Name": "Prefix"').replace('"Name": "suffix"', '"Name": "Suffix"')
+    return f"{stack_id}-{hash(strToHash)}"
+  def with_id(n):
+    n['Id'] = get_id(n)
+    return n
+
+  external_notifications = {}
+  existing_notifications = s3.get_bucket_notification_configuration(Bucket=bucket)
+  for t in CONFIGURATION_TYPES:
+    if request_type == 'Update':
+        old_incoming_ids = [get_id(n) for n in old.get(t, [])]
+        external_notifications[t] = [n for n in existing_notifications.get(t, []) if not get_id(n) in old_incoming_ids]      
+    elif request_type == 'Delete':
+        external_notifications[t] = [n for n in existing_notifications.get(t, []) if not n['Id'].startswith(f"{stack_id}-")]
+    elif request_type == 'Create':
+        external_notifications[t] = [n for n in existing_notifications.get(t, [])]
+  if EVENTBRIDGE_CONFIGURATION in existing_notifications:
+    external_notifications[EVENTBRIDGE_CONFIGURATION] = existing_notifications[EVENTBRIDGE_CONFIGURATION]
+
+  if request_type == 'Delete':
+    return external_notifications
+
+  notifications = {}
+  for t in CONFIGURATION_TYPES:
+    external = external_notifications.get(t, [])
+    incoming = [with_id(n) for n in notification_configuration.get(t, [])]
+    notifications[t] = external + incoming
+
+  if EVENTBRIDGE_CONFIGURATION in notification_configuration:
+    notifications[EVENTBRIDGE_CONFIGURATION] = notification_configuration[EVENTBRIDGE_CONFIGURATION]
+  elif EVENTBRIDGE_CONFIGURATION in external_notifications:
+    notifications[EVENTBRIDGE_CONFIGURATION] = external_notifications[EVENTBRIDGE_CONFIGURATION]
+
+  return notifications
+
+def submit_response(event: dict, context, response_status: str, error_message: str):
+  response_body = json.dumps(
+    {
+      "Status": response_status,
+      "Reason": f"{error_message}See the details in CloudWatch Log Stream: {context.log_stream_name}",
+      "PhysicalResourceId": event.get("PhysicalResourceId") or event["LogicalResourceId"],
+      "StackId": event["StackId"],
+      "RequestId": event["RequestId"],
+      "LogicalResourceId": event["LogicalResourceId"],
+      "NoEcho": False,
+    }
+  ).encode("utf-8")
+  headers = {"content-type": "", "content-length": str(len(response_body))}
+  try:
+    req = urllib.request.Request(url=event["ResponseURL"], headers=headers, data=response_body, method="PUT")
+    with urllib.request.urlopen(req) as response:
+      print(response.read().decode("utf-8"))
+    print("Status code: " + response.reason)
+  except Exception as e:
+      print("send(..) failed executing request.urlopen(..): " + str(e))
+
+def sort_filter_rules(json_obj):
+  if not isinstance(json_obj, dict):
+      return json_obj
+  for key, value in json_obj.items():
+      if isinstance(value, dict):
+          json_obj[key] = sort_filter_rules(value)
+      elif isinstance(value, list):
+          json_obj[key] = [sort_filter_rules(item) for item in value]
+  if "Filter" in json_obj and "Key" in json_obj["Filter"] and "FilterRules" in json_obj["Filter"]["Key"]:
+      filter_rules = json_obj["Filter"]["Key"]["FilterRules"]
+      sorted_filter_rules = sorted(filter_rules, key=lambda x: x["Name"])
+      json_obj["Filter"]["Key"]["FilterRules"] = sorted_filter_rules
+  return json_obj",
+        },
+        "Description": "AWS CloudFormation handler for "Custom::S3BucketNotifications" resources (@aws-cdk/aws-s3)",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "BucketNotificationsHandler050a0587b7544547bf325f094a3db834RoleB6FB88EC",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.13",
+        "Timeout": 300,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "BucketNotificationsHandler050a0587b7544547bf325f094a3db834RoleB6FB88EC": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "AccessLogBucketDA470295",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DataBucketAutoDeleteObjectsCustomResource9FB51BF3": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "DataBucketPolicy3231C704",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "DataBucketE3889A50",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DataBucketE3889A50": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 30,
+              },
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "LoggingConfiguration": {
+          "DestinationBucketName": {
+            "Ref": "AccessLogBucketDA470295",
+          },
+          "LogFilePrefix": "data-bucket/",
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled",
+        },
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DataBucketNotifications11EB1C2E": {
+      "DependsOn": [
+        "DataBucketNotificationsHandlerPolicy52A8FAFF",
+        "DataBucketPolicy3231C704",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "DataBucketE3889A50",
+        },
+        "Managed": true,
+        "NotificationConfiguration": {
+          "EventBridgeConfiguration": {},
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "BucketNotificationsHandler050a0587b7544547bf325f094a3db8347ECC3691",
+            "Arn",
+          ],
+        },
+        "SkipDestinationValidation": false,
+      },
+      "Type": "Custom::S3BucketNotifications",
+    },
+    "DataBucketNotificationsHandlerPolicy52A8FAFF": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:PutBucketNotification",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DataBucketE3889A50",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "DataBucketNotificationsHandlerPolicy52A8FAFF",
+        "Roles": [
+          {
+            "Ref": "BucketNotificationsHandler050a0587b7544547bf325f094a3db834RoleB6FB88EC",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "DataBucketPolicy3231C704": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "DataBucketE3889A50",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DataBucketE3889A50",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DataBucketE3889A50",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DataBucketE3889A50",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DataBucketE3889A50",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`S3EventStepfunctionsBatchStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 4,
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::Instance": 1,
+  "AWS::EC2::LaunchTemplate": 1,
+  "AWS::EC2::RouteTable": 1,
+  "AWS::EC2::SecurityGroup": 5,
+  "AWS::EC2::Subnet": 1,
+  "AWS::EC2::SubnetRouteTableAssociation": 1,
+  "AWS::EC2::VPC": 1,
+  "AWS::EC2::VPCEndpoint": 5,
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::InstanceProfile": 1,
+  "AWS::IAM::Policy": 5,
+  "AWS::IAM::Role": 6,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 2,
+  "AWS::Logs::LogGroup": 3,
+  "AWS::S3::Bucket": 2,
+  "AWS::S3::BucketPolicy": 2,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+  "AWS::SSM::Document": 1,
+  "AWS::StepFunctions::StateMachine": 1,
+  "Custom::S3AutoDeleteObjects": 2,
+  "Custom::S3BucketNotifications": 1,
+}
+`;
