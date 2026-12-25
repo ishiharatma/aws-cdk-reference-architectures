@@ -50,7 +50,13 @@
 
 構築する内容は次のとおりです。
 
-![アーキテクチャ概要](overview.drawio.svg)
+![アプリケーションの構成](../ecs-fargate-alb/overview.drawio.svg)
+
+アプリケーションの構成は [ecs-fargate-alb](../ecs-fargate-alb/) と同じです。このワークスペースで加えているのは、
+IAM ロールに権限境界が必須の環境でのデプロイ方法です
+（[権限境界（Permissions Boundary）の下でのデプロイ](#権限境界permissions-boundaryの下でのデプロイ)を参照）。
+
+![権限境界の下でのデプロイ経路](overview.drawio.svg)
 
 ---
 

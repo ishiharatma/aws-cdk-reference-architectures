@@ -48,7 +48,14 @@ This architecture demonstrates the following implementations:
 
 ## Architecture Overview
 
-![Architecture Overview](overview.drawio.svg)
+The application is the same as in [ecs-fargate-alb](../ecs-fargate-alb/):
+
+![Application architecture](../ecs-fargate-alb/overview.drawio.svg)
+
+What this workspace adds is how it is deployed when IAM roles must carry a permissions boundary
+(see [Deploying Under a Permissions Boundary](#deploying-under-a-permissions-boundary)):
+
+![Deploy paths under a permissions boundary](overview.drawio.svg)
 
 ---
 
