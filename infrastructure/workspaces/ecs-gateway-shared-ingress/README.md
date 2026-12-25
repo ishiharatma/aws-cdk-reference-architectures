@@ -6,7 +6,7 @@
 ![AWS CDK](https://img.shields.io/badge/AWS%20CDK-2.273-blue)
 ![Amazon ECS](https://img.shields.io/badge/Amazon%20ECS-Gateway-FF9900)
 
-[Amazon ECS Gateway](https://aws.amazon.com/blogs/containers/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/) is an account-level ingress resource. A platform team creates gateways (scheme, subnets, WAF, access logs, desync mode, test-traffic header) and associates them with clusters. An application team adds a **gateway connector** to its service and nothing else: ECS provisions the shared Application Load Balancer, a per-service ACM certificate, a `https://<id>.ecs.<region>.on.aws` hostname, listener rules, target groups and an ingress-only security group.
+[Amazon ECS Gateway](https://aws.amazon.com/blogs/aws/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/) is an account-level ingress resource. A platform team creates gateways (scheme, subnets, WAF, access logs, desync mode, test-traffic header) and associates them with clusters. An application team adds a **gateway connector** to its service and nothing else: ECS provisions the shared Application Load Balancer, a per-service ACM certificate, a `https://<id>.ecs.<region>.on.aws` hostname, listener rules, target groups and an ingress-only security group.
 
 This architecture builds both sides with CDK and deploy-verifies them in ap-northeast-1: an internet-facing and an internal gateway on one cluster, two public services sharing one ALB, one internal-only service, and a CANARY deployment steered by the gateway's test header.
 
@@ -322,7 +322,7 @@ The app stack is deleted first (services → routes → ALBs), then the platform
 
 ## 📚 References
 
-- [Introducing Amazon ECS Gateway (AWS Blog)](https://aws.amazon.com/blogs/containers/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/) / [Japanese](https://aws.amazon.com/jp/blogs/news/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/)
+- [Introducing Amazon ECS Gateway (AWS Blog)](https://aws.amazon.com/blogs/aws/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/) / [Japanese](https://aws.amazon.com/jp/blogs/news/introducing-amazon-ecs-gateway-a-fully-managed-ingress-solution-for-ecs-services/)
 - [Create and manage an Amazon ECS Gateway](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/gateway-managing.html)
 - [Connect Amazon ECS services to a gateway](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/gateway-connect-service.html)
 - [Monitor a gateway](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/gateway-monitoring.html)
