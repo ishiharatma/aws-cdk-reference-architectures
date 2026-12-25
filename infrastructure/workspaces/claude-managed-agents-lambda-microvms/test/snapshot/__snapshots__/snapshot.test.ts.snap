@@ -200,6 +200,22 @@ exports[`Stack Snapshot Tests (firewall egress) Complete CloudFormation template
               },
               "Sid": "AllowPublishThroughSSLOnly",
             },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
           ],
           "Version": "2012-10-17",
         },
@@ -2391,6 +2407,22 @@ exports[`Stack Snapshot Tests (firewall egress, NetworkConnector L2) Complete Cl
                 "Ref": "AlarmTopicD01E77F9",
               },
               "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
             },
           ],
           "Version": "2012-10-17",
@@ -4584,6 +4616,22 @@ exports[`Stack Snapshot Tests (internet egress) Complete CloudFormation template
                 "Ref": "AlarmTopicD01E77F9",
               },
               "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
             },
           ],
           "Version": "2012-10-17",

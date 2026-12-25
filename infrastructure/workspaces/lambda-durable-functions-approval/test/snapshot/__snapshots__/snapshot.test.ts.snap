@@ -133,6 +133,22 @@ exports[`LambdaDurableFunctionsApprovalStack Snapshot Complete CloudFormation te
             },
             {
               "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlertTopic2720D535",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+            {
+              "Action": "sns:Publish",
               "Effect": "Allow",
               "Principal": {
                 "Service": "events.amazonaws.com",
@@ -140,7 +156,7 @@ exports[`LambdaDurableFunctionsApprovalStack Snapshot Complete CloudFormation te
               "Resource": {
                 "Ref": "AlertTopic2720D535",
               },
-              "Sid": "1",
+              "Sid": "2",
             },
           ],
           "Version": "2012-10-17",

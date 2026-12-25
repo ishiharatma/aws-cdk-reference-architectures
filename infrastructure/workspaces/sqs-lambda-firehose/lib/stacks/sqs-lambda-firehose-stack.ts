@@ -279,6 +279,15 @@ export class SqsLambdaFirehoseStack extends cdk.Stack {
       topicName: `${props.project}-${props.environment}-sqs-firehose-error-notification-topic`,
       enforceSSL: true,
     });
+    // enforceSSL creates a topic policy, which replaces the SNS default policy that lets alarms of this account
+    // publish. SnsAction does not add a statement, so without this one every alarm action is denied.
+    errorNotificationTopic.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'AllowCloudWatchAlarmsPublish',
+      principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+      actions: ['sns:Publish'],
+      resources: [errorNotificationTopic.topicArn],
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    }));
     // Create Metrics Alarm
     // Queue Alarm for Messages
     const sqsAlarms:cw.Alarm[] = this._createAlarmForSqs(queue);

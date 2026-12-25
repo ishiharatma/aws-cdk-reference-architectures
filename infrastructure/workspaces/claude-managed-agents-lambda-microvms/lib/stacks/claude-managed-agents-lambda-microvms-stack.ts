@@ -353,6 +353,15 @@ export class ClaudeManagedAgentsLambdaMicrovmsStack extends cdk.Stack {
       masterKey: alarmKey,
       enforceSSL: true,
     });
+    // enforceSSL creates a topic policy, which replaces the SNS default policy that lets alarms of this account
+    // publish. SnsAction does not add a statement, so without this one every alarm action is denied.
+    alarmTopic.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'AllowCloudWatchAlarmsPublish',
+      principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+      actions: ['sns:Publish'],
+      resources: [alarmTopic.topicArn],
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    }));
     const alarmEmail = envParams.operations?.alarmEmail;
     if (alarmEmail) alarmTopic.addSubscription(new subscriptions.EmailSubscription(alarmEmail));
     const alarmAction = new cwActions.SnsAction(alarmTopic);

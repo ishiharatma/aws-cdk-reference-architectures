@@ -751,4 +751,21 @@ describe("SqsLambdaFirehoseStack Fine-grained Assertions", () => {
             });
         });
     });
+
+    test("CloudWatch alarms can publish to the alarm topic, which enforceSSL would otherwise deny", () => {
+      stackTemplate.hasResourceProperties("AWS::SNS::TopicPolicy", {
+        Topics: [{ Ref: Match.stringLikeRegexp("ErrorNotificationTopic") }],
+        PolicyDocument: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Effect: "Allow",
+              Principal: { Service: "cloudwatch.amazonaws.com" },
+              Action: "sns:Publish",
+              Resource: { Ref: Match.stringLikeRegexp("ErrorNotificationTopic") },
+              Condition: { StringEquals: { "aws:SourceAccount": Match.anyValue() } },
+            }),
+          ]),
+        },
+      });
+    });
 });

@@ -366,6 +366,15 @@ export class ControlPlaneStack extends cdk.Stack {
       resources: ['*'],
     }));
     const topic = new sns.Topic(this, 'AlarmTopic', { topicName: `${namePrefix}-alarms`, masterKey: topicKey, enforceSSL: true });
+    // enforceSSL creates a topic policy, which replaces the SNS default policy that lets alarms of this account
+    // publish. SnsAction does not add a statement, so without this one every alarm action is denied.
+    topic.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'AllowCloudWatchAlarmsPublish',
+      principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+      actions: ['sns:Publish'],
+      resources: [topic.topicArn],
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    }));
     if (operations.alarmEmail) topic.addSubscription(new subscriptions.EmailSubscription(operations.alarmEmail));
     const action = new cwActions.SnsAction(topic);
 
