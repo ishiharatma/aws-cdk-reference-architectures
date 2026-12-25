@@ -1,0 +1,1915 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`EcsAlbCompositeAlarmsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "AlarmTopicArn": {
+      "Value": {
+        "Ref": "AlarmTopicD01E77F9",
+      },
+    },
+    "AlbDnsName": {
+      "Value": {
+        "Fn::GetAtt": [
+          "SampleAlbB763A142",
+          "DNSName",
+        ],
+      },
+    },
+    "ClusterName": {
+      "Value": {
+        "Ref": "SampleClusterBCB1B406",
+      },
+    },
+    "ServiceName": {
+      "Value": {
+        "Fn::GetAtt": [
+          "SampleService1FF113EA",
+          "Name",
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "DisplayName": "example-test alarms",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the alarm notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromcloudwatch",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromevents",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-alarm-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "1",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "SampleAccessLogBucketF65B4D5F",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "EcsEventNotificationsDeploymentFailureRule27B45E1C": {
+      "Properties": {
+        "Description": "Notify failed ECS deployments",
+        "EventPattern": {
+          "detail": {
+            "clusterArn": [
+              {
+                "Fn::GetAtt": [
+                  "SampleClusterBCB1B406",
+                  "Arn",
+                ],
+              },
+            ],
+            "eventName": [
+              "SERVICE_DEPLOYMENT_FAILED",
+            ],
+          },
+          "detail-type": [
+            "ECS Deployment State Change",
+          ],
+          "source": [
+            "aws.ecs",
+          ],
+        },
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "AlarmTopicD01E77F9",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "EventDeadLetterQueueD7174C61",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "detail-clusterArn": "$.detail.clusterArn",
+                "detail-eventName": "$.detail.eventName",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""An ECS deployment failed and was rolled back if the circuit breaker is enabled."
+"Event: <detail-eventName>"
+"Cluster: <detail-clusterArn>"
+"Resources: <resources>"
+"Time: <time>"",
+            },
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 3,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "EcsEventNotificationsServiceActionRule55A1F36F": {
+      "Properties": {
+        "Description": "Notify ECS service action events of type WARN or ERROR",
+        "EventPattern": {
+          "detail": {
+            "clusterArn": [
+              {
+                "Fn::GetAtt": [
+                  "SampleClusterBCB1B406",
+                  "Arn",
+                ],
+              },
+            ],
+            "eventType": [
+              "WARN",
+              "ERROR",
+            ],
+          },
+          "detail-type": [
+            "ECS Service Action",
+          ],
+          "source": [
+            "aws.ecs",
+          ],
+        },
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "AlarmTopicD01E77F9",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "EventDeadLetterQueueD7174C61",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "detail-clusterArn": "$.detail.clusterArn",
+                "detail-eventName": "$.detail.eventName",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""ECS could not keep the service at its desired count."
+"Event: <detail-eventName>"
+"Cluster: <detail-clusterArn>"
+"Resources: <resources>"
+"Time: <time>"",
+            },
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 3,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "EventDeadLetterQueueD7174C61": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-ecs-event-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "EventDeadLetterQueuePolicyB89D0662": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EventDeadLetterQueueD7174C61",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "EcsEventNotificationsServiceActionRule55A1F36F",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EventDeadLetterQueueD7174C61",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleexampletestcompositealarmsEcsEventNotificationsServiceActionRuleFA6509B1",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "EcsEventNotificationsDeploymentFailureRule27B45E1C",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "EventDeadLetterQueueD7174C61",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleexampletestcompositealarmsEcsEventNotificationsDeploymentFailureRule81345CAC",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "EventDeadLetterQueueD7174C61",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "SampleAccessLogBucketAutoDeleteObjectsCustomResource2FC0CCB1": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "SampleAccessLogBucketPolicy383F104E",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "SampleAccessLogBucketF65B4D5F",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SampleAccessLogBucketF65B4D5F": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 30,
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SampleAccessLogBucketPolicy383F104E": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "SampleAccessLogBucketF65B4D5F",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SampleAccessLogBucketF65B4D5F",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SampleAccessLogBucketF65B4D5F",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SampleAccessLogBucketF65B4D5F",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SampleAccessLogBucketF65B4D5F",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "s3:PutObject",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::582318560864:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "SampleAccessLogBucketF65B4D5F",
+                        "Arn",
+                      ],
+                    },
+                    "/alb/AWSLogs/123456789012/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "s3:PutObject",
+              "Condition": {
+                "StringEquals": {
+                  "s3:x-amz-acl": "bucket-owner-full-control",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "delivery.logs.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "SampleAccessLogBucketF65B4D5F",
+                        "Arn",
+                      ],
+                    },
+                    "/alb/AWSLogs/123456789012/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "s3:GetBucketAcl",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "delivery.logs.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SampleAccessLogBucketF65B4D5F",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "SampleAlbB763A142": {
+      "DependsOn": [
+        "SampleAccessLogBucketPolicy383F104E",
+        "SampleVpcPublicSubnet1DefaultRoute735D8DA2",
+        "SampleVpcPublicSubnet1RouteTableAssociation532F71D6",
+        "SampleVpcPublicSubnet2DefaultRoute6F346897",
+        "SampleVpcPublicSubnet2RouteTableAssociation32435147",
+      ],
+      "Properties": {
+        "LoadBalancerAttributes": [
+          {
+            "Key": "deletion_protection.enabled",
+            "Value": "false",
+          },
+          {
+            "Key": "access_logs.s3.enabled",
+            "Value": "true",
+          },
+          {
+            "Key": "access_logs.s3.bucket",
+            "Value": {
+              "Ref": "SampleAccessLogBucketF65B4D5F",
+            },
+          },
+          {
+            "Key": "access_logs.s3.prefix",
+            "Value": "alb",
+          },
+        ],
+        "Scheme": "internet-facing",
+        "SecurityGroups": [
+          {
+            "Fn::GetAtt": [
+              "SampleAlbSecurityGroup7D7199BE",
+              "GroupId",
+            ],
+          },
+        ],
+        "Subnets": [
+          {
+            "Ref": "SampleVpcPublicSubnet1SubnetC9CD4B78",
+          },
+          {
+            "Ref": "SampleVpcPublicSubnet2Subnet801DEAFF",
+          },
+        ],
+        "Type": "application",
+      },
+      "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+    },
+    "SampleAlbHttp86926AFF": {
+      "Properties": {
+        "DefaultActions": [
+          {
+            "TargetGroupArn": {
+              "Ref": "SampleAlbHttpWebGroup5295075D",
+            },
+            "Type": "forward",
+          },
+        ],
+        "LoadBalancerArn": {
+          "Ref": "SampleAlbB763A142",
+        },
+        "Port": 80,
+        "Protocol": "HTTP",
+      },
+      "Type": "AWS::ElasticLoadBalancingV2::Listener",
+    },
+    "SampleAlbHttpWebGroup5295075D": {
+      "Properties": {
+        "HealthCheckIntervalSeconds": 15,
+        "HealthCheckPath": "/",
+        "HealthyThresholdCount": 2,
+        "Port": 80,
+        "Protocol": "HTTP",
+        "TargetGroupAttributes": [
+          {
+            "Key": "deregistration_delay.timeout_seconds",
+            "Value": "30",
+          },
+          {
+            "Key": "stickiness.enabled",
+            "Value": "false",
+          },
+        ],
+        "TargetType": "ip",
+        "UnhealthyThresholdCount": 2,
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+    },
+    "SampleAlbSecurityGroup7D7199BE": {
+      "Properties": {
+        "GroupDescription": "Sample ALB: HTTP from anywhere",
+        "SecurityGroupIngress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "HTTP from anywhere (sample)",
+            "FromPort": 80,
+            "IpProtocol": "tcp",
+            "ToPort": 80,
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "SampleAlbSecurityGrouptoexampletestcompositealarmsSampleServiceSecurityGroup833E4703804A0AFE89": {
+      "Properties": {
+        "Description": "To the service",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "SampleServiceSecurityGroup4966EC2E",
+            "GroupId",
+          ],
+        },
+        "FromPort": 80,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "SampleAlbSecurityGroup7D7199BE",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 80,
+      },
+      "Type": "AWS::EC2::SecurityGroupEgress",
+    },
+    "SampleAppLogGroup2976C704": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SampleClusterBCB1B406": {
+      "Properties": {
+        "ClusterName": "example-test-cluster",
+        "ClusterSettings": [
+          {
+            "Name": "containerInsights",
+            "Value": "enabled",
+          },
+        ],
+      },
+      "Type": "AWS::ECS::Cluster",
+    },
+    "SampleFlowLogGroupEDCE36AB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SampleService1FF113EA": {
+      "DependsOn": [
+        "SampleAlbHttp86926AFF",
+        "SampleAlbHttpWebGroup5295075D",
+        "SampleTaskDefinitionTaskRole018E245B",
+      ],
+      "Properties": {
+        "Cluster": {
+          "Ref": "SampleClusterBCB1B406",
+        },
+        "DeploymentConfiguration": {
+          "Alarms": {
+            "AlarmNames": [],
+            "Enable": false,
+            "Rollback": false,
+          },
+          "DeploymentCircuitBreaker": {
+            "Enable": true,
+            "Rollback": true,
+          },
+          "MaximumPercent": 200,
+          "MinimumHealthyPercent": 100,
+        },
+        "DeploymentController": {
+          "Type": "ECS",
+        },
+        "DesiredCount": 2,
+        "EnableECSManagedTags": false,
+        "HealthCheckGracePeriodSeconds": 60,
+        "LaunchType": "FARGATE",
+        "LoadBalancers": [
+          {
+            "ContainerName": "App",
+            "ContainerPort": 80,
+            "TargetGroupArn": {
+              "Ref": "SampleAlbHttpWebGroup5295075D",
+            },
+          },
+        ],
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "AssignPublicIp": "ENABLED",
+            "SecurityGroups": [
+              {
+                "Fn::GetAtt": [
+                  "SampleServiceSecurityGroup4966EC2E",
+                  "GroupId",
+                ],
+              },
+            ],
+            "Subnets": [
+              {
+                "Ref": "SampleVpcPublicSubnet1SubnetC9CD4B78",
+              },
+              {
+                "Ref": "SampleVpcPublicSubnet2Subnet801DEAFF",
+              },
+            ],
+          },
+        },
+        "ServiceName": "example-test-web",
+        "TaskDefinition": {
+          "Ref": "SampleTaskDefinition3C316E78",
+        },
+      },
+      "Type": "AWS::ECS::Service",
+    },
+    "SampleServiceSecurityGroup4966EC2E": {
+      "Properties": {
+        "GroupDescription": "Sample service: traffic from the ALB only",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "SampleServiceSecurityGroupfromexampletestcompositealarmsSampleAlbSecurityGroupD829F6418076170FF6": {
+      "Properties": {
+        "Description": "From the ALB",
+        "FromPort": 80,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "SampleServiceSecurityGroup4966EC2E",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "SampleAlbSecurityGroup7D7199BE",
+            "GroupId",
+          ],
+        },
+        "ToPort": 80,
+      },
+      "Type": "AWS::EC2::SecurityGroupIngress",
+    },
+    "SampleTaskDefinition3C316E78": {
+      "Properties": {
+        "ContainerDefinitions": [
+          {
+            "Essential": true,
+            "Image": "public.ecr.aws/nginx/nginx:stable-alpine",
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "SampleAppLogGroup2976C704",
+                },
+                "awslogs-region": "ap-northeast-1",
+                "awslogs-stream-prefix": "app",
+              },
+            },
+            "Name": "App",
+            "PortMappings": [
+              {
+                "ContainerPort": 80,
+                "Protocol": "tcp",
+              },
+            ],
+          },
+        ],
+        "Cpu": "256",
+        "ExecutionRoleArn": {
+          "Fn::GetAtt": [
+            "SampleTaskDefinitionExecutionRoleE6D185C4",
+            "Arn",
+          ],
+        },
+        "Family": "exampletestcompositealarmsSampleTaskDefinition8EC0D55A",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE",
+        ],
+        "TaskRoleArn": {
+          "Fn::GetAtt": [
+            "SampleTaskDefinitionTaskRole018E245B",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::ECS::TaskDefinition",
+    },
+    "SampleTaskDefinitionExecutionRoleDefaultPolicy4AEA0862": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SampleAppLogGroup2976C704",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SampleTaskDefinitionExecutionRoleDefaultPolicy4AEA0862",
+        "Roles": [
+          {
+            "Ref": "SampleTaskDefinitionExecutionRoleE6D185C4",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SampleTaskDefinitionExecutionRoleE6D185C4": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SampleTaskDefinitionTaskRole018E245B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SampleVpc0A416816": {
+      "Properties": {
+        "CidrBlock": "10.20.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "SampleVpcFlowLogA594CE09": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "SampleVpcFlowLogIAMRoleDCBB5550",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "SampleFlowLogGroupEDCE36AB",
+        },
+        "ResourceId": {
+          "Ref": "SampleVpc0A416816",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "ALL",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "SampleVpcFlowLogIAMRoleDCBB5550": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SampleVpcFlowLogIAMRoleDefaultPolicy303A3913": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:DescribeLogStreams",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SampleFlowLogGroupEDCE36AB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SampleVpcFlowLogIAMRoleDefaultPolicy303A3913",
+        "Roles": [
+          {
+            "Ref": "SampleVpcFlowLogIAMRoleDCBB5550",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SampleVpcIGW612F6087": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::InternetGateway",
+    },
+    "SampleVpcPublicSubnet1DefaultRoute735D8DA2": {
+      "DependsOn": [
+        "SampleVpcVPCGWD7BF74BC",
+      ],
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "SampleVpcIGW612F6087",
+        },
+        "RouteTableId": {
+          "Ref": "SampleVpcPublicSubnet1RouteTable2B190D03",
+        },
+      },
+      "Type": "AWS::EC2::Route",
+    },
+    "SampleVpcPublicSubnet1RouteTable2B190D03": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/PublicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "SampleVpcPublicSubnet1RouteTableAssociation532F71D6": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "SampleVpcPublicSubnet1RouteTable2B190D03",
+        },
+        "SubnetId": {
+          "Ref": "SampleVpcPublicSubnet1SubnetC9CD4B78",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "SampleVpcPublicSubnet1SubnetC9CD4B78": {
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1a",
+        "CidrBlock": "10.20.0.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Public",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/PublicSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "SampleVpcPublicSubnet2DefaultRoute6F346897": {
+      "DependsOn": [
+        "SampleVpcVPCGWD7BF74BC",
+      ],
+      "Properties": {
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "SampleVpcIGW612F6087",
+        },
+        "RouteTableId": {
+          "Ref": "SampleVpcPublicSubnet2RouteTable80E61A24",
+        },
+      },
+      "Type": "AWS::EC2::Route",
+    },
+    "SampleVpcPublicSubnet2RouteTable80E61A24": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/PublicSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "SampleVpcPublicSubnet2RouteTableAssociation32435147": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "SampleVpcPublicSubnet2RouteTable80E61A24",
+        },
+        "SubnetId": {
+          "Ref": "SampleVpcPublicSubnet2Subnet801DEAFF",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "SampleVpcPublicSubnet2Subnet801DEAFF": {
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1c",
+        "CidrBlock": "10.20.1.0/24",
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Public",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Public",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-composite-alarms/Sample/Vpc/PublicSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "SampleVpcVPCGWD7BF74BC": {
+      "Properties": {
+        "InternetGatewayId": {
+          "Ref": "SampleVpcIGW612F6087",
+        },
+        "VpcId": {
+          "Ref": "SampleVpc0A416816",
+        },
+      },
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+    },
+    "ServiceHealthAlarmsAzNoHealthy07D37BB0A": {
+      "Properties": {
+        "AlarmDescription": "What: The public target group has no healthy target in ap-northeast-1a
+Condition: HealthyHostCount in ap-northeast-1a (1-minute minimum) below 1 for 10 minutes; missing data counts as breaching
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-ap-northeast-1a-no-healthy-target",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 10,
+        "Dimensions": [
+          {
+            "Name": "AvailabilityZone",
+            "Value": "ap-northeast-1a",
+          },
+          {
+            "Name": "LoadBalancer",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbB763A142",
+                "LoadBalancerFullName",
+              ],
+            },
+          },
+          {
+            "Name": "TargetGroup",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbHttpWebGroup5295075D",
+                "TargetGroupFullName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 10,
+        "MetricName": "HealthyHostCount",
+        "Namespace": "AWS/ApplicationELB",
+        "Period": 60,
+        "Statistic": "Minimum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsAzNoHealthy174EF9925": {
+      "Properties": {
+        "AlarmDescription": "What: The public target group has no healthy target in ap-northeast-1c
+Condition: HealthyHostCount in ap-northeast-1c (1-minute minimum) below 1 for 10 minutes; missing data counts as breaching
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-ap-northeast-1c-no-healthy-target",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 10,
+        "Dimensions": [
+          {
+            "Name": "AvailabilityZone",
+            "Value": "ap-northeast-1c",
+          },
+          {
+            "Name": "LoadBalancer",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbB763A142",
+                "LoadBalancerFullName",
+              ],
+            },
+          },
+          {
+            "Name": "TargetGroup",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbHttpWebGroup5295075D",
+                "TargetGroupFullName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 10,
+        "MetricName": "HealthyHostCount",
+        "Namespace": "AWS/ApplicationELB",
+        "Period": 60,
+        "Statistic": "Minimum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsAzSkew032C7D16D": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: Service web has no healthy task in ap-northeast-1a: it has lost AZ redundancy, but it is not down
+Condition: No healthy target in ap-northeast-1a for 10 minutes, and no full outage within the last 15 minutes
+First response: Check the service events for placement failures and the subnets of that AZ
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-ecs-web-ap-northeast-1a-az-skew",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsAzNoHealthy07D37BB0A",
+                  "Arn",
+                ],
+              },
+              "") AND (NOT ((ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsRecentlyNoHealthypublic282A00B2",
+                  "Arn",
+                ],
+              },
+              "")))))",
+            ],
+          ],
+        },
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+    },
+    "ServiceHealthAlarmsAzSkew108AF4328": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: Service web has no healthy task in ap-northeast-1c: it has lost AZ redundancy, but it is not down
+Condition: No healthy target in ap-northeast-1c for 10 minutes, and no full outage within the last 15 minutes
+First response: Check the service events for placement failures and the subnets of that AZ
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-ecs-web-ap-northeast-1c-az-skew",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsAzNoHealthy174EF9925",
+                  "Arn",
+                ],
+              },
+              "") AND (NOT ((ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsRecentlyNoHealthypublic282A00B2",
+                  "Arn",
+                ],
+              },
+              "")))))",
+            ],
+          ],
+        },
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+    },
+    "ServiceHealthAlarmsElb5xxNotifypublic2D503C33": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: The public ALB returns 5xx itself while the service is not down
+Condition: HTTPCode_ELB_5XX_Count above 20 in 5 minutes, and no full outage within the last 15 minutes
+First response: Check the ALB access logs for the 5xx reason (e.g. 502 from closed connections, 504 timeouts)
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-alb-public-elb-5xx",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsElb5xxpublicA84386CE",
+                  "Arn",
+                ],
+              },
+              "") AND (NOT ((ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsRecentlyNoHealthypublic282A00B2",
+                  "Arn",
+                ],
+              },
+              "")))))",
+            ],
+          ],
+        },
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+    },
+    "ServiceHealthAlarmsElb5xxpublicA84386CE": {
+      "Properties": {
+        "AlarmDescription": "What: The public ALB returned more than 20 5xx itself in 5 minutes
+Condition: FILL(HTTPCode_ELB_5XX_Count, 0) above 20 in one 5-minute period
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-elb-5xx-count",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "FILL(elb5xx, 0)",
+            "Id": "expr_1",
+            "ReturnData": true,
+          },
+          {
+            "Id": "elb5xx",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "LoadBalancer",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbB763A142",
+                        "LoadBalancerFullName",
+                      ],
+                    },
+                  },
+                ],
+                "MetricName": "HTTPCode_ELB_5XX_Count",
+                "Namespace": "AWS/ApplicationELB",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+        ],
+        "Threshold": 20,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsNoHealthypublicE36A8388": {
+      "Properties": {
+        "AlarmDescription": "What: The public target group has no healthy target
+Condition: HealthyHostCount (1-minute minimum) below 1 for 2 minutes; missing data counts as breaching
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-no-healthy-target",
+        "ComparisonOperator": "LessThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "LoadBalancer",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbB763A142",
+                "LoadBalancerFullName",
+              ],
+            },
+          },
+          {
+            "Name": "TargetGroup",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbHttpWebGroup5295075D",
+                "TargetGroupFullName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 2,
+        "MetricName": "HealthyHostCount",
+        "Namespace": "AWS/ApplicationELB",
+        "Period": 60,
+        "Statistic": "Minimum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsPartiallyDegraded73731333": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: Service web has an unhealthy target, but it is not fully down
+Condition: Any target group: unhealthy target for 3 minutes, and no full outage within the last 15 minutes
+First response: Check which tasks fail the health check and their container logs
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-ecs-web-partially-degraded",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "((ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsUnhealthypublicDB7D8EBC",
+                  "Arn",
+                ],
+              },
+              "")) AND (NOT ((ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsRecentlyNoHealthypublic282A00B2",
+                  "Arn",
+                ],
+              },
+              "")))))",
+            ],
+          ],
+        },
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+    },
+    "ServiceHealthAlarmsRecentlyNoHealthypublic282A00B2": {
+      "Properties": {
+        "AlarmDescription": "What: The public target group had no healthy target within the last 15 minutes
+Condition: FILL(HealthyHostCount, 0) below 1 in at least 1 of the last 15 minutes
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-recently-no-healthy-target",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 1,
+        "EvaluationPeriods": 15,
+        "Metrics": [
+          {
+            "Expression": "FILL(healthy, 0)",
+            "Id": "expr_1",
+            "ReturnData": true,
+          },
+          {
+            "Id": "healthy",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "LoadBalancer",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbB763A142",
+                        "LoadBalancerFullName",
+                      ],
+                    },
+                  },
+                  {
+                    "Name": "TargetGroup",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbHttpWebGroup5295075D",
+                        "TargetGroupFullName",
+                      ],
+                    },
+                  },
+                ],
+                "MetricName": "HealthyHostCount",
+                "Namespace": "AWS/ApplicationELB",
+              },
+              "Period": 60,
+              "Stat": "Minimum",
+            },
+            "ReturnData": false,
+          },
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsServiceDown404B34F6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: Service web has no healthy target
+Condition: Any target group: no healthy target for 2 minutes
+First response: Check the ECS service events and the stopped tasks' stop reasons
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-ecs-web-service-down",
+        "AlarmRule": {
+          "Fn::Join": [
+            "",
+            [
+              "(ALARM("",
+              {
+                "Fn::GetAtt": [
+                  "ServiceHealthAlarmsNoHealthypublicE36A8388",
+                  "Arn",
+                ],
+              },
+              ""))",
+            ],
+          ],
+        },
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::CloudWatch::CompositeAlarm",
+    },
+    "ServiceHealthAlarmsTarget5xxRatepublic54AFABAF": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "What: The public targets return 5xx for more than 10% of requests
+Condition: 100 * HTTPCode_Target_5XX_Count / RequestCount above 10% for 2 x 5 minutes (rate is 0 below 50 requests)
+First response: Check the application logs for errors and recent deployments
+Runbook: https://example.com/runbooks/web-service",
+        "AlarmName": "example-test-alb-public-target-5xx-rate",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 2,
+        "Metrics": [
+          {
+            "Expression": "IF(requests >= 50, 100 * FILL(target5xx, 0) / requests, 0)",
+            "Id": "expr_1",
+            "Label": "Target 5xx rate (%)",
+            "ReturnData": true,
+          },
+          {
+            "Id": "requests",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "LoadBalancer",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbB763A142",
+                        "LoadBalancerFullName",
+                      ],
+                    },
+                  },
+                  {
+                    "Name": "TargetGroup",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbHttpWebGroup5295075D",
+                        "TargetGroupFullName",
+                      ],
+                    },
+                  },
+                ],
+                "MetricName": "RequestCount",
+                "Namespace": "AWS/ApplicationELB",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+          {
+            "Id": "target5xx",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "LoadBalancer",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbB763A142",
+                        "LoadBalancerFullName",
+                      ],
+                    },
+                  },
+                  {
+                    "Name": "TargetGroup",
+                    "Value": {
+                      "Fn::GetAtt": [
+                        "SampleAlbHttpWebGroup5295075D",
+                        "TargetGroupFullName",
+                      ],
+                    },
+                  },
+                ],
+                "MetricName": "HTTPCode_Target_5XX_Count",
+                "Namespace": "AWS/ApplicationELB",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Threshold": 10,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ServiceHealthAlarmsUnhealthypublicDB7D8EBC": {
+      "Properties": {
+        "AlarmDescription": "What: The public target group has an unhealthy target
+Condition: UnHealthyHostCount (1-minute maximum) above 0 for 3 minutes
+Notification: none (input of a composite alarm)",
+        "AlarmName": "example-test-alb-public-unhealthy-target",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "LoadBalancer",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbB763A142",
+                "LoadBalancerFullName",
+              ],
+            },
+          },
+          {
+            "Name": "TargetGroup",
+            "Value": {
+              "Fn::GetAtt": [
+                "SampleAlbHttpWebGroup5295075D",
+                "TargetGroupFullName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "UnHealthyHostCount",
+        "Namespace": "AWS/ApplicationELB",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`EcsAlbCompositeAlarmsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 7,
+  "AWS::CloudWatch::CompositeAlarm": 5,
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::InternetGateway": 1,
+  "AWS::EC2::Route": 2,
+  "AWS::EC2::RouteTable": 2,
+  "AWS::EC2::SecurityGroup": 2,
+  "AWS::EC2::SecurityGroupEgress": 1,
+  "AWS::EC2::SecurityGroupIngress": 1,
+  "AWS::EC2::Subnet": 2,
+  "AWS::EC2::SubnetRouteTableAssociation": 2,
+  "AWS::EC2::VPC": 1,
+  "AWS::EC2::VPCGatewayAttachment": 1,
+  "AWS::ECS::Cluster": 1,
+  "AWS::ECS::Service": 1,
+  "AWS::ECS::TaskDefinition": 1,
+  "AWS::ElasticLoadBalancingV2::Listener": 1,
+  "AWS::ElasticLoadBalancingV2::LoadBalancer": 1,
+  "AWS::ElasticLoadBalancingV2::TargetGroup": 1,
+  "AWS::Events::Rule": 2,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 4,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 2,
+  "AWS::S3::Bucket": 1,
+  "AWS::S3::BucketPolicy": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+  "Custom::S3AutoDeleteObjects": 1,
+}
+`;
