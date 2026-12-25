@@ -208,7 +208,7 @@ What was confirmed live, beyond "the stack reached `CREATE_COMPLETE`":
 
 Two things worth knowing from the deployment:
 
-- **A reserved concurrency of 5 fails the stack in an account with the default Lambda concurrency quota.** The account must keep 10 unreserved executions; `ReservedConcurrentExecutions` is therefore an optional parameter.
+- **A reserved concurrency of 5 fails the stack in an account whose Lambda concurrency quota is only 10.** The account must keep 10 unreserved executions; `ReservedConcurrentExecutions` is therefore an optional parameter.
 - **A failed rollback can strand the stack.** One run ended in `ROLLBACK_FAILED` because deleting the Config recorder custom resource was throttled (`Rate exceeded`). Deleting the stack again completed it.
 
 ### Still not covered by this verification
@@ -255,7 +255,7 @@ npm test -w workspaces/security-baseline   # 65 tests
 - **More standards**: `additionalSecurityHubStandardArns` (copy the ARN from the Security Hub console for your Region).
 - **Other Regions**: deploy the stack per Region.
 - **Organization**: for many accounts, use delegated administrators and organization-level enablement instead of per-account stacks.
-- **Remediation**: `remediation.mode`, the control IDs (`s3ControlIds`, `sgControlIds`), `remoteAdminPorts`, `guardDutyMinSeverity`, `skipTagKey`, and `reservedConcurrency` (leave it unset in an account whose Lambda concurrency quota is still the default of 10: reserving any of it fails the deployment).
+- **Remediation**: `remediation.mode`, the control IDs (`s3ControlIds`, `sgControlIds`), `remoteAdminPorts`, `guardDutyMinSeverity`, `skipTagKey`, and `reservedConcurrency` (leave it unset in an account whose Lambda concurrency quota is only 10: reserving any of it fails the deployment).
 - **Notification**: set `notification.emails`, and widen or narrow `notification.severities`. To reach chat, subscribe AWS Chatbot to the topic.
 
 ## 🧹 Clean-up
@@ -286,7 +286,7 @@ This project is licensed under the MIT License — see the [LICENSE](../../LICEN
 
 ## 🏆 About This Reference Architecture
 
-**Target Level**: 200 (Intermediate)
+**Target Level**: 300 (Advanced)
 
 ---
 

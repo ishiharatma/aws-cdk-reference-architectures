@@ -223,7 +223,7 @@ Pod Readiness Gate がなくても、次の 3 つでエラーは出ませんで�
 | Managed Node Group | Running 23、**Pending 7 のまま**。理由は `1 Too many pods, 1 node(s) didn't match pod topology spread constraints`。`t3.medium` はノードあたり 17 Pod が上限です。`maxSize` は 4 ですが、ノードは 2 台のままでした（Cluster Autoscaler も Karpenter も入れていないため）。 |
 | Auto Mode | 既存の 3 台で、15 秒以内に 30 Pod すべてが Running（新しいノードは不要でした）。 |
 
-Managed Node Group の `maxSize` は、ノード数を増減させる仕組みがあって初めて意味を持つ上限です。ノードグループ方式では、その仕組み（Cluster Autoscaler か Karpenter、シリーズ L-3）を入れることが次の運用課題になります。
+Managed Node Group の `maxSize` は、ノード数を増減させる仕組みがあって初めて意味を持つ上限です。ノードグループ方式では、その仕組み（Cluster Autoscaler か Karpenter）を入れることが次の運用課題になります。
 
 ### 6. 1 レプリカへのスケールイン
 
