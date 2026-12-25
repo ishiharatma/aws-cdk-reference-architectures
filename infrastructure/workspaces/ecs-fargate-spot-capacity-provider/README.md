@@ -100,7 +100,7 @@ Measured on ECS (desired 3 → 14, one step at a time, `FARGATE base 1, weight 1
 | `1:11` on-demand / Spot | 1/2 | 1/3 | 1/4 | 1/5 | **2**/5 | 2/6–9 | 2/10 | 2/11 | 2/12 |
 | `1:3` on-demand / Spot | **2**/1 | 2/2 | 2/3 | 2/4 | | | | | |
 
-The split follows `on-demand = base + round((desired − base) / (k + 1))`, with a tie going to `FARGATE` (`splitByStrategy()` reproduces all 24 measured points). So with `base B` and `1:k`:
+The split follows `on-demand = base + round((desired − base) / (k + 1))`, with a tie going to `FARGATE` (`splitByStrategy()` reproduces every measured point). So with `base B` and `1:k`:
 
 - the first extra on-demand task comes at `desired = B + ceil((k + 1) / 2)`, then one more every `k + 1` tasks;
 - `1+2 → 1+3 → 2+3` (3 → 4 → 5 tasks) is `1:6`; `1:3` already gives 2 on-demand at 3 tasks;

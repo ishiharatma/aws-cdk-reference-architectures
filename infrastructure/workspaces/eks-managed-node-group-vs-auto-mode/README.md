@@ -192,7 +192,7 @@ The readiness probe plus 10 s of serving after SIGTERM (`/health` returns 503) a
 | Managed node group | 23 Running, **7 Pending forever**: `1 Too many pods, 1 node(s) didn't match pod topology spread constraints`. `t3.medium` allows 17 pods per node; the node group stayed at 2 nodes although `maxSize` is 4 (no Cluster Autoscaler or Karpenter is installed). |
 | Auto Mode | 30 Running within 15 s on the existing 3 nodes (no new node was needed). |
 
-`maxSize` on a managed node group is only an upper bound for something that scales it; adding that something (Cluster Autoscaler or Karpenter, series L-3) is the next operational task on the node group path.
+`maxSize` on a managed node group is only an upper bound for something that scales it; adding that something (Cluster Autoscaler or Karpenter) is the next operational task on the node group path.
 
 ### 6. Scale-in to 1 replica
 

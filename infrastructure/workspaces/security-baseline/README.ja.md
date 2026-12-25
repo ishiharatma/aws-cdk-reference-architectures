@@ -207,7 +207,7 @@ GuardDuty、AWS Config、IAM Access Analyzer の検出結果はすべて Securit
 
 デプロイで分かったことが2つあります。
 
-- **予約済み同時実行数5は、Lambda の同時実行数のクォータが既定のアカウントではスタックを失敗させます。** アカウントには予約されていない実行数が10必要なため、`ReservedConcurrentExecutions` は省略できるパラメータにしました。
+- **予約済み同時実行数5は、Lambda の同時実行数のクォータが10しかないアカウントではスタックを失敗させます。** アカウントには予約されていない実行数が10必要なため、`ReservedConcurrentExecutions` は省略できるパラメータにしました。
 - **ロールバックの失敗でスタックが取り残されることがあります。** Config レコーダーのカスタムリソースの削除がスロットリングされ(`Rate exceeded`)、1回は `ROLLBACK_FAILED` で終わりました。スタックをもう一度削除すると完了しました。
 
 ### 今回の検証で確認できていない点
@@ -254,7 +254,7 @@ npm test -w workspaces/security-baseline   # 65 件
 - **標準の追加**: `additionalSecurityHubStandardArns`（ARN は Security Hub コンソールから、対象リージョンのものをコピー）。
 - **他のリージョン**: リージョンごとにスタックをデプロイします。
 - **組織**: アカウントが多い場合は、アカウントごとのスタックではなく、委任管理者と組織レベルの有効化を使います。
-- **修復**: `remediation.mode`、コントロール ID(`s3ControlIds`、`sgControlIds`)、`remoteAdminPorts`、`guardDutyMinSeverity`、`skipTagKey`、`reservedConcurrency`(Lambda の同時実行数のクォータが既定の10のままのアカウントでは未設定にしてください。一部でも予約するとデプロイが失敗します)。
+- **修復**: `remediation.mode`、コントロール ID(`s3ControlIds`、`sgControlIds`)、`remoteAdminPorts`、`guardDutyMinSeverity`、`skipTagKey`、`reservedConcurrency`(Lambda の同時実行数のクォータが10しかないアカウントでは未設定にしてください。一部でも予約するとデプロイが失敗します)。
 - **通知**: `notification.emails` を設定し、`notification.severities` を広げたり絞ったりします。チャットに送るには、トピックに AWS Chatbot を購読させます。
 
 ## 🧹 クリーンアップ
@@ -285,7 +285,7 @@ npm run stage:destroy:all -w workspaces/security-baseline
 
 ## 🏆 このリファレンスアーキテクチャについて
 
-**対象レベル**: 200（中級）
+**対象レベル**: 300（上級）
 
 ---
 
