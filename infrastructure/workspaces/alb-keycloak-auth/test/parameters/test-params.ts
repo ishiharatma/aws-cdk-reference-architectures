@@ -1,4 +1,3 @@
-import * as cdk from 'aws-cdk-lib';
 import { params, EnvParams } from 'parameters/environments';
 import { NatType } from '@common/types';
 import { Environment } from '@common/parameters/environments';

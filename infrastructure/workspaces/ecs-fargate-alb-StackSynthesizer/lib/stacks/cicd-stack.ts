@@ -3,12 +3,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as sns from 'aws-cdk-lib/aws-sns';
-import * as events from 'aws-cdk-lib/aws-events';
 
 import { Construct } from "constructs";
-import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
-import { EnvParams } from "parameters/environments";
 import { S3LifecycleConfig } from '@common/types';
 import { InfraPipelineConstruct } from '@common/constructs/pipeline/infra-pipeline-construct';
 

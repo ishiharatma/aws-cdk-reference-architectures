@@ -4,10 +4,8 @@ import { VpcAStack } from "lib/stacks/vpc-a-stack";
 import { VpcCStack } from "lib/stacks/vpc-c-stack";
 import { CrossAccountPeeringStack } from "lib/stacks/cross-account-peering-stack";
 import { VpcCRoutesStack } from "lib/stacks/vpc-c-routes-stack";
-import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'lib/types/vpc-peering-params';
-import { params } from "parameters/environments";
 
 export interface StageProps extends cdk.StageProps {
     readonly project: string;

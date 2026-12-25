@@ -1,9 +1,7 @@
 import * as cdk from "aws-cdk-lib";
-import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Construct } from "constructs";
 import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
-import { EcsFargateConfig } from '@common/types';
 import { EnvParams } from "parameters/environments";
 
 import { EcrConstruct } from '@common/constructs/ecr';

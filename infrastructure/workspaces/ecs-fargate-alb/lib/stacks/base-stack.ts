@@ -1,8 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import { Construct } from "constructs";
-import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
-import { EnvParams } from "parameters/environments";
 import { VpcConfig } from '@common/types';
 
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
