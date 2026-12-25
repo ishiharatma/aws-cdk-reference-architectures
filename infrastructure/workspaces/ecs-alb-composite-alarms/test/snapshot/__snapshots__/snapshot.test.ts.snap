@@ -161,6 +161,22 @@ exports[`EcsAlbCompositeAlarmsStack Snapshot Complete CloudFormation template sn
             },
             {
               "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+            {
+              "Action": "sns:Publish",
               "Effect": "Allow",
               "Principal": {
                 "Service": "events.amazonaws.com",
@@ -168,7 +184,7 @@ exports[`EcsAlbCompositeAlarmsStack Snapshot Complete CloudFormation template sn
               "Resource": {
                 "Ref": "AlarmTopicD01E77F9",
               },
-              "Sid": "1",
+              "Sid": "2",
             },
           ],
           "Version": "2012-10-17",
@@ -290,11 +306,13 @@ exports[`EcsAlbCompositeAlarmsStack Snapshot Complete CloudFormation template sn
               "InputPathsMap": {
                 "detail-clusterArn": "$.detail.clusterArn",
                 "detail-eventName": "$.detail.eventName",
+                "detail-reason": "$.detail.reason",
                 "resources": "$.resources",
                 "time": "$.time",
               },
               "InputTemplate": ""An ECS deployment failed and was rolled back if the circuit breaker is enabled."
 "Event: <detail-eventName>"
+"Reason: <detail-reason>"
 "Cluster: <detail-clusterArn>"
 "Resources: <resources>"
 "Time: <time>"",
@@ -351,11 +369,13 @@ exports[`EcsAlbCompositeAlarmsStack Snapshot Complete CloudFormation template sn
               "InputPathsMap": {
                 "detail-clusterArn": "$.detail.clusterArn",
                 "detail-eventName": "$.detail.eventName",
+                "detail-reason": "$.detail.reason",
                 "resources": "$.resources",
                 "time": "$.time",
               },
               "InputTemplate": ""ECS could not keep the service at its desired count."
 "Event: <detail-eventName>"
+"Reason: <detail-reason>"
 "Cluster: <detail-clusterArn>"
 "Resources: <resources>"
 "Time: <time>"",

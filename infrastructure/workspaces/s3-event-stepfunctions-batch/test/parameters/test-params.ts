@@ -14,6 +14,7 @@ const testParams: EnvParams = {
         instanceType: 't4g.micro',
         inboundPrefix: 'inbound/',
         outputPrefix: 'processed/',
+        deliveryTimeoutSeconds: 600,
         commandTimeoutSeconds: 1800,
         pollIntervalSeconds: 30,
         executionTimeoutMinutes: 60,

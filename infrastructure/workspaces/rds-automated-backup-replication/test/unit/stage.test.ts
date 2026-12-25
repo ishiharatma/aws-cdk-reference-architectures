@@ -84,6 +84,20 @@ describe('RdsAutomatedBackupReplicationStage', () => {
         primary.resourceCountIs('AWS::CloudWatch::Alarm', 4);
     });
 
+    test('CloudWatch alarms may publish to the topic, whose policy replaces the default one', () => {
+        primary.hasResourceProperties('AWS::SNS::TopicPolicy', {
+            PolicyDocument: Match.objectLike({
+                Statement: Match.arrayWith([
+                    Match.objectLike({
+                        Effect: 'Allow',
+                        Action: 'sns:Publish',
+                        Principal: { Service: 'cloudwatch.amazonaws.com' },
+                    }),
+                ]),
+            }),
+        });
+    });
+
     test('alarm topic is encrypted and enforces TLS', () => {
         primary.hasResourceProperties('AWS::SNS::Topic', { KmsMasterKeyId: Match.anyValue() });
         primary.hasResourceProperties('AWS::SNS::TopicPolicy', {

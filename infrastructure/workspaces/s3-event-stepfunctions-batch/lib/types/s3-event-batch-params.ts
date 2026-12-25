@@ -12,11 +12,16 @@ export interface S3EventBatchParams {
     readonly inboundPrefix: string;
     /** Prefix the batch writes its results to (relative, ends with `/`, e.g. `processed/`) */
     readonly outputPrefix: string;
-    /** Run Command timeout of one batch run (seconds) */
+    /**
+     * How long Run Command waits for the agent to start the command (seconds), e.g. while the agent is unreachable.
+     * SendCommand to a stopped instance does not wait: it fails with InvalidInstanceId and the execution fails.
+     */
+    readonly deliveryTimeoutSeconds: number;
+    /** Longest run time of one batch (seconds). The agent kills the script when it is exceeded. */
     readonly commandTimeoutSeconds: number;
     /** Interval between two status checks of the running command (seconds) */
     readonly pollIntervalSeconds: number;
-    /** Timeout of one state machine execution (minutes). Must be longer than the command timeout. */
+    /** Timeout of one state machine execution (minutes). Must be longer than the delivery and command timeouts together. */
     readonly executionTimeoutMinutes: number;
     /** How long EventBridge keeps retrying to start an execution (minutes) before the event goes to the DLQ */
     readonly maxEventAgeMinutes: number;

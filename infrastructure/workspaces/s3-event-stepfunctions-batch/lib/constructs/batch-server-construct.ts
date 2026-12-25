@@ -8,8 +8,13 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 
-/** Characters allowed in a key passed to the batch (no quotes, spaces, `$` or backticks). */
-export const SAFE_KEY_PATTERN = '^[A-Za-z0-9!_.*()/=-]{1,1024}$';
+/**
+ * Characters allowed in a key passed to the batch (no quotes, spaces, `$` or backticks).
+ *
+ * Systems Manager compiles the pattern with RE2, which rejects repeat counts above 1000, so `{1,1024}`
+ * fails at deploy time. `+` is enough: S3 already limits a key to 1024 bytes.
+ */
+export const SAFE_KEY_PATTERN = '^[A-Za-z0-9!_.*()/=-]+$';
 
 /** Props for {@link BatchServerConstruct}. */
 export interface BatchServerConstructProps {
@@ -20,6 +25,7 @@ export interface BatchServerConstructProps {
     readonly bucket: s3.IBucket;
     readonly inboundPrefix: string;
     readonly outputPrefix: string;
+    readonly commandTimeoutSeconds: number;
     readonly logRetention: logs.RetentionDays;
 }
 
@@ -126,6 +132,8 @@ export class BatchServerConstruct extends Construct {
                         action: 'aws:runShellScript',
                         name: 'processObject',
                         inputs: {
+                            // Run time limit (default 3600). `TimeoutSeconds` of SendCommand only covers the delivery.
+                            timeoutSeconds: String(props.commandTimeoutSeconds),
                             runCommand: [
                                 'set -euo pipefail',
                                 ...script.split('\n'),

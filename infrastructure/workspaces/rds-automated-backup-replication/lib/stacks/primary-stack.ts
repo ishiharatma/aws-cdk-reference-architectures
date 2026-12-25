@@ -96,6 +96,17 @@ export class PrimaryStack extends cdk.Stack {
             masterKey: topicKey,
             enforceSSL: true,
         });
+        // `enforceSSL` creates a topic policy, which replaces the default policy that let this account's alarms
+        // publish. Without this statement every alarm action fails with "not authorized to perform: SNS:Publish".
+        topic.addToResourcePolicy(
+            new iam.PolicyStatement({
+                sid: 'AllowCloudWatchAlarmsPublish',
+                principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+                actions: ['sns:Publish'],
+                resources: [topic.topicArn],
+                conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+            }),
+        );
         if (p.notificationEmail) {
             topic.addSubscription(new subscriptions.EmailSubscription(p.notificationEmail));
         }

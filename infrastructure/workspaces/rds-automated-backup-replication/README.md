@@ -4,8 +4,7 @@
 
 ![Level 300](https://img.shields.io/badge/Level-300-orange?style=flat-square)
 
-> **Status: draft.** The templates synthesize and the tests pass, but this pattern has not been deployed yet.
-> There is no architecture diagram yet.
+> **Deploy-verified** in ap-northeast-1 and ap-northeast-3 on 2026-12-25. See [Observed Results](#-observed-results).
 
 An RDS for PostgreSQL instance in Tokyo (`ap-northeast-1`) whose **automated backups RDS itself replicates to Osaka** (`ap-northeast-3`), so the database can be restored to a point in time in the DR Region. A scheduled check publishes the replication state as metrics, and alarms fire when the replication stops, falls behind, or the source stops producing backups.
 
@@ -13,14 +12,20 @@ An RDS for PostgreSQL instance in Tokyo (`ap-northeast-1`) whose **automated bac
 
 - [Architecture Overview](#️-architecture-overview)
 - [Design Decisions & Best Practices](#-design-decisions--best-practices)
+- [Observed Results](#-observed-results)
+- [Cost](#-cost)
 - [Security Considerations](#-security-considerations)
+- [Prerequisites](#-prerequisites)
 - [Deployment Guide](#-deployment-guide)
 - [Testing Strategy](#-testing-strategy)
 - [Customization](#️-customization)
-- [Not Verified Yet](#-not-verified-yet)
+- [Troubleshooting](#-troubleshooting)
+- [Cleanup](#-cleanup)
 - [References](#-references)
 
 ## 🏗️ Architecture Overview
+
+![Architecture](./overview.png)
 
 ```text
 Stack 1 — DrKey (ap-northeast-3, deployed first)
@@ -74,10 +79,17 @@ Stack 2 — Primary (ap-northeast-1, depends on Stack 1)
 
 ### 3. Cross-Region reference for the key ARN
 
-**Decision**: `crossRegionReferences: true` on both stacks. CDK writes the key ARN to SSM in Osaka and reads it with a custom resource in Tokyo.
+**Decision**: `crossRegionReferences: true` on both stacks. With this repository's CDK version the reference is synthesized as the CloudFormation intrinsic function `Fn::GetStackOutput`, which reads the output of the Osaka stack directly.
 
 **Trade-offs**:
-- ❌ Adds a CDK-managed custom resource and SSM parameters. A deterministic alias ARN is an alternative if you prefer no custom resource.
+- ❌ The Tokyo stack depends on the output of the Osaka stack, so deploy Osaka first and delete it last. Older CDK versions implement the same option with SSM parameters and a custom resource.
+
+### 4. The topic policy must allow CloudWatch explicitly
+
+**Decision**: allow `sns:Publish` for `cloudwatch.amazonaws.com` in the topic policy.
+
+**Rationale**:
+- ✅ `enforceSSL: true` creates a topic policy that replaces the SNS default policy. Without the statement every alarm notification fails while the stack looks healthy.
 
 ### Well-Architected Framework Alignment
 
@@ -85,21 +97,61 @@ Stack 2 — Primary (ap-northeast-1, depends on Stack 1)
 - **Security**: CMKs in both Regions, isolated subnets, IAM database authentication on, least-privilege check role.
 - **Operational Excellence**: replication health is a metric with alarms, not something checked by hand.
 
+## 📊 Observed Results
+
+An empty PostgreSQL 17.9 `db.t4g.micro` with 20 GB:
+
+| Item | Result |
+| --- | --- |
+| Creating the primary stack | about 14 minutes |
+| Replication state after the stack completed | `pending`, then `replicating` within 3 minutes |
+| Recovery point in Osaka | 11 to 17 minutes behind the current time, advancing in 5-minute steps |
+| Restore in Osaka from the replicated backup | `available` 11 to 14 minutes after the request, encrypted with the DR key |
+| Deleting the stacks | 2 min 39 s. The replicated backup stays in Osaka as `retained` |
+
+- **The `unhealthy` alarm starts in ALARM.** Missing data is breaching and the first scheduled check runs later. It returned to OK 18 minutes after it was created, when the first scheduled checks had been evaluated.
+- `ReplicationLagMinutes` compares the DR copy with the source's own latest restorable time, so it reads 0 when both are equally old. For the recovery point you would really get, use "behind now" of `check-replication.sh`.
+- **Not tested**: comparing table contents after the restore, and behaviour with a write load.
+
+## 💰 Cost
+
+On-demand prices, 730 hours a month, with the default parameters:
+
+| Item | Calculation | USD/month |
+| --- | --- | --- |
+| RDS `db.t4g.micro` (Tokyo) | $0.025 × 730 | 18.25 |
+| RDS gp3 20 GB | 20 × $0.138 | 2.76 |
+| KMS keys (2 Tokyo, 1 Osaka) | 3 × $1.00 | 3.00 |
+| Custom metrics | 3 × $0.30 | 0.90 |
+| Secrets Manager | 1 × $0.40 | 0.40 |
+| Alarms | 4 × $0.10 | 0.40 |
+| **Total** | | **about 25.7** |
+
+The replication adds two costs that grow with the database: transfer from Tokyo to Osaka at $0.09 per GB, and backup storage in Osaka at $0.095 per GB-month. For a 100 GB first copy the transfer is $9.00. Running the sample costs about $0.03 per hour.
+
 ## 🔒 Security Considerations
 
 - The check role can describe only the source instance and the replicated backups in the DR Region, and can publish metrics only to its own namespace (`cloudwatch:namespace` condition).
-- The alarm topic is KMS-encrypted and denies non-TLS publishing; the key policy allows CloudWatch from this account only.
+- The alarm topic is KMS-encrypted and denies non-TLS publishing; the key policy and the topic policy allow CloudWatch from this account only.
 - cdk-nag (AwsSolutions) runs in `test/compliance/`. Suppressions are limited to the sample database (single-AZ, no deletion protection, default port, no secret rotation) and the CDK cross-Region reference reader, each with a reason.
+
+## 📋 Prerequisites
+
+- Node.js and npm, the AWS CLI, `jq` (for `check-replication.sh`), and a profile named `<project>-<env>`
+- Both Regions allowed by your service control policies and bootstrapped for CDK
 
 ## 🚀 Deployment Guide
 
 ```bash
 cd infrastructure
 npm install
-export PROJECT=rds-replication-demo
+export PROJECT=<project>
 export ENV=dev
 npm run bootstrap -w workspaces/rds-automated-backup-replication   # both Regions, first time only
-npm run deploy:all -w workspaces/rds-automated-backup-replication
+npm run stage:deploy:all -w workspaces/rds-automated-backup-replication
+
+# Show the DR copy, how far it is behind, and the alarms
+./workspaces/rds-automated-backup-replication/check-replication.sh --project ${PROJECT} --env ${ENV}
 ```
 
 Edit `parameters/dev-params.ts` for the DR Region, retention and alarm thresholds. The sample thresholds are placeholders: set them from the RPO of your workload.
@@ -108,6 +160,7 @@ Edit `parameters/dev-params.ts` for the DR Region, retention and alarm threshold
 
 ```bash
 npm test -w workspaces/rds-automated-backup-replication
+# needs boto3
 python3 -m unittest discover -s workspaces/rds-automated-backup-replication/src/lambda/replication-check -p 'test_*.py'
 ```
 
@@ -123,11 +176,28 @@ python3 -m unittest discover -s workspaces/rds-automated-backup-replication/src/
 - **Alarm sensitivity**: `checkIntervalMinutes`, `unhealthyChecks`, `maxLagMinutes`, `maxSourceAgeMinutes`.
 - **Your own database**: pass your instance identifier and ARN to `ReplicationMonitoringConstruct`.
 
-## ⚠️ Not Verified Yet
+## 🔧 Troubleshooting
 
-- Not deployed: the replication start time, the actual lag values, and the restore in Osaka are untested.
-- No cost estimate (replicated storage and cross-Region transfer).
-- No `overview.drawio.svg` diagram and no `pages/patterns.json` entry yet.
+| Symptom | What to check |
+| --- | --- |
+| `cdk deploy --all` finds no stack | The stacks are inside a `cdk.Stage`. Use `stage:deploy:all`, which passes `'**'` |
+| The DR copy stays `pending` | Normal for the first minutes. After that, check the DR key and that RDS supports the engine version for the Region pair |
+| `source-stale` fires | The source produces no backups: check `BackupRetentionPeriod` and the instance status |
+
+## 🧹 Cleanup
+
+```bash
+npm run stage:destroy:all -w workspaces/rds-automated-backup-replication
+```
+
+Deleting the stacks leaves two things in the DR Region, and both are billed: the replicated backup (status `retained`, until its retention period ends) and the KMS key (`RETAIN`). If you no longer need them, delete the backup first and then the key:
+
+```bash
+aws rds describe-db-instance-automated-backups --region ap-northeast-3 \
+  --query "DBInstanceAutomatedBackups[?Status=='retained'].[DBInstanceIdentifier,DBInstanceAutomatedBackupsArn,KmsKeyId]"
+aws rds delete-db-instance-automated-backup --region ap-northeast-3 --db-instance-automated-backups-arn <arn>
+aws kms schedule-key-deletion --region ap-northeast-3 --key-id <key-arn> --pending-window-in-days 7
+```
 
 ## 📚 References
 
