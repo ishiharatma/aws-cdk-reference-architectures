@@ -6,7 +6,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "lint:workspace": "eslint workspaces/$npm_config_workspace",
     "lint:workspace:fix": "eslint workspaces/$npm_config_workspace --fix",
-    "lint:precommit": "eslint 'workspaces/**/*.{ts,tsx}' --max-warnings 0",
+    "lint:precommit": "node ../scripts/lint-workspaces.mjs",
+    "lint:changed": "node ../scripts/lint-workspaces.mjs --changed",
     "fmt:precommit": "prettier -l './**/*.{js,jsx,ts,tsx,json,css,scss}'"
   },
   "keywords": [],
