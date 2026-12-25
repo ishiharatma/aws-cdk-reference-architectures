@@ -116,6 +116,15 @@ export class LambdaDurableFunctionsApprovalStack extends cdk.Stack {
       masterKey: topicKey,
       enforceSSL: true,
     });
+    // enforceSSL creates a topic policy, which replaces the SNS default policy that lets alarms of this account
+    // publish. SnsAction does not add a statement, so without this one every alarm action is denied.
+    alertTopic.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'AllowCloudWatchAlarmsPublish',
+      principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+      actions: ['sns:Publish'],
+      resources: [alertTopic.topicArn],
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    }));
     params.alertEmails?.forEach((email) =>
       alertTopic.addSubscription(new subscriptions.EmailSubscription(email))
     );

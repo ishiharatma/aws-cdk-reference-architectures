@@ -580,6 +580,15 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
       resources: [patchNotificationTopic.topicArn],
     }));
 
+    // enforceSSL creates a topic policy, which replaces the SNS default policy that lets alarms of this account
+    // publish. SnsAction does not add a statement, so without this one every alarm action is denied.
+    patchNotificationTopic.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'AllowCloudWatchAlarmsPublish',
+      principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+      actions: ['sns:Publish'],
+      resources: [patchNotificationTopic.topicArn],
+      conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+    }));
     // 8. CloudWatch Alarms for Patch Compliance
     // Detect instances with missing patches
     const complianceMetric = new cloudwatch.Metric({

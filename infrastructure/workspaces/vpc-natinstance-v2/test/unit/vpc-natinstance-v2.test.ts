@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cdk from "aws-cdk-lib";
 import { VpcNatInstanceV2Stack } from "lib/stacks/vpc-natinstance-v2-stack";
-import { Template } from "aws-cdk-lib/assertions";
+import { Match, Template } from "aws-cdk-lib/assertions";
 import { Environment } from "@common/parameters/environments";
 import { pascalCase } from "change-case-commonjs";
 
@@ -701,6 +701,23 @@ describe("VpcNatInstanceV2Stack Fine-grained Assertions", () => {
         return egress && Array.isArray(egress) && egress.length > 0;
       });
       expect(groupsWithEgress.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  test("CloudWatch alarms can publish to the alarm topic, which enforceSSL would otherwise deny", () => {
+    stackTemplate.hasResourceProperties("AWS::SNS::TopicPolicy", {
+      Topics: [{ Ref: Match.stringLikeRegexp("PatchNotificationTopic") }],
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: "Allow",
+            Principal: { Service: "cloudwatch.amazonaws.com" },
+            Action: "sns:Publish",
+            Resource: { Ref: Match.stringLikeRegexp("PatchNotificationTopic") },
+            Condition: { StringEquals: { "aws:SourceAccount": Match.anyValue() } },
+          }),
+        ]),
+      },
     });
   });
 });

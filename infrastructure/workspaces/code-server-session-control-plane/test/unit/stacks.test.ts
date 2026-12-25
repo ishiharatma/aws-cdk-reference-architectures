@@ -203,6 +203,23 @@ describe('Workspace', () => {
 });
 
 describe('Operations', () => {
+  test('CloudWatch alarms can publish to the alarm topic, which enforceSSL would otherwise deny', () => {
+    controlPlaneTemplate.hasResourceProperties('AWS::SNS::TopicPolicy', {
+      Topics: [{ Ref: Match.stringLikeRegexp('AlarmTopic') }],
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Allow',
+            Principal: { Service: 'cloudwatch.amazonaws.com' },
+            Action: 'sns:Publish',
+            Resource: { Ref: Match.stringLikeRegexp('AlarmTopic') },
+            Condition: { StringEquals: { 'aws:SourceAccount': Match.anyValue() } },
+          }),
+        ]),
+      },
+    });
+  });
+
   test('alarms and the budget exist', () => {
     controlPlaneTemplate.hasResourceProperties('AWS::CloudWatch::Alarm', { AlarmName: Match.stringLikeRegexp('BedrockDailyTokens'), Threshold: 5000000 });
     controlPlaneTemplate.hasResourceProperties('AWS::CloudWatch::Alarm', { AlarmName: Match.stringLikeRegexp('CapacityErrors') });
