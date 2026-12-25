@@ -29,6 +29,7 @@ function isExternalUrl(value) {
 // Load patterns from JSON file
 let allPatterns = [];
 let filteredPatterns = [];
+let categories = [];
 
 // Difficulty labels in English
 const difficultyLabels = {
@@ -40,8 +41,12 @@ const difficultyLabels = {
 // Load patterns on page load
 async function loadPatterns() {
     try {
-        const response = await fetch('patterns.json');
-        allPatterns = await response.json();
+        const [patternsResponse, categoriesResponse] = await Promise.all([
+            fetch('patterns.json'),
+            fetch('categories.json')
+        ]);
+        allPatterns = await patternsResponse.json();
+        categories = await categoriesResponse.json();
         
         // Sort patterns by date in descending order (newest first)
         allPatterns.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -50,9 +55,13 @@ async function loadPatterns() {
         
         // Populate tag filter
         populateTagFilter();
+        populateCategoryFilter();
+        
+        // Open the category given in the URL (?category=batch-file or ?category=all)
+        applyCategoryFromUrl();
         
         // Render patterns
-        renderPatterns();
+        filterPatterns();
         
         // Setup event listeners
         setupEventListeners();
@@ -79,6 +88,64 @@ function populateTagFilter() {
     });
 }
 
+// Selecting this value groups every pattern under its category headings
+const ALL_CATEGORIES = 'all';
+
+// Populate category filter dropdown, with the number of patterns in each category
+function populateCategoryFilter() {
+    const categoryFilter = document.getElementById('categoryFilter');
+    categories.forEach(category => {
+        const count = allPatterns.filter(pattern => pattern.categories.includes(category.id)).length;
+        const option = document.createElement('option');
+        option.value = category.id;
+        option.textContent = `${category.label.en} (${count})`;
+        option.title = category.label.ja;
+        categoryFilter.appendChild(option);
+    });
+}
+
+// Set the category filter from the URL; an unknown category shows all patterns
+function applyCategoryFromUrl() {
+    const requested = new URLSearchParams(window.location.search).get('category');
+    const known = requested === ALL_CATEGORIES || categories.some(category => category.id === requested);
+    document.getElementById('categoryFilter').value = known ? requested : '';
+}
+
+// Keep the selected category in the URL so that the view can be shared
+function onCategoryChange() {
+    const url = new URL(window.location.href);
+    const selected = document.getElementById('categoryFilter').value;
+    if (selected) {
+        url.searchParams.set('category', selected);
+    } else {
+        url.searchParams.delete('category');
+    }
+    window.history.pushState({}, '', url);
+    filterPatterns();
+}
+
+// Category heading, spanning the whole grid
+function createCategoryHeading(category, count) {
+    return `
+        <div class="col-span-full border-b border-gray-300 pb-2 mt-4">
+            <h2 class="text-xl font-bold text-gray-900">${category.label.en} <span class="text-gray-500 text-base font-normal">(${count})</span></h2>
+            <p class="text-gray-600 text-sm" lang="ja">${category.label.ja}</p>
+        </div>
+    `;
+}
+
+// Cards under category headings. A pattern in several categories appears under each of them.
+function createCategorySections(selected) {
+    return categories
+        .filter(category => selected === ALL_CATEGORIES || category.id === selected)
+        .map(category => {
+            const patterns = filteredPatterns.filter(pattern => pattern.categories.includes(category.id));
+            if (patterns.length === 0) return '';
+            return createCategoryHeading(category, patterns.length) + patterns.map(createPatternCard).join('');
+        })
+        .join('');
+}
+
 // Render pattern cards
 function renderPatterns() {
     const grid = document.getElementById('patternsGrid');
@@ -96,7 +163,10 @@ function renderPatterns() {
     noResults.classList.add('hidden');
     patternCount.textContent = filteredPatterns.length;
     
-    grid.innerHTML = filteredPatterns.map(pattern => createPatternCard(pattern)).join('');
+    const selectedCategory = document.getElementById('categoryFilter').value;
+    grid.innerHTML = selectedCategory
+        ? createCategorySections(selectedCategory)
+        : filteredPatterns.map(pattern => createPatternCard(pattern)).join('');
 }
 
 // Create a pattern card HTML
@@ -221,6 +291,7 @@ function filterPatterns() {
     const searchTerm = document.getElementById('searchInput').value.toLowerCase();
     const difficultyFilter = document.getElementById('difficultyFilter').value;
     const tagFilter = document.getElementById('tagFilter').value;
+    const categoryFilter = document.getElementById('categoryFilter').value;
     
     filteredPatterns = allPatterns.filter(pattern => {
         // Search filter
@@ -235,7 +306,11 @@ function filterPatterns() {
         // Tag filter
         const matchesTag = !tagFilter || pattern.tags.includes(tagFilter);
         
-        return matchesSearch && matchesDifficulty && matchesTag;
+        // Category filter
+        const matchesCategory = !categoryFilter || categoryFilter === ALL_CATEGORIES ||
+            pattern.categories.includes(categoryFilter);
+        
+        return matchesSearch && matchesDifficulty && matchesTag && matchesCategory;
     });
     
     renderPatterns();
@@ -246,6 +321,11 @@ function setupEventListeners() {
     document.getElementById('searchInput').addEventListener('input', filterPatterns);
     document.getElementById('difficultyFilter').addEventListener('change', filterPatterns);
     document.getElementById('tagFilter').addEventListener('change', filterPatterns);
+    document.getElementById('categoryFilter').addEventListener('change', onCategoryChange);
+    window.addEventListener('popstate', () => {
+        applyCategoryFromUrl();
+        filterPatterns();
+    });
     
     // Modal event listeners
     const modal = document.getElementById('imageModal');

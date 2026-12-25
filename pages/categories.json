@@ -1,0 +1,107 @@
+[
+  {
+    "id": "web-app",
+    "label": {
+      "en": "Web apps and static sites",
+      "ja": "Web アプリ・静的サイトの公開"
+    }
+  },
+  {
+    "id": "api-backend",
+    "label": {
+      "en": "APIs and serverless backends",
+      "ja": "API・サーバーレスのバックエンド"
+    }
+  },
+  {
+    "id": "event-driven",
+    "label": {
+      "en": "Event-driven and asynchronous processing",
+      "ja": "イベント駆動・非同期の処理連携"
+    }
+  },
+  {
+    "id": "batch-file",
+    "label": {
+      "en": "Batch jobs and file transfer",
+      "ja": "バッチ・ファイル連携"
+    }
+  },
+  {
+    "id": "data-analytics",
+    "label": {
+      "en": "Data analytics and logs",
+      "ja": "データ分析・ログ"
+    }
+  },
+  {
+    "id": "networking",
+    "label": {
+      "en": "Networking, hybrid connectivity and DNS",
+      "ja": "ネットワーク・ハイブリッド接続・DNS"
+    }
+  },
+  {
+    "id": "security-governance",
+    "label": {
+      "en": "Security, governance and authentication",
+      "ja": "セキュリティ・ガバナンス・認証"
+    }
+  },
+  {
+    "id": "availability-dr",
+    "label": {
+      "en": "Availability, backup and DR",
+      "ja": "可用性・バックアップ・DR"
+    }
+  },
+  {
+    "id": "monitoring-ops",
+    "label": {
+      "en": "Monitoring and operations",
+      "ja": "監視・運用"
+    }
+  },
+  {
+    "id": "cicd",
+    "label": {
+      "en": "CI/CD and deployment strategies",
+      "ja": "CI/CD・デプロイ方式"
+    }
+  },
+  {
+    "id": "cost",
+    "label": {
+      "en": "Cost management and optimization",
+      "ja": "コスト管理・最適化"
+    }
+  },
+  {
+    "id": "generative-ai",
+    "label": {
+      "en": "Generative AI, RAG and agents",
+      "ja": "生成 AI・RAG・エージェント"
+    }
+  },
+  {
+    "id": "dev-environment",
+    "label": {
+      "en": "Development environments and remote access",
+      "ja": "開発環境・リモートアクセス"
+    }
+  },
+  {
+    "id": "resilience-testing",
+    "label": {
+      "en": "Resilience testing and chaos engineering",
+      "ja": "耐障害性の検証・カオスエンジニアリング"
+    }
+  },
+  {
+    "id": "basics",
+    "label": {
+      "en": "CDK and AWS basics",
+      "ja": "CDK と AWS の基礎"
+    }
+  }
+]

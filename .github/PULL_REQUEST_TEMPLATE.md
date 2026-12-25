@@ -34,6 +34,7 @@
 - [ ] `README.md` and `README.ja.md` are both present and cover the same sections
 - [ ] `pages/patterns.json` has an entry for this workspace (`id`/`link` match the
       workspace directory name, `level` matches the README)
+- [ ] The entry has `categories` (IDs from `pages/categories.json`; `node scripts/check-patterns.js` passes)
 - [ ] dev.to draft(s) added under `docs/.tmp/` (`published: false`)
 - [ ] CDK Nag (`AwsSolutionsChecks`) passes, with a documented reason for every suppression
 - [ ] README includes a cost estimate
