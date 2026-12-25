@@ -1,0 +1,1219 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`RdsAutomatedBackupReplication Snapshot DrKey stack template and resource counts 1`] = `
+{
+  "Description": "Stack 1 (DR Region): KMS key for the replicated RDS automated backups",
+  "Outputs": {
+    "ReplicationKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ReplicationKeyFCE40BF4",
+          "Arn",
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "CustomCrossRegionExportWriterCustomResourceProviderHandlerD8786E8A": {
+      "DependsOn": [
+        "CustomCrossRegionExportWriterCustomResourceProviderRoleC951B1E1",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-3",
+          "S3Key": "ASSET.zip",
+        },
+        "Handler": "__entrypoint__.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomCrossRegionExportWriterCustomResourceProviderRoleC951B1E1",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomCrossRegionExportWriterCustomResourceProviderRoleC951B1E1": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+        "Policies": [
+          {
+            "PolicyDocument": {
+              "Statement": [
+                {
+                  "Action": [
+                    "ssm:DeleteParameters",
+                    "ssm:ListTagsForResource",
+                    "ssm:GetParameters",
+                    "ssm:PutParameter",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition",
+                          },
+                          ":ssm:ap-northeast-1:123456789012:parameter/cdk/exports/*",
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              ],
+              "Version": "2012-10-17",
+            },
+            "PolicyName": "Inline",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ExportsWriterapnortheast12334E1B81D43DF3F": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomCrossRegionExportWriterCustomResourceProviderHandlerD8786E8A",
+            "Arn",
+          ],
+        },
+        "WriterProps": {
+          "exports": {
+            "/cdk/exports/example-test-rds-backup-replication-primary/exampletestrdsbackupreplicationdrkeyapnortheast3FnGetAttReplicationKeyFCE40BF4Arn85B72B95": {
+              "Fn::GetAtt": [
+                "ReplicationKeyFCE40BF4",
+                "Arn",
+              ],
+            },
+          },
+          "region": "ap-northeast-1",
+        },
+      },
+      "Type": "Custom::CrossRegionExportWriter",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ReplicationKeyAliasB0D92457": {
+      "Properties": {
+        "AliasName": "alias/example-test-rds-backup-replication",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "ReplicationKeyFCE40BF4",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "ReplicationKeyFCE40BF4": {
+      "DeletionPolicy": "Retain",
+      "Properties": {
+        "Description": "Encrypts the RDS automated backups replicated from the primary Region",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Retain",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`RdsAutomatedBackupReplication Snapshot DrKey stack template and resource counts 2`] = `
+{
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 1,
+  "Custom::CrossRegionExportWriter": 1,
+}
+`;
+
+exports[`RdsAutomatedBackupReplication Snapshot Primary stack template and resource counts 1`] = `
+{
+  "Description": "Stack 2 (primary Region): sample RDS instance with automated backup replication and its monitoring",
+  "Outputs": {
+    "DbInstanceIdentifier": {
+      "Value": {
+        "Ref": "DatabaseB269D8BB",
+      },
+    },
+    "DestinationRegion": {
+      "Value": "ap-northeast-3",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-dr-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the DR alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-dr-alarm-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "CustomCrossRegionExportReaderCustomResourceProviderHandler46647B68": {
+      "DependsOn": [
+        "CustomCrossRegionExportReaderCustomResourceProviderRole10531BBD",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "ASSET.zip",
+        },
+        "Handler": "__entrypoint__.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomCrossRegionExportReaderCustomResourceProviderRole10531BBD",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomCrossRegionExportReaderCustomResourceProviderRole10531BBD": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+        "Policies": [
+          {
+            "PolicyDocument": {
+              "Statement": [
+                {
+                  "Action": [
+                    "ssm:AddTagsToResource",
+                    "ssm:RemoveTagsFromResource",
+                    "ssm:GetParameters",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition",
+                        },
+                        ":ssm:ap-northeast-1:123456789012:parameter/cdk/exports/example-test-rds-backup-replication-primary/*",
+                      ],
+                    ],
+                  },
+                },
+              ],
+              "Version": "2012-10-17",
+            },
+            "PolicyName": "Inline",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DatabaseB269D8BB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AllocatedStorage": "20",
+        "AutomaticBackupReplicationKmsKeyId": {
+          "Fn::GetAtt": [
+            "ExportsReader8B249524",
+            "/cdk/exports/example-test-rds-backup-replication-primary/exampletestrdsbackupreplicationdrkeyapnortheast3FnGetAttReplicationKeyFCE40BF4Arn85B72B95",
+          ],
+        },
+        "AutomaticBackupReplicationRegion": "ap-northeast-3",
+        "AutomaticBackupReplicationRetentionPeriod": 7,
+        "BackupRetentionPeriod": 7,
+        "CopyTagsToSnapshot": true,
+        "DBInstanceClass": "db.t4g.micro",
+        "DBSubnetGroupName": {
+          "Ref": "DatabaseSubnetGroup7D60F180",
+        },
+        "DeletionProtection": false,
+        "EnableCloudwatchLogsExports": [
+          "postgresql",
+        ],
+        "EnableIAMDatabaseAuthentication": true,
+        "EnablePerformanceInsights": true,
+        "Engine": "postgres",
+        "EngineVersion": "17",
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "StorageKeyB6649B55",
+            "Arn",
+          ],
+        },
+        "MasterUserPassword": {
+          "Fn::Join": [
+            "",
+            [
+              "{{resolve:secretsmanager:",
+              {
+                "Ref": "ExampleTestRdsBackupReplicationPrimaryDatabaseSecretA93100C43fdaad7efa858a3daf9490cf0a702aeb",
+              },
+              ":SecretString:password::}}",
+            ],
+          ],
+        },
+        "MasterUsername": "postgres",
+        "MultiAZ": false,
+        "PerformanceInsightsKMSKeyId": {
+          "Fn::GetAtt": [
+            "StorageKeyB6649B55",
+            "Arn",
+          ],
+        },
+        "PerformanceInsightsRetentionPeriod": 7,
+        "PubliclyAccessible": false,
+        "StorageEncrypted": true,
+        "StorageType": "gp3",
+        "VPCSecurityGroups": [
+          {
+            "Fn::GetAtt": [
+              "DatabaseSecurityGroup5C91FDCB",
+              "GroupId",
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::RDS::DBInstance",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DatabaseSecretAttachmentE5D1B020": {
+      "Properties": {
+        "SecretId": {
+          "Ref": "ExampleTestRdsBackupReplicationPrimaryDatabaseSecretA93100C43fdaad7efa858a3daf9490cf0a702aeb",
+        },
+        "TargetId": {
+          "Ref": "DatabaseB269D8BB",
+        },
+        "TargetType": "AWS::RDS::DBInstance",
+      },
+      "Type": "AWS::SecretsManager::SecretTargetAttachment",
+    },
+    "DatabaseSecurityGroup5C91FDCB": {
+      "Properties": {
+        "GroupDescription": "Security group for Database database",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Allow all outbound traffic by default",
+            "IpProtocol": "-1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "DatabaseSubnetGroup7D60F180": {
+      "Properties": {
+        "DBSubnetGroupDescription": "Subnet group for Database database",
+        "SubnetIds": [
+          {
+            "Ref": "VpcDataSubnet1Subnet8E3CA4ED",
+          },
+          {
+            "Ref": "VpcDataSubnet2Subnet25D1B0F6",
+          },
+        ],
+      },
+      "Type": "AWS::RDS::DBSubnetGroup",
+    },
+    "ExampleTestRdsBackupReplicationPrimaryDatabaseSecretA93100C43fdaad7efa858a3daf9490cf0a702aeb": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Generated by the CDK for stack: ",
+              {
+                "Ref": "AWS::StackName",
+              },
+            ],
+          ],
+        },
+        "GenerateSecretString": {
+          "ExcludeCharacters": " %+~\`#$&*()|[]{}:;<>?!'/@"\\",
+          "GenerateStringKey": "password",
+          "PasswordLength": 30,
+          "SecretStringTemplate": "{"username":"postgres"}",
+        },
+      },
+      "Type": "AWS::SecretsManager::Secret",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ExportsReader8B249524": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ReaderProps": {
+          "imports": {
+            "/cdk/exports/example-test-rds-backup-replication-primary/exampletestrdsbackupreplicationdrkeyapnortheast3FnGetAttReplicationKeyFCE40BF4Arn85B72B95": "{{resolve:ssm:/cdk/exports/example-test-rds-backup-replication-primary/exampletestrdsbackupreplicationdrkeyapnortheast3FnGetAttReplicationKeyFCE40BF4Arn85B72B95}}",
+          },
+          "prefix": "example-test-rds-backup-replication-primary",
+          "region": "ap-northeast-1",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomCrossRegionExportReaderCustomResourceProviderHandler46647B68",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::CrossRegionExportReader",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "FlowLogGroup3E25AA51": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ReplicationMonitoringCheckErrorsAlarm38FEC8FE": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "The replication check function failed. Check its logs.",
+        "AlarmName": "example-test-rds-backup-replication-check-errors",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "ReplicationMonitoringCheckFunction2D61C5E9",
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 900,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ReplicationMonitoringCheckFunction2D61C5E9": {
+      "DependsOn": [
+        "ReplicationMonitoringCheckRoleDefaultPolicy48D73D68",
+        "ReplicationMonitoringCheckRole7F1CB1F7",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "ASSET.zip",
+        },
+        "Description": "Checks the cross-Region replication of the RDS automated backups",
+        "Environment": {
+          "Variables": {
+            "DESTINATION_REGION": "ap-northeast-3",
+            "METRIC_NAMESPACE": "example-test/RdsBackupReplication",
+            "SOURCE_DB_INSTANCE_ID": {
+              "Ref": "DatabaseB269D8BB",
+            },
+          },
+        },
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ReplicationMonitoringCheckLogGroup27D88029",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "ReplicationMonitoringCheckRole7F1CB1F7",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.13",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ReplicationMonitoringCheckLogGroup27D88029": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ReplicationMonitoringCheckRole7F1CB1F7": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Reads the RDS backup replication state and publishes it as metrics",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ReplicationMonitoringCheckRoleDefaultPolicy48D73D68": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ReplicationMonitoringCheckLogGroup27D88029",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "rds:DescribeDBInstances",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":rds:ap-northeast-1:123456789012:db:",
+                    {
+                      "Ref": "DatabaseB269D8BB",
+                    },
+                  ],
+                ],
+              },
+              "Sid": "DescribeSourceInstance",
+            },
+            {
+              "Action": "rds:DescribeDBInstanceAutomatedBackups",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":rds:ap-northeast-3:123456789012:auto-backup:*",
+                  ],
+                ],
+              },
+              "Sid": "DescribeReplicatedBackups",
+            },
+            {
+              "Action": "cloudwatch:PutMetricData",
+              "Condition": {
+                "StringEquals": {
+                  "cloudwatch:namespace": "example-test/RdsBackupReplication",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "PublishMetrics",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ReplicationMonitoringCheckRoleDefaultPolicy48D73D68",
+        "Roles": [
+          {
+            "Ref": "ReplicationMonitoringCheckRole7F1CB1F7",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ReplicationMonitoringCheckScheduleAllowEventRuleExampleTestRdsBackupReplicationPrimaryReplicationMonitoringCheckFunction6E507B868422CF4B": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ReplicationMonitoringCheckFunction2D61C5E9",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "ReplicationMonitoringCheckScheduleBEFA81A5",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "ReplicationMonitoringCheckScheduleBEFA81A5": {
+      "Properties": {
+        "Description": "Run the RDS backup replication check",
+        "ScheduleExpression": "rate(15 minutes)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ReplicationMonitoringCheckFunction2D61C5E9",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 2,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "ReplicationMonitoringLagAlarm0EDCB59F": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "The DR copy in ap-northeast-3 is more than 60 minutes behind the source.",
+        "AlarmName": "example-test-rds-backup-replication-lag-high",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 4,
+        "Dimensions": [
+          {
+            "Name": "DBInstanceIdentifier",
+            "Value": {
+              "Ref": "DatabaseB269D8BB",
+            },
+          },
+        ],
+        "EvaluationPeriods": 4,
+        "MetricName": "ReplicationLagMinutes",
+        "Namespace": "example-test/RdsBackupReplication",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 900,
+        "Statistic": "Maximum",
+        "Threshold": 60,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ReplicationMonitoringSourceAgeAlarm41D49BF2": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "The newest restorable time of ",
+              {
+                "Ref": "DatabaseB269D8BB",
+              },
+              " is older than 30 minutes: the source is not producing backups.",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-rds-backup-replication-source-stale",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 4,
+        "Dimensions": [
+          {
+            "Name": "DBInstanceIdentifier",
+            "Value": {
+              "Ref": "DatabaseB269D8BB",
+            },
+          },
+        ],
+        "EvaluationPeriods": 4,
+        "MetricName": "SourceBackupAgeMinutes",
+        "Namespace": "example-test/RdsBackupReplication",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 900,
+        "Statistic": "Maximum",
+        "Threshold": 30,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ReplicationMonitoringUnhealthyAlarm2D2D70D1": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "The automated backups of ",
+              {
+                "Ref": "DatabaseB269D8BB",
+              },
+              " are not replicating to ap-northeast-3, or the check stopped publishing. Check the replication on the source instance and the check function logs.",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-rds-backup-replication-unhealthy",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 4,
+        "Dimensions": [
+          {
+            "Name": "DBInstanceIdentifier",
+            "Value": {
+              "Ref": "DatabaseB269D8BB",
+            },
+          },
+        ],
+        "EvaluationPeriods": 4,
+        "MetricName": "ReplicationHealthy",
+        "Namespace": "example-test/RdsBackupReplication",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 900,
+        "Statistic": "Minimum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "StorageKeyAliasCD39693C": {
+      "Properties": {
+        "AliasName": "alias/example-test-rds-storage",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "StorageKeyB6649B55",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "StorageKeyB6649B55": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the sample database storage and its automated backups in the primary Region",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "Vpc8378EB38": {
+      "Properties": {
+        "CidrBlock": "10.40.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "VpcDataSubnet1RouteTable8A39B5EF": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/DataSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcDataSubnet1RouteTableAssociationCD7515ED": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcDataSubnet1RouteTable8A39B5EF",
+        },
+        "SubnetId": {
+          "Ref": "VpcDataSubnet1Subnet8E3CA4ED",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcDataSubnet1Subnet8E3CA4ED": {
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1a",
+        "CidrBlock": "10.40.0.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Data",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/DataSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "VpcDataSubnet2RouteTableAssociationF6BF0EC9": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcDataSubnet2RouteTableB4F85DDC",
+        },
+        "SubnetId": {
+          "Ref": "VpcDataSubnet2Subnet25D1B0F6",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcDataSubnet2RouteTableB4F85DDC": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/DataSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcDataSubnet2Subnet25D1B0F6": {
+      "Properties": {
+        "AvailabilityZone": "ap-northeast-1c",
+        "CidrBlock": "10.40.1.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Data",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/DataSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "VpcFlowLog8FF33A73": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "VpcFlowLogIAMRole6A475D41",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "FlowLogGroup3E25AA51",
+        },
+        "ResourceId": {
+          "Ref": "Vpc8378EB38",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "ALL",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "VpcFlowLogIAMRole6A475D41": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "ExampleTestRdsBackupReplication/Primary/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "VpcFlowLogIAMRoleDefaultPolicy406FB995": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:DescribeLogStreams",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FlowLogGroup3E25AA51",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "VpcFlowLogIAMRoleDefaultPolicy406FB995",
+        "Roles": [
+          {
+            "Ref": "VpcFlowLogIAMRole6A475D41",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`RdsAutomatedBackupReplication Snapshot Primary stack template and resource counts 2`] = `
+{
+  "AWS::CloudWatch::Alarm": 4,
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::RouteTable": 2,
+  "AWS::EC2::SecurityGroup": 1,
+  "AWS::EC2::Subnet": 2,
+  "AWS::EC2::SubnetRouteTableAssociation": 2,
+  "AWS::EC2::VPC": 1,
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 3,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::Function": 2,
+  "AWS::Lambda::Permission": 1,
+  "AWS::Logs::LogGroup": 2,
+  "AWS::RDS::DBInstance": 1,
+  "AWS::RDS::DBSubnetGroup": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SecretsManager::Secret": 1,
+  "AWS::SecretsManager::SecretTargetAttachment": 1,
+  "Custom::CrossRegionExportReader": 1,
+}
+`;
