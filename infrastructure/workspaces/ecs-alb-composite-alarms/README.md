@@ -4,11 +4,13 @@
 
 ![Level 300](https://img.shields.io/badge/Level-300-orange?style=flat-square)
 
-> **Status: draft.** Unit, snapshot and cdk-nag tests pass and `cdk synth` succeeds. It has not been deployed yet, and the architecture diagram is still to be drawn.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-25. See [Observed results](#-observed-results).
 
 Monitoring an ECS service with one alarm per metric (CPU high, unhealthy host, 5xx count…) floods the on-call with notifications when the service goes down: every alarm fires at once, and some keep firing for minutes after recovery. This pattern uses metric alarms only as **inputs** and lets **composite alarms** decide what to notify, so one failure sends one notification that says what kind of failure it is.
 
 ## 🏗️ Architecture Overview
+
+![Architecture](./overview.png)
 
 ```text
 ALB (public)  ──>  Target group  ──>  ECS Fargate service (2 tasks across 2 AZs, Container Insights)
@@ -62,17 +64,52 @@ The input alarms have no actions and say so in their description (`Notification:
 
 When `service.schedule` is set, the service scales to zero outside business hours and the service-down, AZ-skew and ELB-5xx notifications are AND-ed with "the desired task count has been 1 or more for N minutes". The gate is derived from the service itself, so it follows changes to the schedule without a second copy of the cron expressions in the alarms.
 
-### 6. ECS events cover what the ALB cannot see
+### 6. The topic policy must allow CloudWatch explicitly
 
-A task that never starts never registers in the target group. The `ECS Service Action` WARN/ERROR events and `SERVICE_DEPLOYMENT_FAILED` say why (image pull, capacity, placement), with a DLQ for undeliverable events.
+`enforceSSL: true` on the topic creates a topic policy, and that policy replaces the SNS default policy, which is what lets alarms of the same account publish. Without an explicit `sns:Publish` for `cloudwatch.amazonaws.com`, the stack deploys and cdk-nag passes, but every notification fails. The KMS key policy alone is not enough. The stack adds the statement with an `aws:SourceAccount` condition.
+
+### 7. ECS events cover what the ALB cannot see
+
+A task that never starts never registers in the target group. The `ECS Service Action` WARN/ERROR events and `SERVICE_DEPLOYMENT_FAILED` say why (image pull, capacity, placement). The notification carries `detail.reason`, with a DLQ for undeliverable events.
+
+## 📊 Observed results
+
+Measured with the default thresholds. Notifications were counted in an SQS queue subscribed to the topic.
+
+| Test | Result |
+| --- | --- |
+| Full outage (health check path broken for 8 minutes) | 3 input alarms went to ALARM, **2 notifications** arrived: `service-down` ALARM and OK |
+| Time to notify the outage | 4 min 37 s after the last target became unhealthy (the rule needs 2 minutes; the rest is ALB metric delay) |
+| After the outage | `recently-no-healthy-target` stayed in ALARM until about 17 minutes after recovery, with no follow-on notification |
+| One unhealthy target among healthy ones | `partially-degraded` only, 5 min 57 s after the target was registered |
+| All tasks in one AZ | `az-skew` of the empty AZ only, 17 min 18 s after its last target was gone |
+| Deployment with an image that does not exist | `SERVICE_TASK_CONFIGURATION_FAILURE` with the `CannotPullContainerError` reason after 1 min 42 s; `SERVICE_DEPLOYMENT_FAILED` when the circuit breaker rolled back after 13 min 39 s |
+
+- **`az-skew` is about 7 minutes later than `azSkewMinutes`.** An AZ without targets stops emitting the metric. CloudWatch keeps looking at older real data points for a while before it treats the gap as breaching.
+- **The first deployment goes through a false `service-down`.** The alarms exist before the first `HealthyHostCount` data point, and missing data is breaching. It cleared after 3 minutes. Expect one ALARM and OK pair when you create the stack.
+- **Not tested**: the business-hours schedule, the ELB 5xx composite alarm, and the target 5xx rate with real traffic (its notification was tested with `set-alarm-state`).
 
 ## 💰 Cost
 
-Cost drivers (check the current prices on the AWS pricing pages; this draft has no measured estimate yet):
+ap-northeast-1, on-demand, 730 hours a month, with the default parameters:
 
-- ALB hours and LCUs, Fargate vCPU and memory for 2 tasks, and the public IPv4 addresses of the ALB and the tasks (the sample has no NAT gateway)
-- CloudWatch: metric alarms (each metric in a metric-math alarm is charged), composite alarms, Container Insights
-- KMS key, SNS, SQS, CloudWatch Logs (flow logs, container logs), S3 for ALB access logs
+| Item | Calculation | USD/month |
+| --- | --- | --- |
+| Fargate (x86, 2 tasks) | 2 × (0.25 vCPU × $0.05056 + 0.5 GB × $0.00553) × 730 | 22.49 |
+| ALB | $0.0243 × 730 (plus $0.008 per LCU-hour) | 17.74 |
+| Public IPv4 (2 ALB, 2 tasks) | 4 × $0.005 × 730 | 14.60 |
+| Metric alarms | 8 alarm metrics × $0.10 | 0.80 |
+| Composite alarms | 5 × $0.50 | 2.50 |
+| Container Insights | 38 metrics × $0.30 | 11.40 |
+| KMS key | 1 × $1.00 | 1.00 |
+| **Total** | | **about 70.5** |
+
+Logs, S3, SNS, SQS and LCUs depend on traffic and are not included. The monitoring itself is about $3.30 per service. Container Insights is needed only for the scheduled-up gate, so turn it off when you do not use a schedule. Running the sample costs about $0.08 per hour in compute, ALB and IPv4 charges.
+
+## 📋 Prerequisites
+
+- Node.js and npm, the AWS CLI, and a profile named `<project>-<env>`
+- The account bootstrapped for CDK in the target Region
 
 ## 🚀 Deploy
 
@@ -104,6 +141,13 @@ npm test -w workspaces/ecs-alb-composite-alarms
 - **More than one target group** (e.g. public and internal ALBs): pass several entries in `targets`. "Service down" fires if any of them has no healthy target; "recently down" suppresses across all of them.
 - **More services**: create one `ServiceHealthAlarmsConstruct` per service with its own `serviceId`.
 - **Thresholds**: every value in `thresholds` is a sample. Tune them to each workload.
+
+## 🔧 Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The alarm changes state but nothing arrives | `aws cloudwatch describe-alarm-history --alarm-name <name> --history-item-type Action`. `not authorized to perform: SNS:Publish` means the topic policy; a KMS error means the key policy |
+| A notification is missing after an outage | `recently-no-healthy-target` is still in ALARM. Shorten `suppressAfterDownMinutes` if the window is too long |
 
 ## 🧹 Cleanup
 

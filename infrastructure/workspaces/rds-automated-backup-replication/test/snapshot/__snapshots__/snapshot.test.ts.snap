@@ -321,6 +321,22 @@ exports[`RdsAutomatedBackupReplication Snapshot Primary stack template and resou
               },
               "Sid": "AllowPublishThroughSSLOnly",
             },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
           ],
           "Version": "2012-10-17",
         },

@@ -76,6 +76,17 @@ export class S3EventStepfunctionsBatchStack extends cdk.Stack {
             masterKey: topicKey,
             enforceSSL: true,
         });
+        // `enforceSSL` creates a topic policy, which replaces the default policy that let this account's alarms
+        // publish. Without this statement every alarm action fails with "not authorized to perform: SNS:Publish".
+        topic.addToResourcePolicy(
+            new iam.PolicyStatement({
+                sid: 'AllowCloudWatchAlarmsPublish',
+                principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+                actions: ['sns:Publish'],
+                resources: [topic.topicArn],
+                conditions: { StringEquals: { 'aws:SourceAccount': this.account } },
+            }),
+        );
         if (p.notificationEmail) {
             topic.addSubscription(new subscriptions.EmailSubscription(p.notificationEmail));
         }
@@ -88,6 +99,7 @@ export class S3EventStepfunctionsBatchStack extends cdk.Stack {
             bucket,
             inboundPrefix: p.inboundPrefix,
             outputPrefix: p.outputPrefix,
+            commandTimeoutSeconds: p.commandTimeoutSeconds,
             logRetention,
         });
 
@@ -96,7 +108,7 @@ export class S3EventStepfunctionsBatchStack extends cdk.Stack {
             instanceId: server.instanceId,
             documentName: server.documentName,
             commandLogGroup: server.commandLogGroup,
-            commandTimeoutSeconds: p.commandTimeoutSeconds,
+            deliveryTimeoutSeconds: p.deliveryTimeoutSeconds,
             pollIntervalSeconds: p.pollIntervalSeconds,
             executionTimeoutMinutes: p.executionTimeoutMinutes,
             logRetention,
@@ -133,11 +145,13 @@ function validateParams(p: S3EventBatchParams): void {
     if (p.pollIntervalSeconds < 5 || p.pollIntervalSeconds > 300) {
         throw new Error('s3EventBatch.pollIntervalSeconds: 5 to 300 seconds');
     }
-    if (p.commandTimeoutSeconds < 30 || p.commandTimeoutSeconds > 172800) {
-        throw new Error('s3EventBatch.commandTimeoutSeconds: 30 to 172800 seconds (the Run Command limits)');
+    for (const [name, value] of [['deliveryTimeoutSeconds', p.deliveryTimeoutSeconds], ['commandTimeoutSeconds', p.commandTimeoutSeconds]] as const) {
+        if (value < 30 || value > 172800) {
+            throw new Error(`s3EventBatch.${name}: 30 to 172800 seconds (the Run Command limits)`);
+        }
     }
-    if (p.executionTimeoutMinutes * 60 <= p.commandTimeoutSeconds) {
-        throw new Error('s3EventBatch.executionTimeoutMinutes must be longer than commandTimeoutSeconds');
+    if (p.executionTimeoutMinutes * 60 <= p.deliveryTimeoutSeconds + p.commandTimeoutSeconds) {
+        throw new Error('s3EventBatch.executionTimeoutMinutes must be longer than deliveryTimeoutSeconds plus commandTimeoutSeconds');
     }
     if (p.maxEventAgeMinutes < 1 || p.maxEventAgeMinutes > 1440) {
         throw new Error('s3EventBatch.maxEventAgeMinutes: 1 to 1440 minutes');

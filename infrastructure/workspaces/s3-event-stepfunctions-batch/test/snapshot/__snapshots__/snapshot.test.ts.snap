@@ -275,6 +275,22 @@ exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation templat
               },
               "Sid": "AllowPublishThroughSSLOnly",
             },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
           ],
           "Version": "2012-10-17",
         },
@@ -525,7 +541,9 @@ exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation templat
                   "# Sample batch called by the SSM document: download the object, count its lines and upload a result file.",
                   "# Replace the body with the real batch. The document's allowedPattern restricts the arguments to",
                   "# characters that cannot break out of the single quotes they are passed in.",
-                  "process_object() {",
+                  "# The body is a subshell, so the EXIT trap runs while the local variables still exist. With \`{ ... }\` the trap",
+                  "# runs after the function has returned, \`set -u\` fails on the unbound variable and a finished batch exits with 1.",
+                  "process_object() (",
                   "  local bucket="$1" key="$2" output_prefix="$3"",
                   "  local work_dir",
                   "  work_dir="$(mktemp -d)"",
@@ -537,10 +555,11 @@ exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation templat
                   "  printf '{"source":"%s","lines":%s,"processedAt":"%s"}\\n' "$key" "$lines" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "\${work_dir}/result.json"",
                   "  aws s3 cp "\${work_dir}/result.json" "s3://\${bucket}/\${output_prefix}$(basename "$key").result.json" --only-show-errors",
                   "  echo "processed \${key}: \${lines} lines"",
-                  "}",
+                  ")",
                   "",
                   "process_object '{{ bucket }}' '{{ key }}' 'processed/'",
                 ],
+                "timeoutSeconds": "1800",
               },
               "name": "processObject",
             },
@@ -552,7 +571,7 @@ exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation templat
               "type": "String",
             },
             "key": {
-              "allowedPattern": "^[A-Za-z0-9!_.*()/=-]{1,1024}$",
+              "allowedPattern": "^[A-Za-z0-9!_.*()/=-]+$",
               "description": "Key of the object",
               "type": "String",
             },
@@ -1371,11 +1390,11 @@ exports[`S3EventStepfunctionsBatchStack Snapshot Complete CloudFormation templat
               {
                 "Ref": "BatchServerInstance7FB3D3B0",
               },
-              ""],"TimeoutSeconds":1800,"Parameters":{"bucket.$":"States.Array($.bucket)","key.$":"States.Array($.key)"},"CloudWatchOutputConfig":{"CloudWatchOutputEnabled":true,"CloudWatchLogGroupName":"",
+              ""],"TimeoutSeconds":600,"Parameters":{"bucket.$":"States.Array($.bucket)","key.$":"States.Array($.key)"},"CloudWatchOutputConfig":{"CloudWatchOutputEnabled":true,"CloudWatchLogGroupName":"",
               {
                 "Ref": "BatchServerCommandLogGroup3BC82748",
               },
-              ""},"Comment.$":"States.Format('batch for {}', $.key)"}},"WaitForCommand":{"Type":"Wait","Seconds":30,"Next":"GetCommandInvocation"},"CheckCommandStatus":{"Type":"Choice","Choices":[{"Variable":"$.invocation.status","StringEquals":"Success","Next":"BatchSucceeded"},{"Or":[{"Variable":"$.invocation.status","StringEquals":"Pending"},{"Variable":"$.invocation.status","StringEquals":"InProgress"},{"Variable":"$.invocation.status","StringEquals":"Delayed"}],"Next":"WaitForCommand"}],"Default":"BatchFailed"},"GetCommandInvocation":{"Next":"CheckCommandStatus","Retry":[{"ErrorEquals":["Ssm.InvocationDoesNotExistException"],"IntervalSeconds":5,"MaxAttempts":5,"BackoffRate":2}],"Type":"Task","ResultPath":"$.invocation","ResultSelector":{"status.$":"$.Status","statusDetails.$":"$.StatusDetails"},"Resource":"arn:",
+              ""},"Comment.$":"States.Format('batch for S3 event {}', $.eventId)"}},"WaitForCommand":{"Type":"Wait","Seconds":30,"Next":"GetCommandInvocation"},"CheckCommandStatus":{"Type":"Choice","Choices":[{"Variable":"$.invocation.status","StringEquals":"Success","Next":"BatchSucceeded"},{"Or":[{"Variable":"$.invocation.status","StringEquals":"Pending"},{"Variable":"$.invocation.status","StringEquals":"InProgress"},{"Variable":"$.invocation.status","StringEquals":"Delayed"}],"Next":"WaitForCommand"}],"Default":"BatchFailed"},"GetCommandInvocation":{"Next":"CheckCommandStatus","Retry":[{"ErrorEquals":["Ssm.InvocationDoesNotExistException"],"IntervalSeconds":5,"MaxAttempts":5,"BackoffRate":2}],"Type":"Task","ResultPath":"$.invocation","ResultSelector":{"status.$":"$.Status","statusDetails.$":"$.StatusDetails"},"Resource":"arn:",
               {
                 "Ref": "AWS::Partition",
               },

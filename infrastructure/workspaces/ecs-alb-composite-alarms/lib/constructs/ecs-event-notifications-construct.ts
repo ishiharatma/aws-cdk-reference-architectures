@@ -34,6 +34,8 @@ export class EcsEventNotificationsConstruct extends Construct {
                     [
                         summary,
                         `Event: ${events.EventField.fromPath('$.detail.eventName')}`,
+                        // Not every service action carries a reason; the line is then empty.
+                        `Reason: ${events.EventField.fromPath('$.detail.reason')}`,
                         `Cluster: ${events.EventField.fromPath('$.detail.clusterArn')}`,
                         `Resources: ${events.EventField.fromPath('$.resources')}`,
                         `Time: ${events.EventField.time}`,

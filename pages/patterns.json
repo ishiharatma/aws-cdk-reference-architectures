@@ -963,5 +963,76 @@
     "level": 400,
     "date": "2026-12-07",
     "articles": {}
+  },
+  {
+    "id": "ecs-alb-composite-alarms",
+    "title": "ECS + ALB Composite Alarms: One Notification per Failure",
+    "description": "CloudWatch metric alarms are only inputs and composite alarms decide what to notify for an ECS Fargate service behind an ALB: service down, partially degraded, AZ skew and ELB 5xx, with follow-on alarms suppressed during and after an outage, plus ECS service action and deployment failure events with their reason. Deploy-verified by breaking the service: a full outage sent 2 notifications (ALARM and OK), 4 min 37 s after the last target became unhealthy, and an image that does not exist was reported after 1 min 42 s, 12 minutes before the circuit breaker rolled back.",
+    "image": "ecs-alb-composite-alarms/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "CloudWatch",
+      "Composite alarms",
+      "ECS",
+      "Fargate",
+      "ALB",
+      "EventBridge",
+      "SNS",
+      "Monitoring"
+    ],
+    "link": "ecs-alb-composite-alarms",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-25",
+    "articles": {}
+  },
+  {
+    "id": "s3-event-stepfunctions-batch",
+    "title": "S3 Event to Batch: A File Arrival Starts a Batch on a Resident Server",
+    "description": "A file landing in S3 starts a batch on an EC2 server with no internet route: EventBridge rule, Step Functions that sends a Run Command and polls it, object keys validated by the SSM document, and an alarm for every way a file can be lost (failed, timed out, not started, not arrived). Deploy-verified with normal, long and unsafe keys, a stopped server recovered with redrive, and an event sent to the dead-letter queue.",
+    "image": "s3-event-stepfunctions-batch/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "S3",
+      "EventBridge",
+      "Step Functions",
+      "Systems Manager",
+      "Run Command",
+      "EC2",
+      "VPC endpoints",
+      "CloudWatch",
+      "Batch"
+    ],
+    "link": "s3-event-stepfunctions-batch",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-25",
+    "articles": {}
+  },
+  {
+    "id": "rds-automated-backup-replication",
+    "title": "RDS Automated Backup Replication (Tokyo to Osaka)",
+    "description": "RDS for PostgreSQL replicates its own automated backups to a second Region for point-in-time restore, with a customer managed key in each Region and a scheduled Lambda check that publishes replication health, lag and source age as metrics with alarms. Deploy-verified: replicating within 3 minutes of stack completion, and restored in Osaka in 11 to 14 minutes with an empty 20 GB database.",
+    "image": "rds-automated-backup-replication/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "RDS",
+      "PostgreSQL",
+      "Disaster recovery",
+      "Backup",
+      "KMS",
+      "Lambda",
+      "EventBridge",
+      "CloudWatch",
+      "Multi-Region"
+    ],
+    "link": "rds-automated-backup-replication",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-25",
+    "articles": {}
   }
 ]

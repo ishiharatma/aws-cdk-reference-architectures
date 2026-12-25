@@ -153,6 +153,20 @@ describe('EcsEventNotificationsConstruct', () => {
         });
     });
 
+    test('CloudWatch alarms may publish to the topic, whose policy replaces the default one', () => {
+        template.hasResourceProperties('AWS::SNS::TopicPolicy', {
+            PolicyDocument: Match.objectLike({
+                Statement: Match.arrayWith([
+                    Match.objectLike({
+                        Effect: 'Allow',
+                        Action: 'sns:Publish',
+                        Principal: { Service: 'cloudwatch.amazonaws.com' },
+                    }),
+                ]),
+            }),
+        });
+    });
+
     test('the alarm topic is encrypted with a key that CloudWatch and EventBridge may use', () => {
         template.hasResourceProperties('AWS::SNS::Topic', { KmsMasterKeyId: Match.anyValue() });
         template.hasResourceProperties('AWS::KMS::Key', {

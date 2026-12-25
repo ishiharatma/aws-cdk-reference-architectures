@@ -10,7 +10,7 @@ export interface BatchWorkflowConstructProps {
     readonly instanceId: string;
     readonly documentName: string;
     readonly commandLogGroup: logs.ILogGroup;
-    readonly commandTimeoutSeconds: number;
+    readonly deliveryTimeoutSeconds: number;
     readonly pollIntervalSeconds: number;
     readonly executionTimeoutMinutes: number;
     readonly logRetention: logs.RetentionDays;
@@ -38,7 +38,8 @@ export class BatchWorkflowConstruct extends Construct {
             parameters: {
                 DocumentName: props.documentName,
                 InstanceIds: [props.instanceId],
-                TimeoutSeconds: props.commandTimeoutSeconds,
+                // Only limits the wait until the agent starts the command. The run time is limited by the document.
+                TimeoutSeconds: props.deliveryTimeoutSeconds,
                 Parameters: {
                     'bucket.$': 'States.Array($.bucket)',
                     'key.$': 'States.Array($.key)',
@@ -47,7 +48,8 @@ export class BatchWorkflowConstruct extends Construct {
                     CloudWatchOutputEnabled: true,
                     CloudWatchLogGroupName: props.commandLogGroup.logGroupName,
                 },
-                Comment: sfn.JsonPath.format('batch for {}', sfn.JsonPath.stringAt('$.key')),
+                // A comment is limited to 100 characters, so use the event ID instead of the key (up to 1024 bytes).
+                Comment: sfn.JsonPath.format('batch for S3 event {}', sfn.JsonPath.stringAt('$.eventId')),
             },
             iamResources: [
                 stack.formatArn({ service: 'ssm', resource: 'document', resourceName: props.documentName }),
