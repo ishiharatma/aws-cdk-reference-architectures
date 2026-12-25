@@ -4,9 +4,7 @@ import * as elbv2 from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import { Construct } from "constructs";
-import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
-import { EcsFargateConfig } from '@common/types';
 import { EnvParams } from "parameters/environments";
 
 import { AlbConstruct } from '@common/constructs/alb';

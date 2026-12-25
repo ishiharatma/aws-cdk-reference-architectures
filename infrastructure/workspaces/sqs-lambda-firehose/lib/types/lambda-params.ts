@@ -1,7 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
-import { time } from 'console';
-import { arch } from 'os';
 
 export const defaultLambdaConfig = {
     handler: "lambda_handler",

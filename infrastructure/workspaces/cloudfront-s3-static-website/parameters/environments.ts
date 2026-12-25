@@ -1,4 +1,3 @@
-import { VpcConfig } from '@common/types';
 import { Environment, EnvironmentConfig  } from "@common/parameters/environments";
 
 /**

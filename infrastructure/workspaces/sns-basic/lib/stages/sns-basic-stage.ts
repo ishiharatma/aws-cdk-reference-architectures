@@ -3,7 +3,6 @@ import { Construct } from "constructs";
 import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from "parameters/environments";
-import * as path from 'path';
 import { SnsBasicStack } from 'lib/stacks/sns-basic-stack';
 
 export interface StageProps extends cdk.StageProps {

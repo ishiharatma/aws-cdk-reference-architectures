@@ -2,7 +2,6 @@ import { Environment } from '@common/parameters/environments';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { SwitchRoleUser } from 'lib/constructs/iam-user-with-switch-role';
 import { IAMUserWithPassword } from 'lib/constructs/iam-user-with-password';
 import { IamUserGroup } from 'lib/constructs/iam-user-with-group';
