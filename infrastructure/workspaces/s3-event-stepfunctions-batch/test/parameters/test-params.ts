@@ -1,0 +1,28 @@
+import { params, EnvParams } from 'parameters/environments';
+import { Environment } from "@common/parameters/environments";
+
+/**
+ * Test Environment Parameters
+ */
+const testParams: EnvParams = {
+    region: 'ap-northeast-1',
+    tags: {},
+
+    s3EventBatch: {
+        vpcCidr: '10.30.0.0/16',
+        availabilityZone: 'ap-northeast-1a',
+        instanceType: 't4g.micro',
+        inboundPrefix: 'inbound/',
+        outputPrefix: 'processed/',
+        commandTimeoutSeconds: 1800,
+        pollIntervalSeconds: 30,
+        executionTimeoutMinutes: 60,
+        maxEventAgeMinutes: 60,
+        logRetentionDays: 30,
+        expectedArrivalHours: 24,
+        notificationEmail: 'ops@example.com',
+    },
+};
+
+// Register in the params object
+params[Environment.TEST] = testParams;
