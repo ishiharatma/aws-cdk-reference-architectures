@@ -1,6 +1,7 @@
 [
   {
     "id": "ecs-blue-green-native-vs-codedeploy",
+    "categories": ["cicd", "web-app"],
     "title": "ECS Blue/Green: Native versus CodeDeploy",
     "description": "The same application deployed blue/green with native ECS (deploymentStrategy BLUE_GREEN) and with CodeDeploy, side by side behind ALBs with a production and a test listener, and driven through the same four deployments: a good release, a failing lifecycle hook, a rollback during the bake period and a container that never starts. Deploy-verified with a 5 requests-per-second probe: no HTTP error on either flavor, rollback to the old version in 20 s (native) and 14 s (CodeDeploy), and neither gave up on the broken release within 7 minutes.",
     "image": "ecs-blue-green-native-vs-codedeploy/overview.drawio.svg",
@@ -13,6 +14,7 @@
   },
   {
     "id": "rds-multiaz-vs-read-replica",
+    "categories": ["availability-dr"],
     "title": "RDS Multi-AZ versus a Read Replica",
     "description": "The two RDS features people confuse most, side by side on one PostgreSQL database and measured by a probe Lambda in the VPC: the Multi-AZ standby is invisible and synchronous, the replica is readable and asynchronous (median 7 ms behind), refuses writes, survives a Multi-AZ failover of the primary (13 s write outage, 0 s read outage) and, once promoted, is an independent database. Documents why the ReplicaLag metric climbs on an idle PostgreSQL primary and what a heartbeat does to it.",
     "image": "rds-multiaz-vs-read-replica/overview.drawio.svg",
@@ -25,6 +27,7 @@
   },
   {
     "id": "data-lake-glue-athena",
+    "categories": ["data-analytics"],
     "title": "Data Lake with AWS Glue and Amazon Athena",
     "description": "Raw CSV to cleaned, de-duplicated, partitioned Parquet with a Glue workflow (crawler, Spark job, crawler), queried with an Athena workgroup that enforces encrypted results and a per-query scan limit. Deploy-verified with generated data: 59,770 valid orders from 60,600 raw rows, Parquet scanning 7% of the CSV bytes, partition pruning, and an idempotent rerun when a new day arrives. Documents why a crawler's string partition key rejects DATE literals.",
     "image": "data-lake-glue-athena/overview.drawio.svg",
@@ -37,6 +40,7 @@
   },
   {
     "id": "bedrock-kb-rag-s3-vectors",
+    "categories": ["generative-ai", "api-backend"],
     "title": "Bedrock Knowledge Base RAG on Amazon S3 Vectors",
     "description": "A retrieval-augmented generation API on Amazon Bedrock Knowledge Bases with S3 Vectors as the vector store, so there is no idle vector cluster. A SigV4-signed HTTP API answers with citations, filters by a metadata attribute, keeps a conversation through a session ID and exposes retrieval alone for tuning. Deploy-verified with golden questions, an out-of-corpus question, the metadata filter and a follow-up turn; about 0.5 s per retrieval and 1.8 s per answer. Documents why Bedrock's chunk-text keys must be non-filterable and why a caller-supplied filter is not access control.",
     "image": "bedrock-kb-rag-s3-vectors/overview.drawio.svg",
@@ -49,6 +53,7 @@
   },
   {
     "id": "tgw-network-firewall-inspection",
+    "categories": ["networking", "security-governance"],
     "title": "Transit Gateway Centralized Inspection with AWS Network Firewall",
     "description": "One AWS Network Firewall inspects both internet-bound and east-west traffic of two spoke VPCs that have no internet route of their own: a Transit Gateway with two route tables and an appliance-mode attachment hands every flow to an inspection VPC, where a domain allow list, east-west pass/drop rules and a NAT gateway apply. Deploy-verified over SSM: allowed domain 200, other domain blocked, east-west TCP passes, east-west ICMP dropped, both drops in the alert log. Documents why a domain allow list also drops east-west HTTP unless a pass rule precedes it.",
     "image": "tgw-network-firewall-inspection/overview.drawio.svg",
@@ -61,6 +66,7 @@
   },
   {
     "id": "multi-region-dr-strategies",
+    "categories": ["availability-dr"],
     "title": "Multi-Region Disaster Recovery: Four Strategies Compared",
     "description": "The four AWS disaster recovery strategies (backup and restore, pilot light, warm standby, multi-site active-active) built for the same orders API in Tokyo and Osaka and measured with a drill script. Global tables replicate in about 1 s; measured RTO is about 34 s (active-active), 36 s (warm standby), 84 s (pilot light) and 6 minutes or more (backup and restore). Includes a strategy decision guide and idle-cost comparison.",
     "image": "multi-region-dr-strategies/overview.drawio.svg",
@@ -73,6 +79,7 @@
   },
   {
     "id": "route53-failover-health-check",
+    "categories": ["availability-dr", "networking"],
     "title": "Route 53 Failover Routing with Health Checks",
     "description": "DNS failover in its basic form: a PRIMARY record guarded by a Route 53 health check and a SECONDARY record that takes over when it fails, with two Lambda function URLs as endpoints and no domain or load balancer needed. A resolver Lambda inside the VPC resolves the private-zone record, and a check script breaks the primary and measures the switch. Deploy-verified: failover in 29 s and failback in 18 s with a 10 s interval, threshold 2 and TTL 10 s.",
     "image": "route53-failover-health-check/overview.drawio.svg",
@@ -85,6 +92,7 @@
   },
   {
     "id": "apigw-vpclink-private-alb",
+    "categories": ["api-backend", "networking"],
     "title": "API Gateway REST API to a Private ALB over a VPC Link (ECS Fargate)",
     "description": "Publish a private ECS Fargate service only through API Gateway: a REST API with API key, usage plan and throttling reaches an internal ALB through a VPC link v2 with no NLB in between. The ALB's security group accepts the VPC link only, so the API key cannot be bypassed. Deploy-verified end to end with a check script: 403 without a key, 200 through the VPC link, load spread across tasks, ALB unreachable from outside, 429 under burst.",
     "image": "apigw-vpclink-private-alb/overview.drawio.svg",
@@ -97,6 +105,7 @@
   },
   {
     "id": "secrets-rotation-aurora",
+    "categories": ["security-governance"],
     "title": "Secrets Manager Rotation for Aurora (Single-User and Alternating Users)",
     "description": "Automatic credential rotation for Aurora PostgreSQL Serverless v2 with Secrets Manager hosted rotation: single-user rotation for the master secret and alternating-user rotation for the application secret, in isolated subnets with a Secrets Manager interface endpoint instead of a NAT gateway. A Data API consumer never holds a password; an end-to-end script runs real rotations and proves the new credentials work with zero failed queries.",
     "image": "secrets-rotation-aurora/overview.drawio.svg",
@@ -109,6 +118,7 @@
   },
   {
     "id": "eventbridge-custom-bus",
+    "categories": ["event-driven"],
     "title": "EventBridge Custom Bus: Content-Based Routing with Archive & Replay",
     "description": "A custom Amazon EventBridge bus for an order domain: rules route by content (numeric, prefix, anything-but) to SQS with an input transformer, Lambda, and CloudWatch Logs directly, with bounded retries plus a DLQ, bus-level logging (source, destination and delivery), and a replayable archive. Includes an end-to-end script that proves which events land where, and which land nowhere.",
     "image": "eventbridge-custom-bus/overview.drawio.svg",
@@ -121,6 +131,7 @@
   },
   {
     "id": "cognito-apigw-auth",
+    "categories": ["security-governance", "api-backend"],
     "title": "Cognito + API Gateway Authentication & Authorization",
     "description": "Protect a REST API with Amazon Cognito: a user pool (groups, optional TOTP MFA, hosted UI with authorization code + PKCE, machine client via client_credentials), an API Gateway Cognito authorizer with per-method OAuth scopes, and Lambda functions enforcing group membership and per-user data ownership. The managed counterpart to the Keycloak pattern, with an end-to-end token-type and scope check script.",
     "image": "cognito-apigw-auth/overview.drawio.svg",
@@ -133,6 +144,7 @@
   },
   {
     "id": "cdk-pipelines-self-mutating",
+    "categories": ["cicd"],
     "title": "CDK Pipelines: Self-Mutating Pipeline with Dev/Prod Promotion",
     "description": "A self-mutating CDK Pipeline (aws-cdk-lib/pipelines) sourced from CodeCommit: the pipeline definition lives in the repository it builds, so a commit that changes the pipeline updates the pipeline itself. Build runs tsc + unit tests + CDK Nag, then Dev deploy with a smoke test, a manual approval, and Prod deploy. Includes an end-to-end check script that proves release and self-mutation.",
     "image": "cdk-pipelines-self-mutating/overview.drawio.svg",
@@ -145,6 +157,7 @@
   },
   {
     "id": "dynamodb-vector-search-semantic-api",
+    "categories": ["generative-ai", "api-backend"],
     "title": "Semantic Search API with DynamoDB Native Vector Search",
     "description": "A meaning-based search API on Amazon DynamoDB's native vector index (no OpenSearch): DynamoDB Streams triggers a Lambda that embeds each document with Bedrock Titan Text Embeddings V2, and SearchVectors with an inline category filter answers natural-language queries. Includes the CDK escape hatch for VectorIndexes and an end-to-end check script.",
     "image": "dynamodb-vector-search-semantic-api/overview.drawio.svg",
@@ -157,6 +170,7 @@
   },
   {
     "id": "lambda-microvms-codex-appserver",
+    "categories": ["generative-ai", "dev-environment"],
     "title": "Serverless Codex App Server on AWS Lambda MicroVMs",
     "description": "An on-demand, VM-isolated Codex App Server per session on AWS Lambda MicroVMs: a control plane of 10 Lambda functions (7 HTTP + 3 WebSocket) brokers session lifecycle, and output is delivered by both polling and a WebSocket push path. The MicroVM image and network connector are defined in CloudFormation. Deploy-verified end-to-end (session creation through a real codex app-server JSON-RPC handshake and DynamoDB event persistence), with 6 real bugs found and fixed.",
     "image": "lambda-microvms-codex-appserver/overview.drawio.svg",
@@ -169,6 +183,7 @@
   },
   {
     "id": "alb-keycloak-auth",
+    "categories": ["security-governance", "web-app"],
     "title": "ALB OIDC Authentication with Keycloak on ECS Fargate + Aurora Serverless",
     "description": "AWS ALB built-in OIDC authentication backed by Keycloak running on ECS Fargate with Aurora Serverless V2 (PostgreSQL) as the session store. Two patterns: Pattern A uses Keycloak as a direct OIDC provider; Pattern B adds SAML identity brokering so Keycloak acts as both an OIDC provider to ALB and a SAML service provider to a corporate IdP. Includes setup scripts for realm/client configuration and ECS Exec enabled for connection testing.",
     "image": "alb-keycloak-auth/overview.drawio.svg",
@@ -181,6 +196,7 @@
   },
   {
     "id": "fis-arch-a-ecs-aurora",
+    "categories": ["resilience-testing", "availability-dr"],
     "title": "FIS Chaos: CloudFront + Internal ALB + ECS Fargate + Aurora PostgreSQL",
     "description": "Four AWS FIS chaos experiment templates for a container-based three-tier web architecture: Aurora writer→reader failover, ECS all-tasks stop (with CloudFront S3 fallback), ECS→DB network blackhole on TCP 5432, and ALB→ECS network blackhole on TCP 80 — each with an ALB 5xx CloudWatch Alarm stop condition.",
     "image": "fis-arch-a-ecs-aurora/overview.drawio.svg",
@@ -193,6 +209,7 @@
   },
   {
     "id": "fis-arch-c-ec2-asg-rds",
+    "categories": ["resilience-testing", "availability-dr"],
     "title": "FIS Chaos: CloudFront + Internal ALB + EC2 Auto Scaling Group + Aurora PostgreSQL",
     "description": "Four AWS FIS chaos experiment templates for an EC2-based three-tier web architecture: EC2 instance termination (50% PERCENT), CPU stress via SSM (all instances, 5 min), Aurora writer→reader failover, and EC2→DB network blackhole on TCP port 5432 — each with an ALB 5xx CloudWatch Alarm stop condition.",
     "image": "fis-arch-c-ec2-asg-rds/overview.drawio.svg",
@@ -205,6 +222,7 @@
   },
   {
     "id": "fis-arch-b-apigw-lambda",
+    "categories": ["resilience-testing", "api-backend"],
     "title": "FIS Chaos: CloudFront + API Gateway + Lambda + DynamoDB",
     "description": "Four AWS FIS chaos experiment templates for a serverless CRUD API: DynamoDB internal errors (all ops), write-only throttle, read-only throttle, and Lambda concurrency exhaustion — each with a CloudWatch Alarm stop condition. Uses aws:fis:inject-api-* targeting the Lambda execution role to intercept DynamoDB calls at the control plane without touching function code.",
     "image": "fis-arch-b-apigw-lambda/overview.drawio.svg",
@@ -217,6 +235,7 @@
   },
   {
     "id": "fis-arch-d-sqs-lambda",
+    "categories": ["resilience-testing", "event-driven"],
     "title": "FIS Chaos: SQS + Lambda Event-Driven Consumer + DynamoDB",
     "description": "Three AWS FIS chaos experiment templates for a serverless event-driven consumer, using the aws:lambda:function action family via the FIS Lambda extension: a 5-min invocation-error outage (short recovery), a 20-min invocation-error outage (forces DLQ routing past the visibility-timeout × maxReceiveCount threshold), and a 10-min invocation-add-delay throughput collapse — each with a CloudWatch Alarm stop condition on queue backlog depth.",
     "image": "fis-arch-d-sqs-lambda/overview.drawio.svg",
@@ -229,6 +248,7 @@
   },
   {
     "id": "fis-arch-f-stepfunctions-saga",
+    "categories": ["resilience-testing", "event-driven"],
     "title": "FIS Chaos: Step Functions Saga + Lambda + DynamoDB",
     "description": "Three AWS FIS chaos experiment templates for a Saga-pattern order workflow (Reserve Inventory → Process Payment → Confirm Order, each with Retry/Catch and compensating transactions): payment-step outage triggering inventory-release compensation, first-step outage with no compensation needed, and final-step outage triggering the two-stage refund-then-release compensation chain — each with a CloudWatch Alarm stop condition on Step Functions ExecutionsFailed. Uses the aws:lambda:function action family (invocation-error) via the FIS Lambda extension to drive Saga error handling indirectly, since FIS has no native Step Functions action.",
     "image": "fis-arch-f-stepfunctions-saga/overview.drawio.svg",
@@ -241,6 +261,7 @@
   },
   {
     "id": "fis-arch-g-multiaz-network",
+    "categories": ["resilience-testing", "availability-dr", "networking"],
     "title": "FIS Chaos: Multi-AZ Network Disruption — NLB + EC2 ASG + Aurora",
     "description": "Four AWS FIS chaos experiment templates for a Multi-AZ resilient architecture: cross-AZ connectivity disruption (VPC-internal traffic only), full AZ isolation (all traffic blocked), Aurora writer→reader failover, and tagged EC2 instance termination — each with a CloudWatch Alarm stop condition on NLB UnHealthyHostCount. Centers on aws:network:disrupt-connectivity, the only FIS action for simulating AZ-level network partitions.",
     "image": "fis-arch-g-multiaz-network/overview.drawio.svg",
@@ -253,6 +274,7 @@
   },
   {
     "id": "fis-arch-h-zonal-shift",
+    "categories": ["resilience-testing", "availability-dr"],
     "title": "FIS Chaos: ARC Zonal Shift on Auto Scaling",
     "description": "A direct follow-up to Architecture G's G-2 finding (Auto Scaling re-launches instances into the same network-partitioned AZ): the same NLB + EC2 ASG + Aurora Multi-AZ base, with the ASG registered for ARC zonal shift (AvailabilityZoneImpairmentPolicy). Deploy-verified, in the same live infrastructure, both with and without an active operator-triggered zonal shift: without it, the replacement lands back in the same broken AZ (reproducing G-2); with ReplaceUnhealthy active, it lands in the healthy AZ instead.",
     "image": "fis-arch-h-zonal-shift/overview.drawio.svg",
@@ -265,6 +287,7 @@
   },
   {
     "id": "fis-arch-i-rds-multiaz",
+    "categories": ["resilience-testing", "availability-dr"],
     "title": "FIS Chaos: RDS Multi-AZ DB Instance vs. Multi-AZ DB Cluster (PostgreSQL)",
     "description": "Three AWS FIS chaos experiment templates comparing the two plain-RDS Multi-AZ topologies: forced failover of a Multi-AZ DB instance (aws:rds:reboot-db-instances, forceFailover=true), failover of a Multi-AZ DB cluster (aws:rds:failover-db-cluster), and a no-failover reboot as the control group. A VPC probe Lambda opens a new PostgreSQL connection per second to both endpoints and reports client-visible outage windows and server-IP changes. Deploy-verified: ~13-14 s for both failovers, 7 s for the plain reboot on idle small DBs.",
     "image": "fis-arch-i-rds-multiaz/overview.drawio.svg",
@@ -277,6 +300,7 @@
   },
   {
     "id": "apigw-single-purpose-lambda",
+    "categories": ["api-backend"],
     "title": "API Gateway + Single-Purpose Lambda",
     "description": "A Todos REST API where every API Gateway method is backed by its own narrowly-scoped Lambda function, each with an independent IAM role, log group, bundle, and least-privilege DynamoDB grant (read-only for GET, write-only for POST/DELETE). One of three companion workspaces comparing API Gateway + Lambda integration styles against the same API.",
     "image": "apigw-single-purpose-lambda/overview.drawio.svg",
@@ -289,6 +313,7 @@
   },
   {
     "id": "apigw-lambdalith",
+    "categories": ["api-backend"],
     "title": "API Gateway + Lambdalith (Hono)",
     "description": "The same Todos REST API served by a single Lambda function, with routing done in-process by the Hono framework via its aws-lambda adapter and API Gateway reduced to a thin {proxy+} pass-through. One of three companion workspaces comparing API Gateway + Lambda integration styles against the same API.",
     "image": "apigw-lambdalith/overview.drawio.svg",
@@ -301,6 +326,7 @@
   },
   {
     "id": "apigw-lambda-web-adapter",
+    "categories": ["api-backend"],
     "title": "API Gateway + Lambda Web Adapter (Express.js)",
     "description": "The same Todos REST API served by a single Lambda that runs a standard Express.js HTTP server, with the AWS Lambda Web Adapter layer translating the API Gateway proxy event into a real HTTP request so the identical image also runs on Fargate or a local node process. One of three companion workspaces comparing API Gateway + Lambda integration styles against the same API.",
     "image": "apigw-lambda-web-adapter/overview.drawio.svg",
@@ -313,6 +339,7 @@
   },
   {
     "id": "route53-phz-delegation",
+    "categories": ["networking"],
     "title": "Route 53 Private Hosted Zone Delegation",
     "description": "Parent private hosted zone system.example.com delegates dev.system.example.com and stg.system.example.com to two child VPCs using the June 2025 Route 53 Resolver DNS delegation feature (INBOUND_DELEGATION endpoints + DELEGATE resolver rules), with a fourth on-premises-role VPC and all four VPCs joined by one Transit Gateway.",
     "image": "route53-phz-delegation/overview.drawio.svg",
@@ -325,6 +352,7 @@
   },
   {
     "id": "route53-resolver-endpoints",
+    "categories": ["networking"],
     "title": "Route 53 Resolver Inbound/Outbound Endpoints",
     "description": "A verification VPC with the system.example.com private hosted zone and both a Resolver inbound endpoint (switchable via parameter between the default and the June 2025 INBOUND_DELEGATION type) and outbound endpoint, peered with an on-premises-role VPC running a BIND9 DNS server.",
     "image": "route53-resolver-endpoints/overview.drawio.svg",
@@ -337,6 +365,7 @@
   },
   {
     "id": "transit-gateway",
+    "categories": ["networking"],
     "title": "Multi-VPC Transit Gateway",
     "description": "Three VPCs (10.0/16, 10.1/16, 10.2/16) joined into a full mesh by one Transit Gateway with a single, explicitly managed TGW route table (association + propagation on every attachment), plus one SSM-managed test instance per VPC for connectivity verification.",
     "image": "transit-gateway/overview.drawio.svg",
@@ -349,6 +378,7 @@
   },
   {
     "id": "aws-backup-cross-region",
+    "categories": ["availability-dr"],
     "title": "AWS Backup Cross-Region (Tokyo to Osaka)",
     "description": "A single tag-based AWS Backup Selection protecting a sample EC2 instance, RDS database, S3 bucket, and an entire CloudFormation stack in Tokyo, with every recovery point copied cross-region to a pre-created secondary vault in Osaka.",
     "image": "aws-backup-cross-region/overview.drawio.svg",
@@ -361,6 +391,7 @@
   },
   {
     "id": "waf-log-reporting",
+    "categories": ["security-governance", "data-analytics"],
     "title": "WAF Log Reporting",
     "description": "Daily WAF Count/Block activity reports built two ways from the same logs: CloudWatch Logs Insights + Lambda + SNS, and Athena + Lambda + SNS, either against a standalone sample Web ACL or an existing WAF.",
     "image": "waf-log-reporting/overview.drawio.svg",
@@ -373,6 +404,7 @@
   },
   {
     "id": "ec2-dual-eni",
+    "categories": ["networking"],
     "title": "EC2 Dual ENI",
     "description": "Single EC2 instance with two network interfaces: eth0 for internet-facing HTTP/HTTPS traffic (with Elastic IP), and eth1 for SSH management access restricted to specific CIDRs.",
     "image": "ec2-dual-eni/overview.drawio.svg",
@@ -386,6 +418,7 @@
   },
   {
     "id": "apigw-s3-stub",
+    "categories": ["api-backend"],
     "title": "API Gateway + S3 Stub API",
     "description": "Build a Lambda-free mock/stub HTTP API by wiring API Gateway directly to S3 via an AWS Service integration, returning canned JSON files.",
     "image": "apigw-s3-stub/overview.drawio.svg",
@@ -398,6 +431,7 @@
   },
   {
     "id": "cloudfront-s3-static-website",
+    "categories": ["web-app", "security-governance"],
     "title": "CloudFront S3 Static Website",
     "description": "A static site served over HTTPS by CloudFront from a fully private S3 bucket (Origin Access Control), with a Content-Security-Policy response-headers policy, SPA-friendly 403/404-to-index rewrites, and an optional cross-region (us-east-1) WAFv2 Web ACL with an IP allow-list and redacted log fields.",
     "image": "cloudfront-s3-static-website/overview.drawio.svg",
@@ -412,6 +446,7 @@
   },
   {
     "id": "s3-static-web-site",
+    "categories": ["web-app", "basics"],
     "title": "S3 Static Web Site",
     "description": "The simplest static website on AWS: S3 static website hosting served straight from the bucket website endpoint, with Block Public Access left fully enabled and anonymous access limited to an allow-list of IPv4/IPv6 addresses via an aws:SourceIp bucket policy (auto-detecting the deploying operator's own global IP).",
     "image": "s3-static-web-site/overview.drawio.svg",
@@ -426,6 +461,7 @@
   },
   {
     "id": "sqs-lambda-firehose",
+    "categories": ["event-driven", "data-analytics"],
     "title": "SQS to Lambda to Kinesis Firehose",
     "description": "Process messages from SQS queue using Lambda function and stream to Kinesis Firehose for data lake storage.",
     "image": "sqs-lambda-firehose/overview.drawio.svg",
@@ -440,6 +476,7 @@
   },
   {
     "id": "vpc-basics",
+    "categories": ["basics", "networking"],
     "title": "VPC Basics with CDK",
     "description": "Create a basic VPC infrastructure with public and private subnets using AWS CDK.",
     "image": "vpc-basics/overview.drawio.svg",
@@ -454,6 +491,7 @@
   },
   {
     "id": "vpc-peering",
+    "categories": ["networking"],
     "title": "VPC Peering Connection",
     "description": "Establish VPC peering connection between two VPCs for private network communication.",
     "image": "vpc-peering/overview.drawio.svg",
@@ -468,6 +506,7 @@
   },
   {
     "id": "s3-basics",
+    "categories": ["basics"],
     "title": "S3 Basics with CDK",
     "description": "Create and configure S3 buckets with various settings using AWS CDK.",
     "image": "s3-basics/overview.drawio.svg",
@@ -482,6 +521,7 @@
   },
   {
     "id": "iam-basics",
+    "categories": ["basics", "security-governance"],
     "title": "IAM Basics with CDK",
     "description": "Create IAM roles, policies, and users with AWS CDK following best practices.",
     "image": "iam-basics/overview.drawio.svg",
@@ -496,6 +536,7 @@
   },
   {
     "id": "vpc-natinstance-v2",
+    "categories": ["networking", "cost"],
     "title": "VPC with NAT Instance",
     "description": "Create VPC with NAT instance for cost-effective internet access from private subnets.",
     "image": "vpc-natinstance-v2/overview.drawio.svg",
@@ -510,6 +551,7 @@
   },
   {
     "id": "cdk-parameters",
+    "categories": ["basics"],
     "title": "CDK Parameters Best Practices",
     "description": "Learn how to manage parameters and configurations in AWS CDK applications.",
     "image": "cdk-parameters/overview.drawio.svg",
@@ -524,6 +566,7 @@
   },
   {
     "id": "ecs-fargate-alb",
+    "categories": ["web-app"],
     "title": "ECS Fargate with ALB",
     "description": "Build a production-ready container application platform combining ECS Fargate and Application Load Balancer (ALB) using AWS CDK.",
     "image": "ecs-fargate-alb/overview.drawio.svg",
@@ -536,6 +579,7 @@
   },
   {
     "id": "ec2-advanced",
+    "categories": ["web-app", "availability-dr"],
     "title": "EC2 Advanced Patterns",
     "description": "Four EC2 deployment patterns using AWS CDK: Single Instance, Auto-Recovery, ASG Always-1, and ASG Multi-AZ with ALB. Covers IMDSv2, SSM Session Manager access, CloudWatch alarms, and operational notifications.",
     "image": "ec2-advanced/overview.drawio.svg",
@@ -548,6 +592,7 @@
   },
   {
     "id": "cloudfront-vpc-origin",
+    "categories": ["web-app", "networking"],
     "title": "CloudFront with VPC Origin",
     "description": "Configure CloudFront distribution with VPC origin using AWS CDK.",
     "image": "cloudfront-vpc-origin/overview.drawio.svg",
@@ -562,6 +607,7 @@
   },
   {
     "id": "cloudwatch-logs-s3-archive",
+    "categories": ["data-analytics", "monitoring-ops", "cost"],
     "title": "CloudWatch Logs to S3 Archive",
     "description": "Archive CloudWatch Logs to S3 using AWS CDK.",
     "image": "cloudwatch-logs-s3-archive/overview.drawio.svg",
@@ -576,6 +622,7 @@
   },
   {
     "id": "budgets-cost-anomaly-detection",
+    "categories": ["cost", "monitoring-ops"],
     "title": "Budgets & Cost Anomaly Detection",
     "description": "Five FinOps alerting patterns with AWS CDK: threshold-based Budget alerts, ML-based Cost Anomaly Detection, a unified SNS topic with optional Slack delivery, the classic CloudWatch billing alarm, and a scheduled Step Functions cost digest to Slack/Microsoft Teams via AWS Chatbot.",
     "image": "budgets-cost-anomaly-detection/overview.drawio.svg",
@@ -590,6 +637,7 @@
   },
   {
     "id": "cicd-cloudfront-s3",
+    "categories": ["cicd", "web-app"],
     "title": "CI/CD Pipeline for CloudFront & S3",
     "description": "A CodePipeline/CodeBuild pipeline that builds a static site from CodeCommit and deploys it to S3/CloudFront, with an S3 sync Lambda, an async CloudFront invalidation Lambda driven by the CodePipeline continuation-token pattern, and an opt-in manual approval gate.",
     "image": "cicd-cloudfront-s3/overview.drawio.svg",
@@ -604,6 +652,7 @@
   },
   {
     "id": "cicd-codecommit-cross-account",
+    "categories": ["cicd"],
     "title": "Cross-Account CI/CD from a Single CodeCommit Repository",
     "description": "One CodeCommit repository in the dev account feeding three CodePipelines, each deployed into its own account (dev/stg/prd); only the Source stage crosses accounts, assuming a fixed-name IAM role while EventBridge forwards push events across accounts to trigger each pipeline.",
     "image": "cicd-codecommit-cross-account/overview.drawio.svg",
@@ -615,6 +664,7 @@
   },
   {
     "id": "sns-basic",
+    "categories": ["event-driven", "basics"],
     "title": "SNS Basic Fan-Out Patterns",
     "description": "A single SNS topic fanned out to Email, SQS, Lambda, HTTPS (API Gateway to S3/DynamoDB) and Firehose subscriptions, plus a CloudWatch Logs to Lambda to SNS to Lambda alerting chain.",
     "image": "sns-basic/overview.drawio.svg",
@@ -627,6 +677,7 @@
   },
   {
     "id": "ecr-cross-region-replication",
+    "categories": ["availability-dr", "cicd"],
     "title": "ECR Cross-Region Replication",
     "description": "Amazon ECR cross-region replication from Tokyo to Osaka, with both repositories pre-created and independently lifecycle-managed so the replica keeps its own retention policy instead of inheriting none.",
     "image": "ecr-cross-region-replication/overview.drawio.svg",
@@ -639,6 +690,7 @@
   },
   {
     "id": "ecspresso-bedrock-review",
+    "categories": ["cicd", "generative-ai"],
     "title": "Amazon Bedrock Agentic Code Review Gate for ECS Fargate CI/CD (ecspresso + CodePipeline)",
     "description": "A CodeCommit/CodePipeline CI/CD reference for ECS Fargate that adds an Amazon Bedrock agentic code review gate between Build and Deploy: security/infra/quality/cost perspectives are reviewed in parallel against each push's git diff, and the pipeline blocks when the aggregated risk level reaches a configurable threshold. Deploys sample task/service definitions with ecspresso + jsonnet; this workspace has no real ECS cluster/service, so the Deploy stage only runs `ecspresso render` (no AWS API calls).",
     "image": "ecspresso-bedrock-review/overview.drawio.svg",
@@ -651,6 +703,7 @@
   },
   {
     "id": "s3-amplify-static-website",
+    "categories": ["web-app"],
     "title": "S3 + Amplify Static Website Hosting",
     "description": "Static website hosting with AWS Amplify Hosting in manual deployment mode (no Git connection): site files are packaged as a CDK asset, and a Lambda-backed custom resource presigns an S3 URL for the zip and calls StartDeployment with it, avoiding a bucket policy on the shared CDK bootstrap bucket. Compared against the CloudFront + S3 pattern. Deploy-verified end-to-end, including a live HTTP 200 from the deployed site.",
     "image": "s3-amplify-static-website/overview.drawio.svg",
@@ -663,6 +716,7 @@
   },
   {
     "id": "ecs-fargate-alb-StackSynthesizer",
+    "categories": ["security-governance", "cicd"],
     "title": "ECS Fargate with ALB (CliCredentialsStackSynthesizer / PermissionsBoundary variant)",
     "description": "A variant of the ECS Fargate + ALB reference for accounts that govern IAM with permissions boundaries: with CDK_USE_CALLER_ROLE=true it deploys via CliCredentialsStackSynthesizer instead of the bootstrap roles, and CDK_PERMISSIONS_BOUNDARY_POLICY_NAME applies a custom boundary (default: PowerUserAccess) to every IAM role in the stage. Deploy-verified, including a boundary on cfn-exec-role that denies roles created without it.",
     "image": "ecs-fargate-alb-StackSynthesizer/overview.drawio.svg",
@@ -675,6 +729,7 @@
   },
   {
     "id": "aws-eol-monitor",
+    "categories": ["monitoring-ops", "generative-ai"],
     "title": "AWS Service EOL Monitor — Serverless EOL Watch with a Bedrock Digest",
     "description": "A serverless pipeline that watches the awslabs/aws-service-eol-data dataset for AWS service/version end-of-life changes: EventBridge Scheduler triggers a Standard Step Functions workflow that diffs the dataset against a DynamoDB state table, asks Bedrock (Claude) to draft a prioritized Markdown digest only when something changed, and publishes it to SNS. Deploy-verified end-to-end, including a real Bedrock ConverseCommand call and SNS publish.",
     "image": "aws-eol-monitor/overview.drawio.svg",
@@ -687,6 +742,7 @@
   },
   {
       "id": "security-baseline",
+      "categories": ["security-governance"],
       "title": "Security Baseline: CloudTrail, Config, GuardDuty, Access Analyzer & Security Hub",
       "description": "A single-account security baseline in one CDK stack, with opt-in automatic remediation: a multi-Region CloudTrail trail and AWS Config recorder with managed rules delivering to a hardened S3 log archive, a GuardDuty detector with optional protection plans, IAM Access Analyzer, and Security Hub subscribed to AWS Foundational Security Best Practices, with new high-severity findings emailed through EventBridge and SNS. Deploy-verified end-to-end; the Config recorder/delivery channel are created via AwsCustomResource to work around a CloudFormation circular-dependency limitation. Automatic remediation (dry-run by default, skip tag) blocks S3 public access, revokes open SSH/RDP rules and isolates GuardDuty-flagged EC2 instances; verified with real resources and Security Hub findings.",
       "image": "security-baseline/overview.drawio.svg",
@@ -699,6 +755,7 @@
   },
   {
     "id": "transfer-sftp-custom-idp",
+    "categories": ["batch-file", "security-governance"],
     "title": "Transfer Family SFTP with a Custom Identity Provider: SSH Key Auth + Source IP Allow List",
     "description": "An AWS Transfer Family SFTP server on a PUBLIC endpoint where a Lambda custom identity provider authenticates SSH public keys from a DynamoDB user table (AWS custom IdP solution layout) and rejects logins from IPs outside each user's allow list. Per-user S3 isolation via LOGICAL home directories and a session policy, CloudShell shell scripts for user and key management, fail-closed behavior, three run modes (always on, scheduled, manual: the server is deleted while off because a stopped server is still billed), and alarms with SNS for auth failures, IP denials, IdP errors and transfer volume. Deploy-verified with 31 real SFTP checks.",
     "image": "transfer-sftp-custom-idp/overview.drawio.svg",
@@ -711,6 +768,7 @@
   },
   {
     "id": "code-server-ec2-vs-lambda-microvms",
+    "categories": ["dev-environment"],
     "title": "code-server on EC2 vs AWS Lambda MicroVMs: The Same Browser IDE on Two Compute Models, with Claude Code on Bedrock",
     "description": "VS Code in the browser (code-server) on two compute models in one CDK app: an always-on EC2 instance behind CloudFront, and an on-demand AWS Lambda MicroVM that suspends when idle. A local relay injects the X-aws-proxy-auth token so a browser can reach the MicroVM endpoint, including WebSockets. Claude Code (CLI and extension) is wired to Amazon Bedrock through role credentials on both. Deploy-verified: MicroVM start in 3 to 16 seconds, resume after suspend in 0.65 seconds.",
     "image": "code-server-ec2-vs-lambda-microvms/overview.drawio.svg",
@@ -723,6 +781,7 @@
   },
   {
     "id": "claude-managed-agents-lambda-microvms",
+    "categories": ["generative-ai"],
     "title": "Claude Managed Agents on AWS Lambda MicroVMs: Self-Hosted Sandboxes with an Event-Driven Control Plane",
     "description": "Runs the tool-execution side of Claude Managed Agents in your own AWS account. A signed webhook starts one Lambda MicroVM per session, the worker pulls work from Anthropic and ends itself when done. A CDK port of the AWS sample with secrets split by reader, an optional Network Firewall domain allow list for egress, NO_INGRESS, a customer managed key, alarms, stale MicroVM detection and a budget. Draft until deploy-verified.",
     "image": "claude-managed-agents-lambda-microvms/overview.drawio.svg",
@@ -736,6 +795,7 @@
   },
   {
     "id": "lambda-web-functions-express",
+    "categories": ["web-app", "api-backend"],
     "title": "Lambda Web Functions (Express.js) behind CloudFront + OAC",
     "description": "The same Todos REST API as the apigw-* series, served by a plain Express.js server running as an AWS Lambda Web Function: no API Gateway, no adapter, no handler. The IamAuth endpoint only accepts CloudFront OAC-signed requests and WAF sits on CloudFront. Deploy-verified: multi-concurrency (100 requests on 3 environments once warm), dynamic per-environment limits vs maxEnvironments throttling, SSE through CloudFront, 90/10 canary weights, a zero-error revision rollout, optional VPC egress through a network connector, and a head-to-head run against the API Gateway + Lambda Web Adapter version.",
     "image": "lambda-web-functions-express/overview.drawio.svg",
@@ -748,6 +808,7 @@
   },
   {
     "id": "lambda-durable-functions-approval",
+    "categories": ["event-driven", "api-backend"],
     "title": "Human-in-the-loop approval workflow on Lambda durable functions",
     "description": "A submit / approve / expire business flow written as one Lambda durable function: executions start asynchronously with an idempotent DurableExecutionName through a published-version alias, wait up to 48 hours for an approver with waitForCallback (no compute while suspended) and resume from checkpoints when the decision API sends the callback. Shows the durable-specific rules in code and infrastructure: deterministic replay, retained versions for in-flight executions, at-least-once steps with conditional DynamoDB writes, a DynamoDB status projection instead of the 30 rps GetDurableExecution API, and failure detection through EventBridge status-change events plus a DLQ. Deploy-verified, including the observation that an asynchronous retry with a different payload is not rejected but lands in the DLQ. An optional demo web UI (Cognito managed login, identity pool roles per group, CloudFront + S3) calls the same IAM-authorized API with SigV4.",
     "image": "lambda-durable-functions-approval/overview.drawio.svg",
@@ -760,6 +821,7 @@
   },
   {
     "id": "waf-php2shell-mitigation",
+    "categories": ["security-governance", "web-app"],
     "title": "AWS WAF mitigations for PHP2Shell (CVE-2026-109618 / 109619) verified on CloudFront and ALB",
     "description": "The four AWS WAF custom rules from the AWS Security Blog applied to both CloudFront (body inspection raised to 64 KB) and an ALB (fixed 8 KB) in front of a patched PHP-FPM 8.4.27 origin on a Lambda container image. Deploy-verified: rule conditions, the exact 8 / 16 / 64 KB inspection boundaries, false positives, per-layer oversize thresholds, rate-rule lag, origin lockdown with the CloudFront prefix list and a shared-secret header, and Count headers echoed by the origin.",
     "image": "waf-php2shell-mitigation/overview.drawio.svg",
@@ -775,6 +837,7 @@
   },
   {
     "id": "ecs-gateway-shared-ingress",
+    "categories": ["web-app", "networking"],
     "title": "Amazon ECS Gateway: shared ingress owned by the platform team, opted into by services",
     "description": "Two Amazon ECS Gateways (internet-facing with WAF, access logs and its own inbound security group; internal) are associated with one cluster, and Fargate services opt in with a gateway connector only. ECS provisions the shared ALBs, per-service ACM certificates, *.ecs.<region>.on.aws hostnames, listener rules and target groups. Written with CfnResource because aws-cdk-lib has no L1 yet.",
     "image": "ecs-gateway-shared-ingress/overview.drawio.svg",
@@ -796,6 +859,7 @@
   },
   {
     "id": "aws-environment-report",
+    "categories": ["monitoring-ops", "security-governance"],
     "title": "AWS Environment Report — Monthly Diagram with Cost and Security Overlays",
     "description": "A monthly pipeline for a single account: EventBridge Scheduler starts a Step Functions workflow that waits for CUR to be finalized, collects AWS Config, Resource Explorer, CUR 2.0, Security Hub CSPM, GuardDuty, IAM Access Analyzer and Inspector in parallel with read-only Lambdas (each source reports OK / PARTIAL / DISABLED / DENIED / ERROR instead of failing the run), and builds a draw.io-editable SVG + PNG diagram with automatic layout, per-resource cost and finding badges, an HTML report and a Bedrock summary of aggregates only. Reports go to a KMS-encrypted S3 bucket and are announced on Slack / Teams webhooks kept in Secrets Manager. Draft until deploy-verified.",
     "image": "aws-environment-report/overview.drawio.svg",
@@ -826,6 +890,7 @@
   },
   {
     "id": "ecs-fargate-spot-capacity-provider",
+    "categories": ["cost", "web-app"],
     "title": "ECS capacity provider strategy: FARGATE base + FARGATE_SPOT weight with AZ rebalancing",
     "description": "One Fargate service keeps a base of on-demand FARGATE tasks and weights the rest towards FARGATE_SPOT, spreads tasks evenly over three AZs with AZ rebalancing set explicitly, and drains on SIGTERM within the 2-minute Spot warning. Spot interruptions, stopped tasks and service actions are recorded through EventBridge. Deploy-verified: AZ rebalancing starts about 15 minutes after the steady state and is judged per capacity provider.",
     "image": "ecs-fargate-spot-capacity-provider/overview.drawio.svg",
@@ -848,6 +913,7 @@
   },
   {
     "id": "eks-managed-node-group-vs-auto-mode",
+    "categories": ["web-app"],
     "title": "EKS basics: managed node group + AWS Load Balancer Controller vs EKS Auto Mode",
     "description": "The same web app behind an Ingress-created ALB on two EKS 1.36 clusters in one VPC, built with aws-eks-v2: a managed node group with the AWS Load Balancer Controller installed by Helm and authenticated with EKS Pod Identity, and an EKS Auto Mode cluster with an IngressClass + IngressClassParams for its managed ALB controller. Deploy-verified: what each stack owns, Auto Mode starting one node per AZ for a strict zone spread, 7 pods stuck Pending on the node group at 30 replicas, empty Auto Mode nodes removed within 65-91 s, zero errors in a rolling restart, and access entries rejecting a path-less SSO role ARN.",
     "image": "eks-managed-node-group-vs-auto-mode/overview.drawio.svg",
@@ -870,6 +936,7 @@
   },
   {
     "id": "client-vpn-vs-openvpn-wireguard",
+    "categories": ["networking", "dev-environment"],
     "title": "Remote-access VPN: AWS Client VPN vs OpenVPN vs WireGuard on EC2",
     "description": "One private web server in a NAT-less VPC reached three ways: AWS Client VPN with mutual TLS and a client connect handler Lambda, an OpenVPN community server and a WireGuard server on EC2, each in its own stack, with keys created outside CloudFormation (ACM, Secrets Manager, Parameter Store). Deploy-verified from a client in an unrelated VPC: Client VPN associations take 7 min 17 s, 170-248 vs 272-471 vs 1,674-2,248 Mbit/s, WireGuard drops to 41-81 Mbit/s with wg-quick's MTU 8921 on EC2, three ways a revoked user is rejected, and a Client VPN connection log that arrives ~26 minutes late.",
     "image": "client-vpn-vs-openvpn-wireguard/overview.drawio.svg",
@@ -893,6 +960,7 @@
   },
   {
     "id": "code-server-session-control-plane",
+    "categories": ["dev-environment"],
     "title": "code-server Session Control Plane: One Cognito Sign-In, One IDE per User on a Lambda MicroVM or Private EC2",
     "description": "Starts code-server on demand, one per user, behind a Cognito-authenticated control plane. MicroVM sessions are reached through a local relay or browser-only through CloudFront and Lambda@Edge, which turns an HttpOnly cookie into the X-aws-proxy-auth header. EC2 sessions sit in a private subnet with no inbound rules, reached through a Session Manager port forward that the control plane opens, so users need no AWS credentials. A closed-network mode removes every route out, blocking outside sites, other accounts and DNS while CodeCommit, Bedrock, npm and pip keep working. Includes per-user workspace saving, MFA, user revocation and alarms. Deploy-verified, including sign-in and the IDE in a real browser.",
     "image": "code-server-session-control-plane/overview.drawio.svg",
@@ -905,6 +973,7 @@
   },
   {
     "id": "workspaces-managed-ad-closed-vpc",
+    "categories": ["dev-environment", "networking"],
     "title": "WorkSpaces and AWS Managed Microsoft AD on a VPC with No Internet Path",
     "description": "Windows Server 2025 WorkSpaces that only the company's standard PCs can reach through an IP access control group, in a /23 VPC with no internet gateway or NAT and subnets reserved for a later Transit Gateway attachment. A Python custom resource registers the directory and locks its settings (Windows client only, no reconnect, no self-service). A management instance builds the AD OU tree, groups, PSO and GPOs through SSM, and the vendor gets an operator role whose explicit Denies protect the IP restriction, directory settings and network path. A monthly Python Lambda stores each WorkSpace's last connection time as CSV in S3 and mails a summary through SNS. Code only; not deploy-verified yet.",
     "image": "workspaces-managed-ad-closed-vpc/overview.drawio.svg",
@@ -918,6 +987,7 @@
   },
   {
     "id": "lambda-managed-instances-gpu",
+    "categories": ["event-driven"],
     "title": "GPU Batch Inference on Lambda Managed Instances",
     "description": "Images uploaded to S3 flow through SQS to a container-image Lambda Event Function that runs PyTorch on G-series GPU instances (g6, g5, g4dn) launched and scaled by Lambda Managed Instances. One SQS batch becomes one GPU batch, results go to DynamoDB, and the capacity provider runs in isolated subnets reached only through VPC endpoints. Shows the escape hatches aws-cdk-lib still needs for AcceleratorConfig and GPU-utilization scaling. Deploy-verified: Lambda picked a T4 (g4dn) over an L4, the API rejects MaxVCpuCount below 12, instances only show with --include-managed-resources, and a terminating instance holds the quota after scale-to-zero.",
     "image": "lambda-managed-instances-gpu/overview.drawio.svg",
@@ -930,6 +1000,7 @@
   },
   {
     "id": "lambda-durable-functions-microvms",
+    "categories": ["event-driven", "generative-ai"],
     "title": "Sandbox jobs with approval: Lambda durable functions orchestrating a Lambda MicroVM",
     "description": "One Lambda durable function runs a two-phase job in an isolated Lambda MicroVM: a plan command, a human approval, then an apply command in the same MicroVM with the plan's files and memory still in place. The workflow creates each callback before launching or dispatching (the callback ID travels in the /run hook payload), suspends the MicroVM while it waits for the approver so neither side uses compute, resumes it and POSTs the apply order to the MicroVM endpoint, and terminates it in a finally block. An in-VM agent runs commands as an unprivileged user, blocks the metadata endpoint for that user with policy routing (it served the execution role credentials to any process; iptables and nftables do not work in the MicroVM kernel), and reports through durable callbacks with heartbeats, so a dead sandbox fails the job in 90 seconds instead of at the callback timeout. The 8-hour MicroVM lifetime bounds the approval wait and is checked at synth time. Deploy-verified: suspend/resume kept /workspace and /dev/shm, plan failure, plan time limit, approval expiry, a MicroVM killed mid-plan, idempotent starts, and an in-flight job across a deploy.",
     "image": "lambda-durable-functions-microvms/overview.drawio.svg",
@@ -942,6 +1013,7 @@
   },
   {
     "id": "lambda-microvms-remote-test-runner",
+    "categories": ["dev-environment", "cicd"],
     "title": "Remote test runner: running a workspace's Jest tests in a Lambda MicroVM",
     "description": "A prototype that runs this repository's workspace tests in a Lambda MicroVM instead of on a slow local file system. The image holds node_modules for all workspaces (npm ci at build time, kept in the snapshot), so each run sends only the sources (about 270 KiB tar.gz from git ls-files, uncommitted files included) to the MicroVM endpoint and streams Jest's output and exit code back. There is no control plane: a Node.js client uses the developer's credentials to start or reuse one session MicroVM that suspends itself when idle and resumes on the next request. Tests run as an unprivileged user cut off from the metadata endpoint by policy routing. Deploy-verified: a 36-test workspace took 37 s locally on a 9p-mounted Windows drive and 9.4 s remotely (10.1 s after a suspend, 26 s with a new session), with esbuild-bundle snapshots matching on arm64.",
     "image": "lambda-microvms-remote-test-runner/overview.drawio.svg",
@@ -954,6 +1026,7 @@
   },
   {
     "id": "strix-bedrock-pentest",
+    "categories": ["security-governance", "generative-ai"],
     "title": "AI penetration testing with Strix and Amazon Bedrock in a closed VPC",
     "description": "Runs the open-source AI pentest agent Strix with Claude on Amazon Bedrock against a commit's source code and its running deployment (white-box + dynamic), inside a VPC with no route to the internet. A merge into develop starts a Step Functions job: an SSM allowlist fixes the target URL, the commit is pinned with GetBranch, a DynamoDB lock keeps one scan per repository, and the scan runs on either CodeBuild (privileged, custom runner image) or one Lambda MicroVM per job (Docker and the sandbox image kept in the snapshot). Results go to S3 with a metadata.json, summaries to SNS email and a Teams relay; Strix's --max-budget, a daily Bedrock token alarm and a monthly budget cap the cost. Deploy-verified against OWASP Juice Shop: 24-28 findings per quick scan in 21-25 minutes for $21-26 of Bedrock usage on both executors; the MicroVM started scanning about 8 s after the job reached it.",
     "image": "strix-bedrock-pentest/overview.drawio.svg",
@@ -966,6 +1039,7 @@
   },
   {
     "id": "ecs-alb-composite-alarms",
+    "categories": ["monitoring-ops"],
     "title": "ECS + ALB Composite Alarms: One Notification per Failure",
     "description": "CloudWatch metric alarms are only inputs and composite alarms decide what to notify for an ECS Fargate service behind an ALB: service down, partially degraded, AZ skew and ELB 5xx, with follow-on alarms suppressed during and after an outage, plus ECS service action and deployment failure events with their reason. Deploy-verified by breaking the service: a full outage sent 2 notifications (ALARM and OK), 4 min 37 s after the last target became unhealthy, and an image that does not exist was reported after 1 min 42 s, 12 minutes before the circuit breaker rolled back.",
     "image": "ecs-alb-composite-alarms/overview.drawio.svg",
@@ -989,6 +1063,7 @@
   },
   {
     "id": "s3-event-stepfunctions-batch",
+    "categories": ["batch-file", "event-driven"],
     "title": "S3 Event to Batch: A File Arrival Starts a Batch on a Resident Server",
     "description": "A file landing in S3 starts a batch on an EC2 server with no internet route: EventBridge rule, Step Functions that sends a Run Command and polls it, object keys validated by the SSM document, and an alarm for every way a file can be lost (failed, timed out, not started, not arrived). Deploy-verified with normal, long and unsafe keys, a stopped server recovered with redrive, and an event sent to the dead-letter queue.",
     "image": "s3-event-stepfunctions-batch/overview.drawio.svg",
@@ -1013,6 +1088,7 @@
   },
   {
     "id": "rds-automated-backup-replication",
+    "categories": ["availability-dr", "monitoring-ops"],
     "title": "RDS Automated Backup Replication (Tokyo to Osaka)",
     "description": "RDS for PostgreSQL replicates its own automated backups to a second Region for point-in-time restore, with a customer managed key in each Region and a scheduled Lambda check that publishes replication health, lag and source age as metrics with alarms. Deploy-verified: replicating within 3 minutes of stack completion, and restored in Osaka in 11 to 14 minutes with an empty 20 GB database.",
     "image": "rds-automated-backup-replication/overview.drawio.svg",
