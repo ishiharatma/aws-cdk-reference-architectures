@@ -1,0 +1,1300 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`S3ReplicationLifecycle Snapshot Destination stack Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "S3 replication destination: versioned SSE-KMS replica bucket in the DR region",
+  "Outputs": {
+    "DestinationBucketName": {
+      "Value": {
+        "Ref": "DestinationBucket4BECDB47",
+      },
+    },
+    "ReplicaKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ReplicaKey4DE8F013",
+          "Arn",
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-3",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "DestinationBucket4BECDB47",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DestinationBucket4BECDB47": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "BucketKeyEnabled": true,
+              "ServerSideEncryptionByDefault": {
+                "KMSMasterKeyID": {
+                  "Fn::GetAtt": [
+                    "ReplicaKey4DE8F013",
+                    "Arn",
+                  ],
+                },
+                "SSEAlgorithm": "aws:kms",
+              },
+            },
+          ],
+        },
+        "BucketName": {
+          "Fn::Join": [
+            "",
+            [
+              "example-test-s3repl-dst-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-3",
+            ],
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "replicas-to-glacier-ir",
+              "Status": "Enabled",
+              "Transitions": [
+                {
+                  "StorageClass": "GLACIER_IR",
+                  "TransitionInDays": 30,
+                },
+              ],
+            },
+            {
+              "Id": "expire-noncurrent-replicas",
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 120,
+              },
+              "Status": "Enabled",
+            },
+            {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7,
+              },
+              "Id": "abort-incomplete-multipart-upload",
+              "Status": "Enabled",
+            },
+            {
+              "ExpiredObjectDeleteMarker": true,
+              "Id": "remove-expired-delete-markers",
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled",
+        },
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DestinationBucketAutoDeleteObjectsCustomResource8ECA4428": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "DestinationBucketPolicyFCD81088",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "DestinationBucket4BECDB47",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DestinationBucketPolicyFCD81088": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "DestinationBucket4BECDB47",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DestinationBucket4BECDB47",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DestinationBucket4BECDB47",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DestinationBucket4BECDB47",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "DestinationBucket4BECDB47",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "ReplicaKey4DE8F013": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the S3 replicas in the DR region",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ReplicaKeyAliasED123300": {
+      "Properties": {
+        "AliasName": "alias/example-test-s3-replica",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "ReplicaKey4DE8F013",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`S3ReplicationLifecycle Snapshot Destination stack Resource types and counts 1`] = `
+{
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::S3::Bucket": 1,
+  "AWS::S3::BucketPolicy": 1,
+  "Custom::S3AutoDeleteObjects": 1,
+}
+`;
+
+exports[`S3ReplicationLifecycle Snapshot Source stack Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "S3 replication source: versioned SSE-KMS bucket with CRR (RTC), lifecycle rules and replication alarms",
+  "Outputs": {
+    "ReplicationRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ReplicationRoleCE149CEC",
+          "Arn",
+        ],
+      },
+    },
+    "SourceBucketName": {
+      "Value": {
+        "Ref": "SourceBucketDDD2130A",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F": {
+      "DependsOn": [
+        "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+      ],
+      "Properties": {
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "6dba3da2af96b69a187d689b326e5272b9abc8671c0427845a8bed243e02877d.zip",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda function for auto-deleting objects in ",
+              {
+                "Ref": "SourceBucketDDD2130A",
+              },
+              " S3 bucket.",
+            ],
+          ],
+        },
+        "Handler": "index.handler",
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+            "Arn",
+          ],
+        },
+        "Runtime": "nodejs24.x",
+        "Timeout": 900,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ReplicationAlarmsFailedReplicationAlarm40109CD6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "ReplicationAlarmsTopic495DDCAF",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "S3 replication from example-test-s3repl-src-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-1 failed for some objects (check the role, KMS key and destination).",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-s3-replication-failed-operations",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "DestinationBucket",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "example-test-s3repl-dst-",
+                  {
+                    "Ref": "AWS::AccountId",
+                  },
+                  "-ap-northeast-3",
+                ],
+              ],
+            },
+          },
+          {
+            "Name": "RuleId",
+            "Value": "replicate-all-to-dr",
+          },
+          {
+            "Name": "SourceBucket",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "example-test-s3repl-src-",
+                  {
+                    "Ref": "AWS::AccountId",
+                  },
+                  "-ap-northeast-1",
+                ],
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "OperationsFailedReplication",
+        "Namespace": "AWS/S3",
+        "OKActions": [
+          {
+            "Ref": "ReplicationAlarmsTopic495DDCAF",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ReplicationAlarmsReplicationLatencyAlarmF87F4D79": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "ReplicationAlarmsTopic495DDCAF",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "S3 replication from example-test-s3repl-src-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-1 is more than 900 s behind.",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-s3-replication-latency",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "DestinationBucket",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "example-test-s3repl-dst-",
+                  {
+                    "Ref": "AWS::AccountId",
+                  },
+                  "-ap-northeast-3",
+                ],
+              ],
+            },
+          },
+          {
+            "Name": "RuleId",
+            "Value": "replicate-all-to-dr",
+          },
+          {
+            "Name": "SourceBucket",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "example-test-s3repl-src-",
+                  {
+                    "Ref": "AWS::AccountId",
+                  },
+                  "-ap-northeast-1",
+                ],
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 2,
+        "MetricName": "ReplicationLatency",
+        "Namespace": "AWS/S3",
+        "OKActions": [
+          {
+            "Ref": "ReplicationAlarmsTopic495DDCAF",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 900,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ReplicationAlarmsTopic495DDCAF": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "ReplicationAlarmsTopicKey9F3043DF",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-s3-replication-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "ReplicationAlarmsTopicKey9F3043DF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the S3 replication alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ReplicationAlarmsTopicKeyAlias2D15DC80": {
+      "Properties": {
+        "AliasName": "alias/example-test-s3-replication-alarms",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "ReplicationAlarmsTopicKey9F3043DF",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "ReplicationAlarmsTopicPolicyE94B3CED": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "ReplicationAlarmsTopic495DDCAF",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "ReplicationAlarmsTopic495DDCAF",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "ReplicationAlarmsTopic495DDCAF",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "ReplicationAlarmsTopicopsexamplecomB0B660EB": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "ReplicationAlarmsTopic495DDCAF",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "ReplicationRoleCE149CEC": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "s3.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": {
+          "Fn::Join": [
+            "",
+            [
+              "S3 replication from example-test-s3repl-src-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-1 to example-test-s3repl-dst-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-3",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ReplicationRoleDefaultPolicy80AD15BB": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetReplicationConfiguration",
+                "s3:ListBucket",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceBucketDDD2130A",
+                  "Arn",
+                ],
+              },
+              "Sid": "SourceBucketConfiguration",
+            },
+            {
+              "Action": [
+                "s3:GetObjectVersionForReplication",
+                "s3:GetObjectVersionAcl",
+                "s3:GetObjectVersionTagging",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "SourceBucketDDD2130A",
+                        "Arn",
+                      ],
+                    },
+                    "/*",
+                  ],
+                ],
+              },
+              "Sid": "SourceObjectVersions",
+            },
+            {
+              "Action": [
+                "s3:ReplicateObject",
+                "s3:ReplicateDelete",
+                "s3:ReplicateTags",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":s3:::example-test-s3repl-dst-",
+                    {
+                      "Ref": "AWS::AccountId",
+                    },
+                    "-ap-northeast-3/*",
+                  ],
+                ],
+              },
+              "Sid": "DestinationReplicate",
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "s3.ap-northeast-1.amazonaws.com",
+                },
+                "StringLike": {
+                  "kms:EncryptionContext:aws:s3:arn": [
+                    {
+                      "Fn::GetAtt": [
+                        "SourceBucketDDD2130A",
+                        "Arn",
+                      ],
+                    },
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          {
+                            "Fn::GetAtt": [
+                              "SourceBucketDDD2130A",
+                              "Arn",
+                            ],
+                          },
+                          "/*",
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceKey54E02282",
+                  "Arn",
+                ],
+              },
+              "Sid": "DecryptSourceObjects",
+            },
+            {
+              "Action": [
+                "kms:Encrypt",
+                "kms:GenerateDataKey",
+              ],
+              "Condition": {
+                "ForAnyValue:StringEquals": {
+                  "kms:ResourceAliases": "alias/example-test-s3-replica",
+                },
+                "StringEquals": {
+                  "kms:ViaService": "s3.ap-northeast-3.amazonaws.com",
+                },
+                "StringLike": {
+                  "kms:EncryptionContext:aws:s3:arn": [
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition",
+                          },
+                          ":s3:::example-test-s3repl-dst-",
+                          {
+                            "Ref": "AWS::AccountId",
+                          },
+                          "-ap-northeast-3",
+                        ],
+                      ],
+                    },
+                    {
+                      "Fn::Join": [
+                        "",
+                        [
+                          "arn:",
+                          {
+                            "Ref": "AWS::Partition",
+                          },
+                          ":s3:::example-test-s3repl-dst-",
+                          {
+                            "Ref": "AWS::AccountId",
+                          },
+                          "-ap-northeast-3/*",
+                        ],
+                      ],
+                    },
+                  ],
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":kms:ap-northeast-3:123456789012:key/*",
+                  ],
+                ],
+              },
+              "Sid": "EncryptReplicas",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ReplicationRoleDefaultPolicy80AD15BB",
+        "Roles": [
+          {
+            "Ref": "ReplicationRoleCE149CEC",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SourceBucketAutoDeleteObjectsCustomResourceC68FC040": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "SourceBucketPolicy703DFBF9",
+      ],
+      "Properties": {
+        "BucketName": {
+          "Ref": "SourceBucketDDD2130A",
+        },
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::S3AutoDeleteObjects",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SourceBucketDDD2130A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "BucketKeyEnabled": true,
+              "ServerSideEncryptionByDefault": {
+                "KMSMasterKeyID": {
+                  "Fn::GetAtt": [
+                    "SourceKey54E02282",
+                    "Arn",
+                  ],
+                },
+                "SSEAlgorithm": "aws:kms",
+              },
+            },
+          ],
+        },
+        "BucketName": {
+          "Fn::Join": [
+            "",
+            [
+              "example-test-s3repl-src-",
+              {
+                "Ref": "AWS::AccountId",
+              },
+              "-ap-northeast-1",
+            ],
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "current-to-intelligent-tiering",
+              "Status": "Enabled",
+              "Transitions": [
+                {
+                  "StorageClass": "INTELLIGENT_TIERING",
+                  "TransitionInDays": 30,
+                },
+              ],
+            },
+            {
+              "Id": "noncurrent-to-glacier-ir-then-expire",
+              "NoncurrentVersionExpiration": {
+                "NewerNoncurrentVersions": 3,
+                "NoncurrentDays": 120,
+              },
+              "NoncurrentVersionTransitions": [
+                {
+                  "StorageClass": "GLACIER_IR",
+                  "TransitionInDays": 30,
+                },
+              ],
+              "Status": "Enabled",
+            },
+            {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 7,
+              },
+              "Id": "abort-incomplete-multipart-upload",
+              "Status": "Enabled",
+            },
+            {
+              "ExpiredObjectDeleteMarker": true,
+              "Id": "remove-expired-delete-markers",
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+        "ReplicationConfiguration": {
+          "Role": {
+            "Fn::GetAtt": [
+              "ReplicationRoleCE149CEC",
+              "Arn",
+            ],
+          },
+          "Rules": [
+            {
+              "DeleteMarkerReplication": {
+                "Status": "Enabled",
+              },
+              "Destination": {
+                "Bucket": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":s3:::example-test-s3repl-dst-",
+                      {
+                        "Ref": "AWS::AccountId",
+                      },
+                      "-ap-northeast-3",
+                    ],
+                  ],
+                },
+                "EncryptionConfiguration": {
+                  "ReplicaKmsKeyID": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition",
+                        },
+                        ":kms:ap-northeast-3:123456789012:alias/example-test-s3-replica",
+                      ],
+                    ],
+                  },
+                },
+                "Metrics": {
+                  "EventThreshold": {
+                    "Minutes": 15,
+                  },
+                  "Status": "Enabled",
+                },
+                "ReplicationTime": {
+                  "Status": "Enabled",
+                  "Time": {
+                    "Minutes": 15,
+                  },
+                },
+              },
+              "Filter": {
+                "Prefix": "",
+              },
+              "Id": "replicate-all-to-dr",
+              "SourceSelectionCriteria": {
+                "SseKmsEncryptedObjects": {
+                  "Status": "Enabled",
+                },
+              },
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "Tags": [
+          {
+            "Key": "aws-cdk:auto-delete-objects",
+            "Value": "true",
+          },
+        ],
+        "VersioningConfiguration": {
+          "Status": "Enabled",
+        },
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SourceBucketPolicy703DFBF9": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "SourceBucketDDD2130A",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": [
+                "s3:PutBucketPolicy",
+                "s3:GetBucket*",
+                "s3:List*",
+                "s3:DeleteObject*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "SourceBucketDDD2130A",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "SourceBucketDDD2130A",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "SourceKey54E02282": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the S3 source bucket",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SourceKeyAliasFD88EDE8": {
+      "Properties": {
+        "AliasName": "alias/example-test-s3-source",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "SourceKey54E02282",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`S3ReplicationLifecycle Snapshot Source stack Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 2,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 2,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::Function": 1,
+  "AWS::S3::Bucket": 1,
+  "AWS::S3::BucketPolicy": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "Custom::S3AutoDeleteObjects": 1,
+}
+`;
