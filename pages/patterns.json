@@ -191,6 +191,29 @@
     "articles": {}
   },
   {
+    "id": "elasticache-serverless-valkey",
+    "categories": ["api-backend", "cost"],
+    "title": "ElastiCache Serverless for Valkey: Usage Limits, IAM Auth and Cache-Aside",
+    "description": "ElastiCache Serverless for Valkey with the L1 CfnServerlessCache (no L2 in aws-cdk-lib): isolated subnets, TLS in transit and a customer managed KMS key at rest, data storage and ECPU-per-second usage limits as the cost ceiling with alarms before them, daily snapshots, RBAC with the default user switched off and an IAM-authenticated application user, a security group open on 6379 only to the consumer security group, and a Python Lambda in the VPC doing cache-aside over raw RESP with a SigV4 token. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "ElastiCache",
+      "ElastiCache Serverless",
+      "Valkey",
+      "IAM Authentication",
+      "Lambda",
+      "KMS",
+      "CloudWatch",
+      "Cost Optimization"
+    ],
+    "link": "elasticache-serverless-valkey",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "lambda-microvms-codex-appserver",
     "categories": ["generative-ai", "dev-environment"],
     "title": "Serverless Codex App Server on AWS Lambda MicroVMs",
