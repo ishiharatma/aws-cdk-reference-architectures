@@ -439,6 +439,25 @@
     "articles": {}
   },
   {
+    "id": "efs-lambda-shared-storage",
+    "categories": ["api-backend", "dev-environment"],
+    "title": "EFS Shared Storage for Lambda",
+    "description": "Encrypted Amazon EFS file system (elastic throughput, IA lifecycle, automatic backups) shared through an access point with a fixed POSIX user, mounted by a Python Lambda in isolated subnets with no NAT. TLS-only file system policy, no anonymous mounts, and NFS 2049 allowed only from the Lambda security group.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "EFS",
+      "Lambda",
+      "Storage",
+      "Security"
+    ],
+    "link": "efs-lambda-shared-storage",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "apigw-s3-stub",
     "categories": ["api-backend"],
     "title": "API Gateway + S3 Stub API",

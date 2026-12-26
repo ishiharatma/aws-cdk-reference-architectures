@@ -1,0 +1,701 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`EfsLambdaSharedStorageStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "AccessPointId": {
+      "Value": {
+        "Ref": "StorageFileSystemAccessPointF5BF1E1D",
+      },
+    },
+    "FileSystemId": {
+      "Value": {
+        "Ref": "StorageFileSystemFFD87EE1",
+      },
+    },
+    "FileSystemSecurityGroupId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "StorageSecurityGroupDB13F6CD",
+          "GroupId",
+        ],
+      },
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "ConsumerFunction1B019A9B",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "ConsumerFunction1B019A9B": {
+      "DependsOn": [
+        "ConsumerRoleDefaultPolicyE85495D8",
+        "ConsumerRoleE2904DDD",
+        "ConsumerSecurityGrouptoexampletestefslambdasharedstorageStorageSecurityGroupE17E6EF0204930D3884D",
+        "StorageFileSystemEfsMountTarget15753D317",
+        "StorageFileSystemEfsMountTarget2EE13E82B",
+        "StorageSecurityGroupfromexampletestefslambdasharedstorageConsumerSecurityGroup95CC36E52049A9373F89",
+        "VpcIsolatedSubnet1RouteTableAssociationD300FCBB",
+        "VpcIsolatedSubnet2RouteTableAssociationF7B18CCA",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import os
+import re
+from datetime import datetime, timezone
+
+ROOT = os.environ["MOUNT_PATH"]
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+MAX_READ_BYTES = 1024 * 1024
+
+
+def _path(event):
+    name = str(event.get("name", ""))
+    if not NAME.match(name):
+        raise ValueError("name must match " + NAME.pattern)
+    return os.path.join(ROOT, name)
+
+
+def handler(event, context):
+    action = event.get("action", "list")
+    if action == "write":
+        path = _path(event)
+        line = "%s %s %s\\n" % (datetime.now(timezone.utc).isoformat(), context.aws_request_id, event.get("content", ""))
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line)
+        return {"written": os.path.basename(path), "bytes": os.path.getsize(path)}
+    if action == "read":
+        path = _path(event)
+        with open(path, "r", encoding="utf-8") as f:
+            return {"name": os.path.basename(path), "content": f.read(MAX_READ_BYTES)}
+    if action == "list":
+        files = []
+        for entry in sorted(os.scandir(ROOT), key=lambda e: e.name):
+            if entry.is_file():
+                st = entry.stat()
+                files.append({"name": entry.name, "size": st.st_size, "uid": st.st_uid, "gid": st.st_gid})
+        return {"mountPath": ROOT, "processUid": os.getuid(), "processGid": os.getgid(), "files": files}
+    raise ValueError("action must be write, read or list: " + json.dumps(action))
+",
+        },
+        "Description": "Reads and writes files on the shared EFS access point",
+        "Environment": {
+          "Variables": {
+            "MOUNT_PATH": "/mnt/shared",
+          },
+        },
+        "FileSystemConfigs": [
+          {
+            "Arn": {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition",
+                  },
+                  ":elasticfilesystem:ap-northeast-1:123456789012:access-point/",
+                  {
+                    "Ref": "StorageFileSystemAccessPointF5BF1E1D",
+                  },
+                ],
+              ],
+            },
+            "LocalMountPath": "/mnt/shared",
+          },
+        ],
+        "FunctionName": "example-test-efs-file-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ConsumerLogGroup43100DBC",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerRoleE2904DDD",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.14",
+        "Timeout": 30,
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "ConsumerSecurityGroupA5B4FEF1",
+                "GroupId",
+              ],
+            },
+          ],
+          "SubnetIds": [
+            {
+              "Ref": "VpcIsolatedSubnet1SubnetE48C5737",
+            },
+            {
+              "Ref": "VpcIsolatedSubnet2Subnet16364B91",
+            },
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ConsumerLogGroup43100DBC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-efs-file-consumer",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerRoleDefaultPolicyE85495D8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "elasticfilesystem:ClientMount",
+              "Condition": {
+                "StringEquals": {
+                  "elasticfilesystem:AccessPointArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition",
+                        },
+                        ":elasticfilesystem:ap-northeast-1:123456789012:access-point/",
+                        {
+                          "Ref": "StorageFileSystemAccessPointF5BF1E1D",
+                        },
+                      ],
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": "elasticfilesystem:ClientWrite",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":elasticfilesystem:ap-northeast-1:123456789012:file-system/",
+                    {
+                      "Ref": "StorageFileSystemFFD87EE1",
+                    },
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerRoleDefaultPolicyE85495D8",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleE2904DDD",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ConsumerRoleE2904DDD": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of example-test-efs-file-consumer",
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerSecurityGroupA5B4FEF1": {
+      "Properties": {
+        "GroupDescription": "example-test-efs-file-consumer (egress NFS 2049 to the file system only)",
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "ConsumerSecurityGrouptoexampletestefslambdasharedstorageStorageSecurityGroupE17E6EF0204930D3884D": {
+      "Properties": {
+        "Description": "to exampletestefslambdasharedstorageStorageSecurityGroupE17E6EF0:2049",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "StorageSecurityGroupDB13F6CD",
+            "GroupId",
+          ],
+        },
+        "FromPort": 2049,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "ConsumerSecurityGroupA5B4FEF1",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 2049,
+      },
+      "Type": "AWS::EC2::SecurityGroupEgress",
+    },
+    "FlowLogGroup3E25AA51": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "StorageFileSystemAccessPointF5BF1E1D": {
+      "Properties": {
+        "AccessPointTags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Storage/FileSystem/AccessPoint",
+          },
+        ],
+        "FileSystemId": {
+          "Ref": "StorageFileSystemFFD87EE1",
+        },
+        "PosixUser": {
+          "Gid": "1001",
+          "Uid": "1001",
+        },
+        "RootDirectory": {
+          "CreationInfo": {
+            "OwnerGid": "1001",
+            "OwnerUid": "1001",
+            "Permissions": "750",
+          },
+          "Path": "/lambda",
+        },
+      },
+      "Type": "AWS::EFS::AccessPoint",
+    },
+    "StorageFileSystemEfsMountTarget15753D317": {
+      "Properties": {
+        "FileSystemId": {
+          "Ref": "StorageFileSystemFFD87EE1",
+        },
+        "SecurityGroups": [
+          {
+            "Fn::GetAtt": [
+              "StorageSecurityGroupDB13F6CD",
+              "GroupId",
+            ],
+          },
+        ],
+        "SubnetId": {
+          "Ref": "VpcIsolatedSubnet1SubnetE48C5737",
+        },
+      },
+      "Type": "AWS::EFS::MountTarget",
+    },
+    "StorageFileSystemEfsMountTarget2EE13E82B": {
+      "Properties": {
+        "FileSystemId": {
+          "Ref": "StorageFileSystemFFD87EE1",
+        },
+        "SecurityGroups": [
+          {
+            "Fn::GetAtt": [
+              "StorageSecurityGroupDB13F6CD",
+              "GroupId",
+            ],
+          },
+        ],
+        "SubnetId": {
+          "Ref": "VpcIsolatedSubnet2Subnet16364B91",
+        },
+      },
+      "Type": "AWS::EFS::MountTarget",
+    },
+    "StorageFileSystemFFD87EE1": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BackupPolicy": {
+          "Status": "ENABLED",
+        },
+        "Encrypted": true,
+        "FileSystemPolicy": {
+          "Statement": [
+            {
+              "Action": "*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Sid": "DenyUnencryptedTransport",
+            },
+            {
+              "Action": [
+                "elasticfilesystem:ClientWrite",
+                "elasticfilesystem:ClientRootAccess",
+              ],
+              "Condition": {
+                "Bool": {
+                  "elasticfilesystem:AccessedViaMountTarget": "true",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "*",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "FileSystemTags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-shared",
+          },
+        ],
+        "LifecyclePolicies": [
+          {
+            "TransitionToIA": "AFTER_30_DAYS",
+          },
+          {
+            "TransitionToPrimaryStorageClass": "AFTER_1_ACCESS",
+          },
+        ],
+        "PerformanceMode": "generalPurpose",
+        "ThroughputMode": "elastic",
+      },
+      "Type": "AWS::EFS::FileSystem",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "StorageSecurityGroupDB13F6CD": {
+      "Properties": {
+        "GroupDescription": "Mount targets of example-test-shared (NFS 2049 from consumer security groups only)",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "255.255.255.255/32",
+            "Description": "Disallow all traffic",
+            "FromPort": 252,
+            "IpProtocol": "icmp",
+            "ToPort": 86,
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "StorageSecurityGroupfromexampletestefslambdasharedstorageConsumerSecurityGroup95CC36E52049A9373F89": {
+      "Properties": {
+        "Description": "from exampletestefslambdasharedstorageConsumerSecurityGroup95CC36E5:2049",
+        "FromPort": 2049,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "StorageSecurityGroupDB13F6CD",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "ConsumerSecurityGroupA5B4FEF1",
+            "GroupId",
+          ],
+        },
+        "ToPort": 2049,
+      },
+      "Type": "AWS::EC2::SecurityGroupIngress",
+    },
+    "Vpc8378EB38": {
+      "Properties": {
+        "CidrBlock": "10.30.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "VpcFlowLog8FF33A73": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "VpcFlowLogIAMRole6A475D41",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "FlowLogGroup3E25AA51",
+        },
+        "ResourceId": {
+          "Ref": "Vpc8378EB38",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "REJECT",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "VpcFlowLogIAMRole6A475D41": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "VpcFlowLogIAMRoleDefaultPolicy406FB995": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:DescribeLogStreams",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FlowLogGroup3E25AA51",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "VpcFlowLogIAMRoleDefaultPolicy406FB995",
+        "Roles": [
+          {
+            "Ref": "VpcFlowLogIAMRole6A475D41",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "VpcIsolatedSubnet1RouteTable4771E3E5": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/IsolatedSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcIsolatedSubnet1RouteTableAssociationD300FCBB": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcIsolatedSubnet1RouteTable4771E3E5",
+        },
+        "SubnetId": {
+          "Ref": "VpcIsolatedSubnet1SubnetE48C5737",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcIsolatedSubnet1SubnetE48C5737": {
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.30.0.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/IsolatedSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "VpcIsolatedSubnet2RouteTable1D30AF7D": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/IsolatedSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcIsolatedSubnet2RouteTableAssociationF7B18CCA": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcIsolatedSubnet2RouteTable1D30AF7D",
+        },
+        "SubnetId": {
+          "Ref": "VpcIsolatedSubnet2Subnet16364B91",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcIsolatedSubnet2Subnet16364B91": {
+      "Properties": {
+        "AvailabilityZone": "dummy1b",
+        "CidrBlock": "10.30.1.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-efs-lambda-shared-storage/Vpc/IsolatedSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`EfsLambdaSharedStorageStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::RouteTable": 2,
+  "AWS::EC2::SecurityGroup": 2,
+  "AWS::EC2::SecurityGroupEgress": 1,
+  "AWS::EC2::SecurityGroupIngress": 1,
+  "AWS::EC2::Subnet": 2,
+  "AWS::EC2::SubnetRouteTableAssociation": 2,
+  "AWS::EC2::VPC": 1,
+  "AWS::EFS::AccessPoint": 1,
+  "AWS::EFS::FileSystem": 1,
+  "AWS::EFS::MountTarget": 2,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 2,
+}
+`;
