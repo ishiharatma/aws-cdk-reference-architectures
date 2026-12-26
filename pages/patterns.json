@@ -512,6 +512,27 @@
     }
   },
   {
+    "id": "eventbridge-scheduler-basics",
+    "categories": ["event-driven", "batch-file"],
+    "title": "EventBridge Scheduler Basics: cron in Your Time Zone, at(), Retries and DLQ",
+    "description": "Run scheduled jobs with EventBridge Scheduler and the CDK L2 constructs: a weekday cron evaluated in Asia/Tokyo with a flexible time window, a rate schedule, a one-time at() schedule, a schedule group, per-schedule retry policies (the defaults are 185 attempts / 24 h) with an SQS dead-letter queue, an SNS target and a universal ec2:stopInstances target without Lambda, and alarms on the DLQ. The README compares it with EventBridge rules and shows the at() Date pitfall that fires nine hours early. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "EventBridge Scheduler",
+      "Lambda",
+      "SQS",
+      "SNS",
+      "CloudWatch",
+      "Batch"
+    ],
+    "link": "eventbridge-scheduler-basics",
+    "difficulty": "beginner",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "vpc-peering",
     "categories": ["networking"],
     "title": "VPC Peering Connection",
