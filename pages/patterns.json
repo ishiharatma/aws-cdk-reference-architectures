@@ -837,6 +837,27 @@
     "articles": {}
   },
   {
+    "id": "sqs-lambda-dlq-redrive",
+    "categories": ["event-driven"],
+    "title": "Reliable SQS to Lambda processing with a DLQ and redrive",
+    "description": "An SQS standard queue consumed by Lambda with partial batch responses (ReportBatchItemFailures), batch size and batching window, maxConcurrency on the event source mapping instead of reserved concurrency, and a visibility timeout derived from the function timeout (6x + batching window). Poison messages move to a dead-letter queue after maxReceiveCount; the DLQ keeps messages longer than the source and accepts only that source through a redrive allow policy. Alarms on the oldest message age and on any DLQ message, SSE-SQS or a customer managed key, and an operator policy plus the StartMessageMoveTask commands to move messages back once the cause is fixed. Synth-verified.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "SQS",
+      "Lambda",
+      "CloudWatch",
+      "SNS",
+      "KMS",
+      "Serverless"
+    ],
+    "link": "sqs-lambda-dlq-redrive",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "waf-php2shell-mitigation",
     "categories": ["security-governance", "web-app"],
     "title": "AWS WAF mitigations for PHP2Shell (CVE-2026-109618 / 109619) verified on CloudFront and ALB",

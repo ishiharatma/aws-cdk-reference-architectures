@@ -1,0 +1,1364 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`SqsLambdaDlqRedriveStack Snapshot (SSE-KMS) Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "DeadLetterQueueArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "DeadLetterQueue9F481546",
+          "Arn",
+        ],
+      },
+    },
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "DeadLetterQueue9F481546",
+      },
+    },
+    "RedriveCommand": {
+      "Description": "Moves every DLQ message back to the queue it came from",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "aws sqs start-message-move-task --source-arn ",
+            {
+              "Fn::GetAtt": [
+                "DeadLetterQueue9F481546",
+                "Arn",
+              ],
+            },
+            " --max-number-of-messages-per-second 10",
+          ],
+        ],
+      },
+    },
+    "RedriveOperatorPolicyArn": {
+      "Value": {
+        "Ref": "RedriveOperatorPolicyC45441BF",
+      },
+    },
+    "SourceQueueUrl": {
+      "Value": {
+        "Ref": "SourceQueue6E809DF0",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-orders-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the alarm notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-orders-alarm-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "Consumer8D6BE417": {
+      "DependsOn": [
+        "ConsumerRoleDefaultPolicy2C8B36A4",
+        "ConsumerRoleACB9B9F3",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": """"SQS consumer that reports partial batch failures.
+
+The event source mapping has ReportBatchItemFailures enabled, so the function returns the IDs of the
+messages it could not process. Only those messages become visible again; the rest of the batch is
+deleted. Raising an exception instead would return the whole batch to the queue.
+
+Demo behaviour: a message body {"fail": true} (or a body that is not JSON) fails every time, so after
+maxReceiveCount receives it is moved to the dead-letter queue.
+
+SQS standard queues deliver at least once, so process_order must be idempotent: the same message can
+arrive twice, and a message whose batch partly failed can be retried after its side effects happened.
+"""
+import json
+import logging
+import os
+
+logger = logging.getLogger()
+logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
+
+
+class PermanentError(Exception):
+    """A message that will never succeed, however often it is retried."""
+
+
+def process_order(body, receive_count):
+    if body.get("fail"):
+        raise PermanentError("demo failure requested by the message")
+    # Real work goes here. Make it idempotent, e.g. a DynamoDB PutItem with
+    # ConditionExpression attribute_not_exists(pk) keyed by a business ID from the body.
+    logger.info(json.dumps({"processed": body.get("orderId"), "receiveCount": receive_count}))
+
+
+def handler(event, context):
+    failures = []
+    for record in event.get("Records", []):
+        message_id = record["messageId"]
+        receive_count = int(record.get("attributes", {}).get("ApproximateReceiveCount", "1"))
+        try:
+            body = json.loads(record["body"])
+            if not isinstance(body, dict):
+                raise PermanentError("body is not a JSON object")
+            process_order(body, receive_count)
+        except Exception as error:  # noqa: BLE001 - every failure is reported per message
+            logger.warning(json.dumps({
+                "failed": message_id,
+                "receiveCount": receive_count,
+                "error": f"{type(error).__name__}: {error}",
+            }))
+            failures.append({"itemIdentifier": message_id})
+    # An empty list means the whole batch succeeded. Returning None or an invalid shape counts as success
+    # for every message, so always return this structure.
+    return {"batchItemFailures": failures}
+",
+        },
+        "Description": "Processes orders and reports partial batch failures",
+        "FunctionName": "example-test-orders-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "ConsumerLogGroupA8C286BC",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerRoleACB9B9F3",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ConsumerLogGroupA8C286BC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-orders-consumer",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerRoleACB9B9F3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Consumer of the orders queue",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerRoleDefaultPolicy2C8B36A4": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConsumerLogGroupA8C286BC",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:ReceiveMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueUrl",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "QueueKey8E59F72C",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerRoleDefaultPolicy2C8B36A4",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleACB9B9F3",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ConsumerSqsEventSourceexampletestsqslambdadlqredriveSourceQueue6B10A09434248908": {
+      "Properties": {
+        "BatchSize": 10,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "SourceQueue6E809DF0",
+            "Arn",
+          ],
+        },
+        "FunctionName": {
+          "Ref": "Consumer8D6BE417",
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures",
+        ],
+        "MaximumBatchingWindowInSeconds": 5,
+        "ScalingConfig": {
+          "MaximumConcurrency": 5,
+        },
+      },
+      "Type": "AWS::Lambda::EventSourceMapping",
+    },
+    "DeadLetterQueue9F481546": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-orders-dlq",
+        "RedriveAllowPolicy": {
+          "redrivePermission": "byQueue",
+          "sourceQueueArns": [
+            {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition",
+                  },
+                  ":sqs:ap-northeast-1:123456789012:example-test-orders",
+                ],
+              ],
+            },
+          ],
+        },
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeadLetterQueueAlarm48D9D867": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "example-test-orders-dlq has messages that failed 3 times. Read them, fix the cause, then move them back with aws sqs start-message-move-task.",
+        "AlarmName": "example-test-orders-dlq-not-empty",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "DeadLetterQueue9F481546",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "DeadLetterQueuePolicyB1FB890C": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeadLetterQueue9F481546",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "DeadLetterQueue9F481546",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OldestMessageAgeAlarmA0D8ABE5": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "The oldest message in example-test-orders is older than 300 s. Check the consumer errors and throttles, and whether maxConcurrency is too low for the traffic.",
+        "AlarmName": "example-test-orders-oldest-message-age",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "SourceQueue6E809DF0",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "ApproximateAgeOfOldestMessage",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 300,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "QueueKey8E59F72C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the orders queue and its dead-letter queue",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "QueueKeyAlias52947AD4": {
+      "Properties": {
+        "AliasName": "alias/example-test-orders-queue",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "RedriveOperatorPolicyC45441BF": {
+      "Properties": {
+        "Description": "Inspect the orders DLQ and move its messages back to the source queue",
+        "ManagedPolicyName": "example-test-orders-dlq-redrive",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sqs:StartMessageMoveTask",
+                "sqs:ListMessageMoveTasks",
+                "sqs:CancelMessageMoveTask",
+                "sqs:ReceiveMessage",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeadLetterQueue9F481546",
+                  "Arn",
+                ],
+              },
+              "Sid": "ReadAndMoveFromDlq",
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+              "Sid": "SendBackToSource",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "QueueKey8E59F72C",
+                  "Arn",
+                ],
+              },
+              "Sid": "UseQueueKey",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::ManagedPolicy",
+    },
+    "SourceQueue6E809DF0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-orders",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "DeadLetterQueue9F481546",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 185,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SourceQueuePolicy48A0B5DC": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "SourceQueue6E809DF0",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`SqsLambdaDlqRedriveStack Snapshot (SSE-KMS) Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 2,
+  "AWS::IAM::ManagedPolicy": 1,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::EventSourceMapping": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 2,
+  "AWS::SQS::QueuePolicy": 2,
+}
+`;
+
+exports[`SqsLambdaDlqRedriveStack Snapshot (SSE-SQS) Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "DeadLetterQueueArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "DeadLetterQueue9F481546",
+          "Arn",
+        ],
+      },
+    },
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "DeadLetterQueue9F481546",
+      },
+    },
+    "RedriveCommand": {
+      "Description": "Moves every DLQ message back to the queue it came from",
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "aws sqs start-message-move-task --source-arn ",
+            {
+              "Fn::GetAtt": [
+                "DeadLetterQueue9F481546",
+                "Arn",
+              ],
+            },
+            " --max-number-of-messages-per-second 10",
+          ],
+        ],
+      },
+    },
+    "RedriveOperatorPolicyArn": {
+      "Value": {
+        "Ref": "RedriveOperatorPolicyC45441BF",
+      },
+    },
+    "SourceQueueUrl": {
+      "Value": {
+        "Ref": "SourceQueue6E809DF0",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-orders-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the alarm notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-orders-alarm-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "Consumer8D6BE417": {
+      "DependsOn": [
+        "ConsumerRoleDefaultPolicy2C8B36A4",
+        "ConsumerRoleACB9B9F3",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": """"SQS consumer that reports partial batch failures.
+
+The event source mapping has ReportBatchItemFailures enabled, so the function returns the IDs of the
+messages it could not process. Only those messages become visible again; the rest of the batch is
+deleted. Raising an exception instead would return the whole batch to the queue.
+
+Demo behaviour: a message body {"fail": true} (or a body that is not JSON) fails every time, so after
+maxReceiveCount receives it is moved to the dead-letter queue.
+
+SQS standard queues deliver at least once, so process_order must be idempotent: the same message can
+arrive twice, and a message whose batch partly failed can be retried after its side effects happened.
+"""
+import json
+import logging
+import os
+
+logger = logging.getLogger()
+logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
+
+
+class PermanentError(Exception):
+    """A message that will never succeed, however often it is retried."""
+
+
+def process_order(body, receive_count):
+    if body.get("fail"):
+        raise PermanentError("demo failure requested by the message")
+    # Real work goes here. Make it idempotent, e.g. a DynamoDB PutItem with
+    # ConditionExpression attribute_not_exists(pk) keyed by a business ID from the body.
+    logger.info(json.dumps({"processed": body.get("orderId"), "receiveCount": receive_count}))
+
+
+def handler(event, context):
+    failures = []
+    for record in event.get("Records", []):
+        message_id = record["messageId"]
+        receive_count = int(record.get("attributes", {}).get("ApproximateReceiveCount", "1"))
+        try:
+            body = json.loads(record["body"])
+            if not isinstance(body, dict):
+                raise PermanentError("body is not a JSON object")
+            process_order(body, receive_count)
+        except Exception as error:  # noqa: BLE001 - every failure is reported per message
+            logger.warning(json.dumps({
+                "failed": message_id,
+                "receiveCount": receive_count,
+                "error": f"{type(error).__name__}: {error}",
+            }))
+            failures.append({"itemIdentifier": message_id})
+    # An empty list means the whole batch succeeded. Returning None or an invalid shape counts as success
+    # for every message, so always return this structure.
+    return {"batchItemFailures": failures}
+",
+        },
+        "Description": "Processes orders and reports partial batch failures",
+        "FunctionName": "example-test-orders-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "ConsumerLogGroupA8C286BC",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerRoleACB9B9F3",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ConsumerLogGroupA8C286BC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-orders-consumer",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerRoleACB9B9F3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Consumer of the orders queue",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerRoleDefaultPolicy2C8B36A4": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConsumerLogGroupA8C286BC",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:ReceiveMessage",
+                "sqs:ChangeMessageVisibility",
+                "sqs:GetQueueUrl",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerRoleDefaultPolicy2C8B36A4",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleACB9B9F3",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ConsumerSqsEventSourceexampletestsqslambdadlqredriveSourceQueue6B10A09434248908": {
+      "Properties": {
+        "BatchSize": 10,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "SourceQueue6E809DF0",
+            "Arn",
+          ],
+        },
+        "FunctionName": {
+          "Ref": "Consumer8D6BE417",
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures",
+        ],
+        "MaximumBatchingWindowInSeconds": 5,
+        "ScalingConfig": {
+          "MaximumConcurrency": 5,
+        },
+      },
+      "Type": "AWS::Lambda::EventSourceMapping",
+    },
+    "DeadLetterQueue9F481546": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-orders-dlq",
+        "RedriveAllowPolicy": {
+          "redrivePermission": "byQueue",
+          "sourceQueueArns": [
+            {
+              "Fn::Join": [
+                "",
+                [
+                  "arn:",
+                  {
+                    "Ref": "AWS::Partition",
+                  },
+                  ":sqs:ap-northeast-1:123456789012:example-test-orders",
+                ],
+              ],
+            },
+          ],
+        },
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeadLetterQueueAlarm48D9D867": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "example-test-orders-dlq has messages that failed 3 times. Read them, fix the cause, then move them back with aws sqs start-message-move-task.",
+        "AlarmName": "example-test-orders-dlq-not-empty",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "DeadLetterQueue9F481546",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "DeadLetterQueuePolicyB1FB890C": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeadLetterQueue9F481546",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "DeadLetterQueue9F481546",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OldestMessageAgeAlarmA0D8ABE5": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "The oldest message in example-test-orders is older than 300 s. Check the consumer errors and throttles, and whether maxConcurrency is too low for the traffic.",
+        "AlarmName": "example-test-orders-oldest-message-age",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "SourceQueue6E809DF0",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "ApproximateAgeOfOldestMessage",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 300,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "RedriveOperatorPolicyC45441BF": {
+      "Properties": {
+        "Description": "Inspect the orders DLQ and move its messages back to the source queue",
+        "ManagedPolicyName": "example-test-orders-dlq-redrive",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "sqs:StartMessageMoveTask",
+                "sqs:ListMessageMoveTasks",
+                "sqs:CancelMessageMoveTask",
+                "sqs:ReceiveMessage",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeadLetterQueue9F481546",
+                  "Arn",
+                ],
+              },
+              "Sid": "ReadAndMoveFromDlq",
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+              "Sid": "SendBackToSource",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::ManagedPolicy",
+    },
+    "SourceQueue6E809DF0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-orders",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "DeadLetterQueue9F481546",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 185,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SourceQueuePolicy48A0B5DC": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SourceQueue6E809DF0",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "SourceQueue6E809DF0",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`SqsLambdaDlqRedriveStack Snapshot (SSE-SQS) Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 2,
+  "AWS::IAM::ManagedPolicy": 1,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::EventSourceMapping": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 2,
+  "AWS::SQS::QueuePolicy": 2,
+}
+`;
