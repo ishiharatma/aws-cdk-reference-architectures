@@ -1,0 +1,490 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`KmsSecretsParameterBasicsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "ConfigReaderFunctionName": {
+      "Value": {
+        "Ref": "ConfigReaderB5184C53",
+      },
+    },
+    "KeyAlias": {
+      "Value": "alias/example-test-app-config",
+    },
+    "ParameterNames": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            {
+              "Ref": "LogLevelParameter6CAF8EC6",
+            },
+            ",",
+            {
+              "Ref": "FeatureFlagsParameterF2FA2F76",
+            },
+          ],
+        ],
+      },
+    },
+    "SecretArn": {
+      "Value": {
+        "Ref": "AppSecretFAB5164C",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AppConfigKey0729CC8D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the example-test application secrets and SecureString parameters",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:Encrypt",
+                "kms:ReEncrypt*",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "secretsmanager.ap-northeast-1.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:CreateGrant",
+                "kms:DescribeKey",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "secretsmanager.ap-northeast-1.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": "secretsmanager.ap-northeast-1.amazonaws.com",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::GetAtt": [
+                    "ConfigReaderRoleDE799A34",
+                    "Arn",
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PendingWindowInDays": 7,
+        "RotationPeriodInDays": 365,
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AppConfigKeyAliasC335DD54": {
+      "Properties": {
+        "AliasName": "alias/example-test-app-config",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AppConfigKey0729CC8D",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AppSecretFAB5164C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Credentials used by the example-test application",
+        "GenerateSecretString": {
+          "ExcludePunctuation": true,
+          "GenerateStringKey": "password",
+          "PasswordLength": 32,
+          "SecretStringTemplate": "{"username":"app_user"}",
+        },
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "AppConfigKey0729CC8D",
+            "Arn",
+          ],
+        },
+        "Name": "example-test/app/credentials",
+      },
+      "Type": "AWS::SecretsManager::Secret",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConfigReaderB5184C53": {
+      "DependsOn": [
+        "ConfigReaderRoleDefaultPolicy65DF7B7B",
+        "ConfigReaderRoleDE799A34",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": """"Reads the app secret and parameters. Never logs or returns a secret value."""
+import json
+import os
+import time
+import urllib.parse
+import urllib.request
+
+import boto3
+
+SECRET_ID = os.environ["SECRET_ARN"]
+PARAMETER_NAMES = [n for n in os.environ.get("PARAMETER_NAMES", "").split(",") if n]
+SECURE_PARAMETER_NAME = os.environ.get("SECURE_PARAMETER_NAME", "")
+CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "300"))
+# Set by CDK only when the Parameters and Secrets Lambda Extension layer is attached
+EXTENSION_PORT = os.environ.get("PARAMETERS_SECRETS_EXTENSION_HTTP_PORT")
+
+# Clients and cache live outside the handler so that warm invocations reuse them
+_secrets = boto3.client("secretsmanager")
+_ssm = boto3.client("ssm")
+_cache = {}
+
+
+def _cached(key, loader):
+    now = time.time()
+    hit = _cache.get(key)
+    if hit and now - hit[0] < CACHE_TTL_SECONDS:
+        return hit[1]
+    value = loader()
+    _cache[key] = (now, value)
+    return value
+
+
+def _from_extension(path):
+    # The extension caches values itself; the session token proves the caller is this function
+    request = urllib.request.Request(
+        f"http://localhost:{EXTENSION_PORT}{path}",
+        headers={"X-Aws-Parameters-Secrets-Token": os.environ["AWS_SESSION_TOKEN"]},
+    )
+    with urllib.request.urlopen(request, timeout=3) as response:
+        return json.loads(response.read())
+
+
+def get_secret_string():
+    if EXTENSION_PORT:
+        query = urllib.parse.quote(SECRET_ID, safe="")
+        return _from_extension(f"/secretsmanager/get?secretId={query}")["SecretString"]
+    return _cached("secret", lambda: _secrets.get_secret_value(SecretId=SECRET_ID)["SecretString"])
+
+
+def get_parameter(name, decrypt=False):
+    if EXTENSION_PORT:
+        query = urllib.parse.quote(name, safe="")
+        flag = "true" if decrypt else "false"
+        return _from_extension(f"/systemsmanager/parameters/get?name={query}&withDecryption={flag}")["Parameter"]["Value"]
+    return _cached(
+        f"param:{name}:{decrypt}",
+        lambda: _ssm.get_parameter(Name=name, WithDecryption=decrypt)["Parameter"]["Value"],
+    )
+
+
+def handler(event, context):
+    secret = json.loads(get_secret_string())
+    result = {
+        "source": "extension" if EXTENSION_PORT else "sdk",
+        # Only metadata about the secret: key names and the password length
+        "secretKeys": sorted(secret.keys()),
+        "passwordLength": len(secret.get("password", "")),
+        "parameters": {name: get_parameter(name) for name in PARAMETER_NAMES},
+    }
+    if SECURE_PARAMETER_NAME:
+        result["secureParameterLength"] = len(get_parameter(SECURE_PARAMETER_NAME, decrypt=True))
+    print(json.dumps({"message": "configuration loaded", "source": result["source"]}))
+    return result
+",
+        },
+        "Description": "Reads the app secret and parameters (returns metadata only)",
+        "Environment": {
+          "Variables": {
+            "CACHE_TTL_SECONDS": "300",
+            "PARAMETER_NAMES": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "LogLevelParameter6CAF8EC6",
+                  },
+                  ",",
+                  {
+                    "Ref": "FeatureFlagsParameterF2FA2F76",
+                  },
+                ],
+              ],
+            },
+            "SECRET_ARN": {
+              "Ref": "AppSecretFAB5164C",
+            },
+          },
+        },
+        "FunctionName": "example-test-config-reader",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ConfigReaderLogGroupB1D22B6D",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConfigReaderRoleDE799A34",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ConfigReaderLogGroupB1D22B6D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-config-reader",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConfigReaderRoleDE799A34": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Reads the app secret and parameters",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConfigReaderRoleDefaultPolicy65DF7B7B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConfigReaderLogGroupB1D22B6D",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "AppSecretFAB5164C",
+              },
+            },
+            {
+              "Action": [
+                "ssm:DescribeParameters",
+                "ssm:GetParameters",
+                "ssm:GetParameter",
+                "ssm:GetParameterHistory",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":ssm:ap-northeast-1:123456789012:parameter",
+                    {
+                      "Ref": "LogLevelParameter6CAF8EC6",
+                    },
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": [
+                "ssm:DescribeParameters",
+                "ssm:GetParameters",
+                "ssm:GetParameter",
+                "ssm:GetParameterHistory",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":ssm:ap-northeast-1:123456789012:parameter",
+                    {
+                      "Ref": "FeatureFlagsParameterF2FA2F76",
+                    },
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConfigReaderRoleDefaultPolicy65DF7B7B",
+        "Roles": [
+          {
+            "Ref": "ConfigReaderRoleDE799A34",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "FeatureFlagsParameterF2FA2F76": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Feature flags as JSON (advanced tier)",
+        "Name": "/example/test/app/feature-flags",
+        "Tier": "Advanced",
+        "Type": "String",
+        "Value": "{"newCheckout":false,"darkMode":true}",
+      },
+      "Type": "AWS::SSM::Parameter",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "LogLevelParameter6CAF8EC6": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Application log level (plain configuration, not a secret)",
+        "Name": "/example/test/app/log-level",
+        "Tier": "Standard",
+        "Type": "String",
+        "Value": "INFO",
+      },
+      "Type": "AWS::SSM::Parameter",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`KmsSecretsParameterBasicsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SSM::Parameter": 2,
+  "AWS::SecretsManager::Secret": 1,
+}
+`;

@@ -754,6 +754,29 @@
       "articles": {}
   },
   {
+    "id": "kms-secrets-parameter-basics",
+    "categories": ["basics", "security-governance"],
+    "title": "KMS, Secrets Manager & Parameter Store Basics: Where to Keep Configuration and Secrets",
+    "description": "A customer managed KMS key with rotation and an alias (and what the default key policy's root statement really means: delegation to IAM), a Secrets Manager secret whose password is generated at deploy time and encrypted with the key, standard- and advanced-tier Parameter Store String parameters, and why CDK cannot create a SecureString (CloudFormation limitation) and how to import one created with the CLI. An inline Python Lambda reads them with least privilege (grantRead, kms:Decrypt only via Secrets Manager) through the SDK with caching or the optional Parameters and Secrets Lambda Extension. Unit tests show the anti-pattern of secrets in environment variables failing synth with checkSecretUsage. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "KMS",
+      "Secrets Manager",
+      "Parameter Store",
+      "SSM",
+      "Lambda",
+      "Python",
+      "IAM",
+      "Security"
+    ],
+    "link": "kms-secrets-parameter-basics",
+    "difficulty": "beginner",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "transfer-sftp-custom-idp",
     "categories": ["batch-file", "security-governance"],
     "title": "Transfer Family SFTP with a Custom Identity Provider: SSH Key Auth + Source IP Allow List",
