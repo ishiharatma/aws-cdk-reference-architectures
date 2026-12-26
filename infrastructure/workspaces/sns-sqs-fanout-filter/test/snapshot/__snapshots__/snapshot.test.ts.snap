@@ -1,0 +1,2498 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`SnsSqsFanoutFilterStack Snapshot (FIFO) Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "SubscriptionDlqUrl": {
+      "Value": {
+        "Ref": "SubscriptionDlqA3321C3E",
+      },
+    },
+    "TopicArn": {
+      "Value": {
+        "Ref": "FanoutTopic37571A53",
+      },
+    },
+    "auditQueueUrl": {
+      "Value": {
+        "Ref": "AuditQueue1D3C234B",
+      },
+    },
+    "highvalueQueueUrl": {
+      "Value": {
+        "Ref": "HighValueQueue05BBCD1F",
+      },
+    },
+    "ordersQueueUrl": {
+      "Value": {
+        "Ref": "OrdersQueue3DFA1D51",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "DisplayName": "Fan-out alarms",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-fanout-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "AuditDlqAF43A62C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-audit-dlq.fifo",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AuditDlqDepthD518B665": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in AuditDlq",
+        "AlarmName": "example-test-fanout-AuditDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "AuditDlqAF43A62C",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "AuditDlqPolicy039E65A8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditDlqAF43A62C",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "AuditDlqAF43A62C",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "AuditQueue1D3C234B": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-audit.fifo",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "AuditDlqAF43A62C",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AuditQueuePolicyAD440BFB": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditQueue1D3C234B",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditQueue1D3C234B",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "AuditQueue1D3C234B",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "AuditQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE9830B181F2": {
+      "DependsOn": [
+        "AuditQueuePolicyAD440BFB",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "AuditQueue1D3C234B",
+            "Arn",
+          ],
+        },
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "ConsumerLogGroupA8C286BC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-orders-consumer",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerRoleACB9B9F3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Orders queue consumer",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerRoleDefaultPolicy2C8B36A4": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConsumerLogGroupA8C286BC",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:ChangeMessageVisibility",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+                "sqs:ReceiveMessage",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "QueueKey8E59F72C",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerRoleDefaultPolicy2C8B36A4",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleACB9B9F3",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "FanoutTopic37571A53": {
+      "Properties": {
+        "ContentBasedDeduplication": true,
+        "DisplayName": "Fan-out topic",
+        "FifoTopic": true,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-fanout.fifo",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "FanoutTopicPolicy141FFAF9": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "FanoutTopic37571A53",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "FanoutTopic37571A53",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "FilteredOutInvalidAttributesBEAEBC82": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Publishers sent message attributes that the filter policies cannot evaluate (for example a string where a number is expected)",
+        "AlarmName": "example-test-fanout-FilteredOutInvalidAttributes",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "TopicName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FanoutTopic37571A53",
+                "TopicName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "NumberOfNotificationsFilteredOut-InvalidAttributes",
+        "Namespace": "AWS/SNS",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HighValueDlqDepth4506671E": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in HighValueDlq",
+        "AlarmName": "example-test-fanout-HighValueDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "HighValueDlqF592EEEF",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HighValueDlqF592EEEF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-high-value-dlq.fifo",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "HighValueDlqPolicy4E0B2811": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueDlqF592EEEF",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "HighValueDlqF592EEEF",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "HighValueQueue05BBCD1F": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-high-value.fifo",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "HighValueDlqF592EEEF",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "HighValueQueuePolicyCF48CF6F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueQueue05BBCD1F",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueQueue05BBCD1F",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "HighValueQueue05BBCD1F",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "HighValueQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE98DD2A4BF6": {
+      "DependsOn": [
+        "HighValueQueuePolicyCF48CF6F",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "HighValueQueue05BBCD1F",
+            "Arn",
+          ],
+        },
+        "FilterPolicy": {
+          "amount": [
+            {
+              "numeric": [
+                ">=",
+                100000,
+              ],
+            },
+          ],
+          "currency": [
+            "JPY",
+            "USD",
+          ],
+        },
+        "FilterPolicyScope": "MessageBody",
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "NotificationsFailedA4F12A72": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "SNS could not deliver to a subscriber queue (check the subscription DLQ, queue policy and key policy)",
+        "AlarmName": "example-test-fanout-NotificationsFailed",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "TopicName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FanoutTopic37571A53",
+                "TopicName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "NumberOfNotificationsFailed",
+        "Namespace": "AWS/SNS",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "OrdersConsumerF7E9FD2E": {
+      "DependsOn": [
+        "ConsumerRoleDefaultPolicy2C8B36A4",
+        "ConsumerRoleACB9B9F3",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": "
+import json
+import logging
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+
+def handler(event, context):
+    failures = []
+    for record in event.get("Records", []):
+        try:
+            # Raw message delivery: the body is the published message itself, not an SNS envelope
+            body = json.loads(record["body"])
+            attributes = record.get("messageAttributes", {})
+            event_type = attributes.get("eventType", {}).get("stringValue")
+            logger.info(json.dumps({"messageId": record["messageId"], "eventType": event_type, "orderId": body.get("orderId")}))
+        except Exception:  # noqa: BLE001 - report the message as failed and keep the rest of the batch
+            logger.exception("failed to process %s", record["messageId"])
+            failures.append({"itemIdentifier": record["messageId"]})
+    return {"batchItemFailures": failures}
+",
+        },
+        "FunctionName": "example-test-orders-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ConsumerLogGroupA8C286BC",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerRoleACB9B9F3",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "OrdersConsumerSqsEventSourceexampletestsnssqsfanoutfilterOrdersQueueAC727F6E436E142D": {
+      "Properties": {
+        "BatchSize": 10,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "OrdersQueue3DFA1D51",
+            "Arn",
+          ],
+        },
+        "FunctionName": {
+          "Ref": "OrdersConsumerF7E9FD2E",
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures",
+        ],
+      },
+      "Type": "AWS::Lambda::EventSourceMapping",
+    },
+    "OrdersDlq16CD0DA3": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-orders-dlq.fifo",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrdersDlqDepthB465E7D8": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in OrdersDlq",
+        "AlarmName": "example-test-fanout-OrdersDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "OrdersDlq16CD0DA3",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "OrdersDlqPolicy92ACC843": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersDlq16CD0DA3",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "OrdersDlq16CD0DA3",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OrdersQueue3DFA1D51": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-orders.fifo",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "OrdersDlq16CD0DA3",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrdersQueuePolicy060934B1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "OrdersQueue3DFA1D51",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OrdersQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE9885E16613": {
+      "DependsOn": [
+        "OrdersQueuePolicy060934B1",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "OrdersQueue3DFA1D51",
+            "Arn",
+          ],
+        },
+        "FilterPolicy": {
+          "eventType": [
+            {
+              "prefix": "order.",
+            },
+          ],
+        },
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "PublisherPolicyACFA53F5": {
+      "Properties": {
+        "Description": "Publish to the fan-out topic (attach to producers)",
+        "ManagedPolicyName": "example-test-fanout-publisher",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "FanoutTopic37571A53",
+              },
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "sns.",
+                        {
+                          "Ref": "AWS::Region",
+                        },
+                        ".amazonaws.com",
+                      ],
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "TopicKeyB2E0C9CB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::ManagedPolicy",
+    },
+    "QueueKey8E59F72C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the subscriber queues and their dead-letter queues",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey",
+              ],
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "QueueKeyAlias52947AD4": {
+      "Properties": {
+        "AliasName": "alias/example-test-fanout-queues",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "SubscriptionDlqA3321C3E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "FifoQueue": true,
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-fanout-subscription-dlq.fifo",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SubscriptionDlqDepthCA17BAC6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in SubscriptionDlq",
+        "AlarmName": "example-test-fanout-SubscriptionDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "SubscriptionDlqA3321C3E",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "SubscriptionDlqPolicyA695D28B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubscriptionDlqA3321C3E",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubscriptionDlqA3321C3E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "SubscriptionDlqA3321C3E",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "TopicKeyAlias7728FB4F": {
+      "Properties": {
+        "AliasName": "alias/example-test-fanout-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "TopicKeyB2E0C9CB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the fan-out topic and the alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarmsToUseTheKey",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`SnsSqsFanoutFilterStack Snapshot (FIFO) Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 6,
+  "AWS::IAM::ManagedPolicy": 1,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::EventSourceMapping": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 4,
+  "AWS::SNS::Topic": 2,
+  "AWS::SNS::TopicPolicy": 2,
+  "AWS::SQS::Queue": 7,
+  "AWS::SQS::QueuePolicy": 7,
+}
+`;
+
+exports[`SnsSqsFanoutFilterStack Snapshot (STANDARD) Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "SubscriptionDlqUrl": {
+      "Value": {
+        "Ref": "SubscriptionDlqA3321C3E",
+      },
+    },
+    "TopicArn": {
+      "Value": {
+        "Ref": "FanoutTopic37571A53",
+      },
+    },
+    "auditQueueUrl": {
+      "Value": {
+        "Ref": "AuditQueue1D3C234B",
+      },
+    },
+    "highvalueQueueUrl": {
+      "Value": {
+        "Ref": "HighValueQueue05BBCD1F",
+      },
+    },
+    "ordersQueueUrl": {
+      "Value": {
+        "Ref": "OrdersQueue3DFA1D51",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "DisplayName": "Fan-out alarms",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-fanout-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "AuditDlqAF43A62C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-audit-dlq",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AuditDlqDepthD518B665": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in AuditDlq",
+        "AlarmName": "example-test-fanout-AuditDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "AuditDlqAF43A62C",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "AuditDlqPolicy039E65A8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditDlqAF43A62C",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "AuditDlqAF43A62C",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "AuditQueue1D3C234B": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-audit",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "AuditDlqAF43A62C",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AuditQueuePolicyAD440BFB": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditQueue1D3C234B",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "AuditQueue1D3C234B",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "AuditQueue1D3C234B",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "AuditQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE9830B181F2": {
+      "DependsOn": [
+        "AuditQueuePolicyAD440BFB",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "AuditQueue1D3C234B",
+            "Arn",
+          ],
+        },
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "ConsumerLogGroupA8C286BC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-orders-consumer",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerRoleACB9B9F3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Orders queue consumer",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerRoleDefaultPolicy2C8B36A4": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConsumerLogGroupA8C286BC",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:ChangeMessageVisibility",
+                "sqs:DeleteMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+                "sqs:ReceiveMessage",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "kms:Decrypt",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "QueueKey8E59F72C",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerRoleDefaultPolicy2C8B36A4",
+        "Roles": [
+          {
+            "Ref": "ConsumerRoleACB9B9F3",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "FanoutTopic37571A53": {
+      "Properties": {
+        "DisplayName": "Fan-out topic",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-fanout",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "FanoutTopicPolicy141FFAF9": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "FanoutTopic37571A53",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "FanoutTopic37571A53",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "FilteredOutInvalidAttributesBEAEBC82": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Publishers sent message attributes that the filter policies cannot evaluate (for example a string where a number is expected)",
+        "AlarmName": "example-test-fanout-FilteredOutInvalidAttributes",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "TopicName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FanoutTopic37571A53",
+                "TopicName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "NumberOfNotificationsFilteredOut-InvalidAttributes",
+        "Namespace": "AWS/SNS",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HighValueDlqDepth4506671E": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in HighValueDlq",
+        "AlarmName": "example-test-fanout-HighValueDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "HighValueDlqF592EEEF",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HighValueDlqF592EEEF": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-high-value-dlq",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "HighValueDlqPolicy4E0B2811": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueDlqF592EEEF",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "HighValueDlqF592EEEF",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "HighValueQueue05BBCD1F": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-high-value",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "HighValueDlqF592EEEF",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "HighValueQueuePolicyCF48CF6F": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueQueue05BBCD1F",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "HighValueQueue05BBCD1F",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "HighValueQueue05BBCD1F",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "HighValueQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE98DD2A4BF6": {
+      "DependsOn": [
+        "HighValueQueuePolicyCF48CF6F",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "HighValueQueue05BBCD1F",
+            "Arn",
+          ],
+        },
+        "FilterPolicy": {
+          "amount": [
+            {
+              "numeric": [
+                ">=",
+                100000,
+              ],
+            },
+          ],
+          "currency": [
+            "JPY",
+            "USD",
+          ],
+        },
+        "FilterPolicyScope": "MessageBody",
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "NotificationsFailedA4F12A72": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "SNS could not deliver to a subscriber queue (check the subscription DLQ, queue policy and key policy)",
+        "AlarmName": "example-test-fanout-NotificationsFailed",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "TopicName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FanoutTopic37571A53",
+                "TopicName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "NumberOfNotificationsFailed",
+        "Namespace": "AWS/SNS",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "OrdersConsumerF7E9FD2E": {
+      "DependsOn": [
+        "ConsumerRoleDefaultPolicy2C8B36A4",
+        "ConsumerRoleACB9B9F3",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": "
+import json
+import logging
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+
+def handler(event, context):
+    failures = []
+    for record in event.get("Records", []):
+        try:
+            # Raw message delivery: the body is the published message itself, not an SNS envelope
+            body = json.loads(record["body"])
+            attributes = record.get("messageAttributes", {})
+            event_type = attributes.get("eventType", {}).get("stringValue")
+            logger.info(json.dumps({"messageId": record["messageId"], "eventType": event_type, "orderId": body.get("orderId")}))
+        except Exception:  # noqa: BLE001 - report the message as failed and keep the rest of the batch
+            logger.exception("failed to process %s", record["messageId"])
+            failures.append({"itemIdentifier": record["messageId"]})
+    return {"batchItemFailures": failures}
+",
+        },
+        "FunctionName": "example-test-orders-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ConsumerLogGroupA8C286BC",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerRoleACB9B9F3",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "OrdersConsumerSqsEventSourceexampletestsnssqsfanoutfilterOrdersQueueAC727F6E436E142D": {
+      "Properties": {
+        "BatchSize": 10,
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "OrdersQueue3DFA1D51",
+            "Arn",
+          ],
+        },
+        "FunctionName": {
+          "Ref": "OrdersConsumerF7E9FD2E",
+        },
+        "FunctionResponseTypes": [
+          "ReportBatchItemFailures",
+        ],
+      },
+      "Type": "AWS::Lambda::EventSourceMapping",
+    },
+    "OrdersDlq16CD0DA3": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-orders-dlq",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrdersDlqDepthB465E7D8": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in OrdersDlq",
+        "AlarmName": "example-test-fanout-OrdersDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "OrdersDlq16CD0DA3",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "OrdersDlqPolicy92ACC843": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersDlq16CD0DA3",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "OrdersDlq16CD0DA3",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OrdersQueue3DFA1D51": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 345600,
+        "QueueName": "example-test-orders",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "OrdersDlq16CD0DA3",
+              "Arn",
+            ],
+          },
+          "maxReceiveCount": 3,
+        },
+        "VisibilityTimeout": 180,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrdersQueuePolicy060934B1": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersQueue3DFA1D51",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "OrdersQueue3DFA1D51",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "OrdersQueueexampletestsnssqsfanoutfilterFanoutTopicEF74CE9885E16613": {
+      "DependsOn": [
+        "OrdersQueuePolicy060934B1",
+      ],
+      "Properties": {
+        "Endpoint": {
+          "Fn::GetAtt": [
+            "OrdersQueue3DFA1D51",
+            "Arn",
+          ],
+        },
+        "FilterPolicy": {
+          "eventType": [
+            {
+              "prefix": "order.",
+            },
+          ],
+        },
+        "Protocol": "sqs",
+        "RawMessageDelivery": true,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "SubscriptionDlqA3321C3E",
+              "Arn",
+            ],
+          },
+        },
+        "TopicArn": {
+          "Ref": "FanoutTopic37571A53",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "PublisherPolicyACFA53F5": {
+      "Properties": {
+        "Description": "Publish to the fan-out topic (attach to producers)",
+        "ManagedPolicyName": "example-test-fanout-publisher",
+        "Path": "/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "FanoutTopic37571A53",
+              },
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "kms:ViaService": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "sns.",
+                        {
+                          "Ref": "AWS::Region",
+                        },
+                        ".amazonaws.com",
+                      ],
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "TopicKeyB2E0C9CB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::ManagedPolicy",
+    },
+    "QueueKey8E59F72C": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the subscriber queues and their dead-letter queues",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey",
+              ],
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "QueueKeyAlias52947AD4": {
+      "Properties": {
+        "AliasName": "alias/example-test-fanout-queues",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "SubscriptionDlqA3321C3E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "KmsDataKeyReusePeriodSeconds": 300,
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "QueueKey8E59F72C",
+            "Arn",
+          ],
+        },
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-fanout-subscription-dlq",
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SubscriptionDlqDepthCA17BAC6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "Messages are waiting in SubscriptionDlq",
+        "AlarmName": "example-test-fanout-SubscriptionDlqDepth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "SubscriptionDlqA3321C3E",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "SubscriptionDlqPolicyA695D28B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubscriptionDlqA3321C3E",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Ref": "FanoutTopic37571A53",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "sns.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "SubscriptionDlqA3321C3E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "SubscriptionDlqA3321C3E",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "TopicKeyAlias7728FB4F": {
+      "Properties": {
+        "AliasName": "alias/example-test-fanout-topic",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "TopicKeyB2E0C9CB",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "TopicKeyB2E0C9CB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the fan-out topic and the alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": "arn:aws:iam::123456789012:root",
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId",
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarmsToUseTheKey",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`SnsSqsFanoutFilterStack Snapshot (STANDARD) Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 6,
+  "AWS::IAM::ManagedPolicy": 1,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::EventSourceMapping": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 4,
+  "AWS::SNS::Topic": 2,
+  "AWS::SNS::TopicPolicy": 2,
+  "AWS::SQS::Queue": 7,
+  "AWS::SQS::QueuePolicy": 7,
+}
+`;
