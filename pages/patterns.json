@@ -520,6 +520,23 @@
     }
   },
   {
+    "id": "lambda-basics",
+    "categories": ["basics", "api-backend"],
+    "title": "Lambda Basics with CDK",
+    "description": "Your first Lambda function done right: own log group and role, live alias on a published version, IAM-auth Function URL, async retries with an SQS on-failure destination, and Errors/Throttles alarms.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Lambda",
+      "Serverless"
+    ],
+    "link": "lambda-basics",
+    "difficulty": "beginner",
+    "level": 100,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "iam-basics",
     "categories": ["basics", "security-governance"],
     "title": "IAM Basics with CDK",

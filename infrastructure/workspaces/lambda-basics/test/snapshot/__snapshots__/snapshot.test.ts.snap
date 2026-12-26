@@ -1,0 +1,518 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`LambdaBasicsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "AliasArn": {
+      "Value": {
+        "Ref": "LiveAlias9B8FFEA9",
+      },
+    },
+    "FailureQueueUrl": {
+      "Value": {
+        "Ref": "FailureQueue4F308C52",
+      },
+    },
+    "FunctionName": {
+      "Value": {
+        "Ref": "Function76856677",
+      },
+    },
+    "FunctionUrl": {
+      "Description": "Function URL (IAM auth, sign with SigV4)",
+      "Value": {
+        "Fn::GetAtt": [
+          "LiveAliasFunctionUrl52AE00E9",
+          "FunctionUrl",
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "TopicName": "example-test-lambda-basics-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "AsyncFailuresAlarm8C991539": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "Async events of example-test-hello failed every attempt and are waiting in ",
+              {
+                "Fn::GetAtt": [
+                  "FailureQueue4F308C52",
+                  "QueueName",
+                ],
+              },
+              ".",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-hello-async-failures",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "FailureQueue4F308C52",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ErrorsAlarm39B3548B": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "example-test-hello returned errors (unhandled exceptions or timeouts).",
+        "AlarmName": "example-test-hello-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Function76856677",
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ExecutionRole605A040B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of example-test-hello",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ExecutionRoleDefaultPolicyA5B92313": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "LogGroupF5B46931",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FailureQueue4F308C52",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ExecutionRoleDefaultPolicyA5B92313",
+        "Roles": [
+          {
+            "Ref": "ExecutionRole605A040B",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "FailureQueue4F308C52": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-hello-async-failures",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "FailureQueuePolicy42243A53": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FailureQueue4F308C52",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "FailureQueue4F308C52",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "Function76856677": {
+      "DependsOn": [
+        "ExecutionRoleDefaultPolicyA5B92313",
+        "ExecutionRole605A040B",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import logging
+import os
+
+logger = logging.getLogger()
+GREETING = os.environ["GREETING"]
+
+
+def handler(event, context):
+    # Function URL requests carry requestContext.http; direct (sync or async) invocations carry the raw payload
+    http = (event.get("requestContext") or {}).get("http")
+    if http is None and event.get("fail"):
+        # Lets you try the async retries and the on-failure destination on purpose
+        raise RuntimeError("Failure requested by the event")
+    body = {
+        "message": GREETING,
+        "version": os.environ["AWS_LAMBDA_FUNCTION_VERSION"],
+        "requestId": context.aws_request_id,
+    }
+    logger.info("handled", extra={"source": "url" if http else "invoke", "path": http.get("path") if http else None})
+    if http is None:
+        return body
+    return {"statusCode": 200, "headers": {"content-type": "application/json"}, "body": json.dumps(body)}
+",
+        },
+        "Description": "Lambda basics sample function",
+        "Environment": {
+          "Variables": {
+            "GREETING": "Hello from test",
+          },
+        },
+        "FunctionName": "example-test-hello",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "ApplicationLogLevel": "INFO",
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "LogGroupF5B46931",
+          },
+          "SystemLogLevel": "WARN",
+        },
+        "MemorySize": 256,
+        "ReservedConcurrentExecutions": 5,
+        "Role": {
+          "Fn::GetAtt": [
+            "ExecutionRole605A040B",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.13",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "FunctionCurrentVersion4E2B2261cabeb4ca9cbe56b8d11365188dbfc692": {
+      "Metadata": {
+        "aws:cdk:do-not-refactor": true,
+      },
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Function76856677",
+        },
+      },
+      "Type": "AWS::Lambda::Version",
+    },
+    "LiveAlias9B8FFEA9": {
+      "Properties": {
+        "Description": "Alias that callers use; move it to roll forward or back",
+        "FunctionName": {
+          "Ref": "Function76856677",
+        },
+        "FunctionVersion": {
+          "Fn::GetAtt": [
+            "FunctionCurrentVersion4E2B2261cabeb4ca9cbe56b8d11365188dbfc692",
+            "Version",
+          ],
+        },
+        "Name": "live",
+      },
+      "Type": "AWS::Lambda::Alias",
+    },
+    "LiveAliasEventInvokeConfig47E144D9": {
+      "Properties": {
+        "DestinationConfig": {
+          "OnFailure": {
+            "Destination": {
+              "Fn::GetAtt": [
+                "FailureQueue4F308C52",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "FunctionName": {
+          "Ref": "Function76856677",
+        },
+        "MaximumEventAgeInSeconds": 3600,
+        "MaximumRetryAttempts": 2,
+        "Qualifier": {
+          "Fn::Select": [
+            7,
+            {
+              "Fn::Split": [
+                ":",
+                {
+                  "Ref": "LiveAlias9B8FFEA9",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "LiveAliasFunctionUrl52AE00E9": {
+      "DependsOn": [
+        "LiveAlias9B8FFEA9",
+      ],
+      "Properties": {
+        "AuthType": "AWS_IAM",
+        "Qualifier": "live",
+        "TargetFunctionArn": {
+          "Fn::GetAtt": [
+            "Function76856677",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Url",
+    },
+    "LogGroupF5B46931": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-hello",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ThrottlesAlarmE43723A6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "example-test-hello was throttled (concurrency limit reached).",
+        "AlarmName": "example-test-hello-throttles",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "Function76856677",
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Throttles",
+        "Namespace": "AWS/Lambda",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`LambdaBasicsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 3,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::Lambda::Alias": 1,
+  "AWS::Lambda::EventInvokeConfig": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Lambda::Url": 1,
+  "AWS::Lambda::Version": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+}
+`;
