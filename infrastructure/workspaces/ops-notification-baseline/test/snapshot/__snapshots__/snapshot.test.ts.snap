@@ -1,0 +1,1555 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`OpsNotificationBaseline Snapshot Complete CloudFormation template snapshot (global) 1`] = `
+{
+  "Description": "us-east-1 operations notifications (AWS Health of global services, console sign-in)",
+  "Outputs": {
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "NotificationDeadLetterQueueF4646466",
+      },
+    },
+    "NotificationTopicArn": {
+      "Value": {
+        "Ref": "NotificationTopicC6E25629",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "NotificationDeadLetterAlarmA126AF67": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicC6E25629",
+          },
+        ],
+        "AlarmDescription": "EventBridge could not deliver an operations notification to SNS. Read the message attributes (ERROR_CODE, ERROR_MESSAGE) in the dead-letter queue, fix the cause, then redrive or purge the queue.",
+        "AlarmName": "example-test-ops-notification-dlq-not-empty",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "NotificationDeadLetterQueueF4646466",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "NotificationDeadLetterQueueF4646466": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-ops-notification-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationDeadLetterQueuePolicy5C6DCE23": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesHealthIssue1FBC2DEF",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineGlobalRulesHealthIssue83D7112A",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesHealthScheduledChange31547BC8",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineGlobalRulesHealthScheduledChange976A35B6",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesRootSignIn7AB47351",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineGlobalRulesRootSignIn2774C945",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "NotificationDeadLetterQueueF4646466",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "NotificationTopicC6E25629": {
+      "Properties": {
+        "DisplayName": "example-test operations",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey1713A353",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-ops-notification",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "NotificationTopicKey1713A353": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the operations notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromevents",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromcloudwatch",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationTopicKeyAlias611E3C56": {
+      "Properties": {
+        "AliasName": "alias/example-test-ops-notification",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey1713A353",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "NotificationTopicPolicy71FCD286": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "2",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "NotificationTopicC6E25629",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "NotificationTopicopsexamplecomBBA96FF0": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "NotificationTopicC6E25629",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "RulesHealthIssue1FBC2DEF": {
+      "Properties": {
+        "Description": "AWS Health issues (service events affecting this account)",
+        "EventPattern": {
+          "detail": {
+            "eventTypeCategory": [
+              "issue",
+            ],
+          },
+          "detail-type": [
+            "AWS Health Event",
+          ],
+          "source": [
+            "aws.health",
+          ],
+        },
+        "Name": "example-test-ops-health-issue",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-eventDescription-0--latestDescription": "$.detail.eventDescription[0].latestDescription",
+                "detail-eventTypeCode": "$.detail.eventTypeCode",
+                "detail-service": "$.detail.service",
+                "detail-startTime": "$.detail.startTime",
+                "region": "$.region",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[HIGH] AWS Health: a service issue affects this account"
+"Account: <account> / Region: <region>"
+"Service: <detail-service> / Event: <detail-eventTypeCode>"
+"Affected: <resources>"
+"Start: <detail-startTime>"
+"Description: <detail-eventDescription-0--latestDescription>"
+"Time: <time>"
+"What to do: Check the AWS Health Dashboard for the affected resources and fail over or wait for recovery."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesHealthScheduledChange31547BC8": {
+      "Properties": {
+        "Description": "AWS Health scheduled changes (maintenance, retirement, required upgrades)",
+        "EventPattern": {
+          "detail": {
+            "eventTypeCategory": [
+              "scheduledChange",
+            ],
+          },
+          "detail-type": [
+            "AWS Health Event",
+          ],
+          "source": [
+            "aws.health",
+          ],
+        },
+        "Name": "example-test-ops-health-scheduled-change",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-eventDescription-0--latestDescription": "$.detail.eventDescription[0].latestDescription",
+                "detail-eventTypeCode": "$.detail.eventTypeCode",
+                "detail-service": "$.detail.service",
+                "detail-startTime": "$.detail.startTime",
+                "region": "$.region",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[MEDIUM] AWS Health: scheduled change"
+"Account: <account> / Region: <region>"
+"Service: <detail-service> / Event: <detail-eventTypeCode>"
+"Affected: <resources>"
+"Start: <detail-startTime>"
+"Description: <detail-eventDescription-0--latestDescription>"
+"Time: <time>"
+"What to do: Plan the change before the start time (e.g. stop/start a retiring instance, schedule the upgrade)."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesRootSignIn7AB47351": {
+      "Properties": {
+        "Description": "AWS console sign-ins by the root user",
+        "EventPattern": {
+          "detail": {
+            "userIdentity": {
+              "type": [
+                "Root",
+              ],
+            },
+          },
+          "detail-type": [
+            "AWS Console Sign In via CloudTrail",
+          ],
+          "source": [
+            "aws.signin",
+          ],
+        },
+        "Name": "example-test-ops-root-sign-in",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-additionalEventData-MFAUsed": "$.detail.additionalEventData.MFAUsed",
+                "detail-responseElements-ConsoleLogin": "$.detail.responseElements.ConsoleLogin",
+                "detail-sourceIPAddress": "$.detail.sourceIPAddress",
+                "detail-userAgent": "$.detail.userAgent",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[CRITICAL] The root user signed in to the AWS console"
+"Account: <account> / Region: <region>"
+"Result: <detail-responseElements-ConsoleLogin> / MFA used: <detail-additionalEventData-MFAUsed>"
+"Source IP: <detail-sourceIPAddress>"
+"User agent: <detail-userAgent>"
+"Time: <time>"
+"What to do: Confirm who signed in and why. If nobody expected it, reset the root password, check the MFA device and review CloudTrail."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`OpsNotificationBaseline Snapshot Complete CloudFormation template snapshot (home) 1`] = `
+{
+  "Description": "Account-level operations notifications (AWS Health, Backup, ACM, EC2, RDS, GuardDuty, sign-in)",
+  "Outputs": {
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "NotificationDeadLetterQueueF4646466",
+      },
+    },
+    "NotificationTopicArn": {
+      "Value": {
+        "Ref": "NotificationTopicC6E25629",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "NotificationDeadLetterAlarmA126AF67": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicC6E25629",
+          },
+        ],
+        "AlarmDescription": "EventBridge could not deliver an operations notification to SNS. Read the message attributes (ERROR_CODE, ERROR_MESSAGE) in the dead-letter queue, fix the cause, then redrive or purge the queue.",
+        "AlarmName": "example-test-ops-notification-dlq-not-empty",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "NotificationDeadLetterQueueF4646466",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "NotificationDeadLetterQueueF4646466": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-ops-notification-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationDeadLetterQueuePolicy5C6DCE23": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesHealthIssue1FBC2DEF",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesHealthIssue5C370E7E",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesHealthScheduledChange31547BC8",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesHealthScheduledChangeFEF952C6",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesBackupJobFailure9091689C",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesBackupJobFailure0F1B07E3",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesAcmCertificateExpiration7D6A9144",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesAcmCertificateExpirationB963BC61",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesEc2InstanceStateEB20E19C",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesEc2InstanceStateE07EF4BD",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesRdsEvent012BB1AF",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesRdsEvent732C077F",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesGuardDutyFindingE098A618",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesGuardDutyFinding395BCBC4",
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "RulesRootSignIn7AB47351",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleOpsNotificationBaselineTestOpsNotificationBaselineRulesRootSignIn927EB0A3",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "NotificationDeadLetterQueueF4646466",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "NotificationTopicC6E25629": {
+      "Properties": {
+        "DisplayName": "example-test operations",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey1713A353",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-ops-notification",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "NotificationTopicKey1713A353": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the operations notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromevents",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowPublishFromcloudwatch",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationTopicKeyAlias611E3C56": {
+      "Properties": {
+        "AliasName": "alias/example-test-ops-notification",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey1713A353",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "NotificationTopicPolicy71FCD286": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicC6E25629",
+              },
+              "Sid": "2",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "NotificationTopicC6E25629",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "NotificationTopicopsexamplecomBBA96FF0": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "NotificationTopicC6E25629",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "RulesAcmCertificateExpiration7D6A9144": {
+      "Properties": {
+        "Description": "ACM certificates approaching expiration",
+        "EventPattern": {
+          "detail-type": [
+            "ACM Certificate Approaching Expiration",
+          ],
+          "source": [
+            "aws.acm",
+          ],
+        },
+        "Name": "example-test-ops-acm-certificate-expiration",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-CommonName": "$.detail.CommonName",
+                "detail-DaysToExpiry": "$.detail.DaysToExpiry",
+                "region": "$.region",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[MEDIUM] ACM: a certificate is approaching expiration"
+"Account: <account> / Region: <region>"
+"Certificate: <detail-CommonName> (<resources>)"
+"Days to expiry: <detail-DaysToExpiry>"
+"Time: <time>"
+"What to do: Imported certificates must be re-imported; for ACM-issued ones check why managed renewal is not completing (DNS validation record, CAA)."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesBackupJobFailure9091689C": {
+      "Properties": {
+        "Description": "AWS Backup backup, copy and restore jobs that failed, were aborted or expired",
+        "EventPattern": {
+          "detail": {
+            "state": [
+              "FAILED",
+              "ABORTED",
+              "EXPIRED",
+            ],
+          },
+          "detail-type": [
+            "Backup Job State Change",
+            "Copy Job State Change",
+            "Restore Job State Change",
+          ],
+          "source": [
+            "aws.backup",
+          ],
+        },
+        "Name": "example-test-ops-backup-job-failure",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-backupVaultName": "$.detail.backupVaultName",
+                "detail-resourceArn": "$.detail.resourceArn",
+                "detail-resourceType": "$.detail.resourceType",
+                "detail-state": "$.detail.state",
+                "detail-statusMessage": "$.detail.statusMessage",
+                "detail-type": "$.detail-type",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[HIGH] AWS Backup: a job did not complete"
+"Account: <account> / Region: <region>"
+"Job: <detail-type> -> <detail-state>"
+"Resource: <detail-resourceArn> (<detail-resourceType>)"
+"Vault: <detail-backupVaultName>"
+"Message: <detail-statusMessage>"
+"Time: <time>"
+"What to do: Open the job in the AWS Backup console, fix the cause (permissions, resource state) and run an on-demand backup."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesEc2InstanceStateEB20E19C": {
+      "Properties": {
+        "Description": "EC2 instances entering stopped, terminated",
+        "EventPattern": {
+          "detail": {
+            "state": [
+              "stopped",
+              "terminated",
+            ],
+          },
+          "detail-type": [
+            "EC2 Instance State-change Notification",
+          ],
+          "source": [
+            "aws.ec2",
+          ],
+        },
+        "Name": "example-test-ops-ec2-instance-state",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-instance-id": "$.detail.instance-id",
+                "detail-state": "$.detail.state",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[LOW] EC2: instance state changed"
+"Account: <account> / Region: <region>"
+"Instance: <detail-instance-id> -> <detail-state>"
+"Time: <time>"
+"What to do: If nobody stopped it on purpose, check the instance status checks and the CloudTrail event that changed its state."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesGuardDutyFindingE098A618": {
+      "Properties": {
+        "Description": "GuardDuty findings with severity >= 7",
+        "EventPattern": {
+          "detail": {
+            "severity": [
+              {
+                "numeric": [
+                  ">=",
+                  7,
+                ],
+              },
+            ],
+          },
+          "detail-type": [
+            "GuardDuty Finding",
+          ],
+          "source": [
+            "aws.guardduty",
+          ],
+        },
+        "Name": "example-test-ops-guard-duty-finding",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-id": "$.detail.id",
+                "detail-resource-resourceType": "$.detail.resource.resourceType",
+                "detail-severity": "$.detail.severity",
+                "detail-title": "$.detail.title",
+                "detail-type": "$.detail.type",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[HIGH] GuardDuty: high severity finding"
+"Account: <account> / Region: <region>"
+"Finding: <detail-title>"
+"Type: <detail-type> / Severity: <detail-severity>"
+"Resource type: <detail-resource-resourceType> / Finding ID: <detail-id>"
+"Time: <time>"
+"What to do: Open the finding in the GuardDuty console and follow the remediation for its type; isolate the resource if it is compromised."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesHealthIssue1FBC2DEF": {
+      "Properties": {
+        "Description": "AWS Health issues (service events affecting this account)",
+        "EventPattern": {
+          "detail": {
+            "eventTypeCategory": [
+              "issue",
+            ],
+          },
+          "detail-type": [
+            "AWS Health Event",
+          ],
+          "source": [
+            "aws.health",
+          ],
+        },
+        "Name": "example-test-ops-health-issue",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-eventDescription-0--latestDescription": "$.detail.eventDescription[0].latestDescription",
+                "detail-eventTypeCode": "$.detail.eventTypeCode",
+                "detail-service": "$.detail.service",
+                "detail-startTime": "$.detail.startTime",
+                "region": "$.region",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[HIGH] AWS Health: a service issue affects this account"
+"Account: <account> / Region: <region>"
+"Service: <detail-service> / Event: <detail-eventTypeCode>"
+"Affected: <resources>"
+"Start: <detail-startTime>"
+"Description: <detail-eventDescription-0--latestDescription>"
+"Time: <time>"
+"What to do: Check the AWS Health Dashboard for the affected resources and fail over or wait for recovery."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesHealthScheduledChange31547BC8": {
+      "Properties": {
+        "Description": "AWS Health scheduled changes (maintenance, retirement, required upgrades)",
+        "EventPattern": {
+          "detail": {
+            "eventTypeCategory": [
+              "scheduledChange",
+            ],
+          },
+          "detail-type": [
+            "AWS Health Event",
+          ],
+          "source": [
+            "aws.health",
+          ],
+        },
+        "Name": "example-test-ops-health-scheduled-change",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-eventDescription-0--latestDescription": "$.detail.eventDescription[0].latestDescription",
+                "detail-eventTypeCode": "$.detail.eventTypeCode",
+                "detail-service": "$.detail.service",
+                "detail-startTime": "$.detail.startTime",
+                "region": "$.region",
+                "resources": "$.resources",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[MEDIUM] AWS Health: scheduled change"
+"Account: <account> / Region: <region>"
+"Service: <detail-service> / Event: <detail-eventTypeCode>"
+"Affected: <resources>"
+"Start: <detail-startTime>"
+"Description: <detail-eventDescription-0--latestDescription>"
+"Time: <time>"
+"What to do: Plan the change before the start time (e.g. stop/start a retiring instance, schedule the upgrade)."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesRdsEvent012BB1AF": {
+      "Properties": {
+        "Description": "RDS DB instance and cluster events: failure, failover, low storage",
+        "EventPattern": {
+          "detail": {
+            "EventCategories": [
+              "failure",
+              "failover",
+              "low storage",
+            ],
+          },
+          "detail-type": [
+            "RDS DB Instance Event",
+            "RDS DB Cluster Event",
+          ],
+          "source": [
+            "aws.rds",
+          ],
+        },
+        "Name": "example-test-ops-rds-event",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-EventCategories": "$.detail.EventCategories",
+                "detail-EventID": "$.detail.EventID",
+                "detail-Message": "$.detail.Message",
+                "detail-SourceIdentifier": "$.detail.SourceIdentifier",
+                "detail-SourceType": "$.detail.SourceType",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[HIGH] RDS: database event"
+"Account: <account> / Region: <region>"
+"Source: <detail-SourceIdentifier> (<detail-SourceType>)"
+"Category: <detail-EventCategories> / Event ID: <detail-EventID>"
+"Message: <detail-Message>"
+"Time: <time>"
+"What to do: Look up the event ID in the RDS event documentation and check the database status and recent events in the console."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "RulesRootSignIn7AB47351": {
+      "Properties": {
+        "Description": "AWS console sign-ins by the root user",
+        "EventPattern": {
+          "detail": {
+            "userIdentity": {
+              "type": [
+                "Root",
+              ],
+            },
+          },
+          "detail-type": [
+            "AWS Console Sign In via CloudTrail",
+          ],
+          "source": [
+            "aws.signin",
+          ],
+        },
+        "Name": "example-test-ops-root-sign-in",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Ref": "NotificationTopicC6E25629",
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "NotificationDeadLetterQueueF4646466",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "InputTransformer": {
+              "InputPathsMap": {
+                "account": "$.account",
+                "detail-additionalEventData-MFAUsed": "$.detail.additionalEventData.MFAUsed",
+                "detail-responseElements-ConsoleLogin": "$.detail.responseElements.ConsoleLogin",
+                "detail-sourceIPAddress": "$.detail.sourceIPAddress",
+                "detail-userAgent": "$.detail.userAgent",
+                "region": "$.region",
+                "time": "$.time",
+              },
+              "InputTemplate": ""[CRITICAL] The root user signed in to the AWS console"
+"Account: <account> / Region: <region>"
+"Result: <detail-responseElements-ConsoleLogin> / MFA used: <detail-additionalEventData-MFAUsed>"
+"Source IP: <detail-sourceIPAddress>"
+"User agent: <detail-userAgent>"
+"Time: <time>"
+"What to do: Confirm who signed in and why. If nobody expected it, reset the root password, check the MFA device and review CloudTrail."",
+            },
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 86400,
+              "MaximumRetryAttempts": 8,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`OpsNotificationBaseline Snapshot Resource types and counts (global) 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 1,
+  "AWS::Events::Rule": 3,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+}
+`;
+
+exports[`OpsNotificationBaseline Snapshot Resource types and counts (home) 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 1,
+  "AWS::Events::Rule": 8,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+}
+`;

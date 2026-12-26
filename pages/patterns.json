@@ -1062,6 +1062,29 @@
     "articles": {}
   },
   {
+    "id": "ops-notification-baseline",
+    "categories": ["monitoring-ops"],
+    "title": "Operations Notification Baseline: Account-Level Events in One Readable Topic",
+    "description": "Account-level EventBridge rules for AWS Health issues and scheduled changes (with a us-east-1 stack for global services and root sign-in), AWS Backup job failures, ACM certificate expiration, EC2 instance state, RDS failure/failover events, GuardDuty findings of severity 7 or more and optional Security Hub critical findings. Input transformers turn each event into a readable message (severity, resource, Region, what to do) sent to a KMS-encrypted SNS topic, with an SQS dead-letter queue on every target and an alarm on it. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "EventBridge",
+      "AWS Health",
+      "GuardDuty",
+      "AWS Backup",
+      "ACM",
+      "SNS",
+      "KMS",
+      "Monitoring"
+    ],
+    "link": "ops-notification-baseline",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "s3-event-stepfunctions-batch",
     "categories": ["batch-file", "event-driven"],
     "title": "S3 Event to Batch: A File Arrival Starts a Batch on a Resident Server",
