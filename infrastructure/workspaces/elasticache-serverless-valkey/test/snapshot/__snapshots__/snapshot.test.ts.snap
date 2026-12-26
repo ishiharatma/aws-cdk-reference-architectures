@@ -1,0 +1,998 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`ElastiCacheServerlessValkeyStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "AlarmTopicArn": {
+      "Value": {
+        "Ref": "AlarmTopicD01E77F9",
+      },
+    },
+    "AppUserName": {
+      "Value": "app-user",
+    },
+    "CacheEndpoint": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            {
+              "Fn::GetAtt": [
+                "Cache",
+                "Endpoint.Address",
+              ],
+            },
+            ":",
+            {
+              "Fn::GetAtt": [
+                "Cache",
+                "Endpoint.Port",
+              ],
+            },
+          ],
+        ],
+      },
+    },
+    "CacheName": {
+      "Value": "example-test-valkey",
+    },
+    "ConsumerFunctionName": {
+      "Value": {
+        "Ref": "ConsumerFunction40CB859D",
+      },
+    },
+    "ConsumerSecurityGroupId": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ConsumerSecurityGroup0F89597E",
+          "GroupId",
+        ],
+      },
+    },
+    "ReaderEndpoint": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            {
+              "Fn::GetAtt": [
+                "Cache",
+                "ReaderEndpoint.Address",
+              ],
+            },
+            ":",
+            {
+              "Fn::GetAtt": [
+                "Cache",
+                "ReaderEndpoint.Port",
+              ],
+            },
+          ],
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "AlarmTopicD01E77F9": {
+      "Properties": {
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-valkey-alarms",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "AlarmTopicKey57B0D3A7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the Valkey alarm topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "AlarmTopicKeyAlias2A4BDA2D": {
+      "Properties": {
+        "AliasName": "alias/example-test-valkey-alarms",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "AlarmTopicKey57B0D3A7",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "AlarmTopicPolicy309DB5F8": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "AlarmTopicD01E77F9",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "AlarmTopicopsexamplecom7B0F70A1": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "AlarmTopicD01E77F9",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "AppUser": {
+      "Properties": {
+        "AccessString": "on ~app:* -@all +@read +@write +@connection",
+        "AuthenticationMode": {
+          "Type": "iam",
+        },
+        "Engine": "valkey",
+        "UserId": "app-user",
+        "UserName": "app-user",
+      },
+      "Type": "AWS::ElastiCache::User",
+    },
+    "Cache": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "CacheUsageLimits": {
+          "DataStorage": {
+            "Maximum": 1,
+            "Unit": "GB",
+          },
+          "ECPUPerSecond": {
+            "Maximum": 5000,
+          },
+        },
+        "DailySnapshotTime": "18:00",
+        "Description": "Serverless Valkey cache (cache-aside sample)",
+        "Engine": "valkey",
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "CacheKeyA9E311EC",
+            "Arn",
+          ],
+        },
+        "MajorEngineVersion": "8",
+        "SecurityGroupIds": [
+          {
+            "Fn::GetAtt": [
+              "CacheSecurityGroupC6A3ACCF",
+              "GroupId",
+            ],
+          },
+        ],
+        "ServerlessCacheName": "example-test-valkey",
+        "SnapshotRetentionLimit": 1,
+        "SubnetIds": [
+          {
+            "Ref": "VpcisolatedSubnet1SubnetE62B1B9B",
+          },
+          {
+            "Ref": "VpcisolatedSubnet2Subnet39217055",
+          },
+        ],
+        "UserGroupId": {
+          "Ref": "UserGroup",
+        },
+      },
+      "Type": "AWS::ElastiCache::ServerlessCache",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "CacheKeyA9E311EC": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the ElastiCache Serverless for Valkey data and snapshots",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "CacheKeyAliasBC2139BC": {
+      "Properties": {
+        "AliasName": "alias/example-test-valkey",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "CacheKeyA9E311EC",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "CacheSecurityGroupC6A3ACCF": {
+      "Properties": {
+        "GroupDescription": "ElastiCache Serverless for Valkey: port 6379 from the consumer security group only",
+        "SecurityGroupEgress": [
+          {
+            "CidrIp": "255.255.255.255/32",
+            "Description": "Disallow all traffic",
+            "FromPort": 252,
+            "IpProtocol": "icmp",
+            "ToPort": 86,
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "CacheSecurityGroupfromexampletestelasticacheserverlessvalkeyConsumerSecurityGroupD1506D4F637949BBF09E": {
+      "Properties": {
+        "Description": "Valkey primary endpoint from consumers",
+        "FromPort": 6379,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "CacheSecurityGroupC6A3ACCF",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "SourceSecurityGroupId": {
+          "Fn::GetAtt": [
+            "ConsumerSecurityGroup0F89597E",
+            "GroupId",
+          ],
+        },
+        "ToPort": 6379,
+      },
+      "Type": "AWS::EC2::SecurityGroupIngress",
+    },
+    "ConsumerFunction40CB859D": {
+      "DependsOn": [
+        "ConsumerFunctionRoleDefaultPolicy52000D45",
+        "ConsumerFunctionRoleA986C8DA",
+        "VpcisolatedSubnet1RouteTableAssociationD259E31A",
+        "VpcisolatedSubnet2RouteTableAssociation25A4716F",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import os
+import socket
+import ssl
+import time
+import urllib.parse
+
+import botocore.session
+from botocore.auth import SigV4QueryAuth
+from botocore.awsrequest import AWSRequest
+
+HOST = os.environ["CACHE_ENDPOINT"]
+PORT = int(os.environ["CACHE_PORT"])
+CACHE_NAME = os.environ["CACHE_NAME"]
+USER = os.environ["CACHE_USER"]
+KEY_PREFIX = os.environ["KEY_PREFIX"]
+TTL = os.environ.get("TTL_SECONDS", "300")
+REGION = os.environ["AWS_REGION"]
+_session = botocore.session.get_session()
+
+
+def iam_token():
+    # SigV4-presigned "connect" request; valid for 15 minutes, used once as the AUTH password
+    query = urllib.parse.urlencode({"Action": "connect", "User": USER, "ResourceType": "ServerlessCache"})
+    req = AWSRequest(method="GET", url="https://" + CACHE_NAME + "/?" + query)
+    SigV4QueryAuth(_session.get_credentials(), "elasticache", REGION, expires=900).add_auth(req)
+    return req.url.removeprefix("https://")
+
+
+def encode(args):
+    out = b"*%d\\r\\n" % len(args)
+    for arg in args:
+        data = arg.encode()
+        out += b"$%d\\r\\n%s\\r\\n" % (len(data), data)
+    return out
+
+
+def read_reply(f):
+    line = f.readline().rstrip(b"\\r\\n")
+    kind, rest = line[:1], line[1:]
+    if kind == b"+":
+        return rest.decode()
+    if kind == b"-":
+        raise RuntimeError("valkey error: " + rest.decode())
+    if kind == b":":
+        return int(rest)
+    if kind == b"$":
+        size = int(rest)
+        return None if size < 0 else f.read(size + 2)[:-2].decode()
+    raise RuntimeError("unexpected reply type")
+
+
+def handler(event, context):
+    key = KEY_PREFIX + str(event.get("id", "demo"))
+    tls = ssl.create_default_context()
+    with socket.create_connection((HOST, PORT), timeout=5) as raw:
+        with tls.wrap_socket(raw, server_hostname=HOST) as sock:
+            f = sock.makefile("rb")
+
+            def call(*args):
+                sock.sendall(encode(args))
+                return read_reply(f)
+
+            call("AUTH", USER, iam_token())
+            started = time.time()
+            value = call("GET", key)
+            hit = value is not None
+            if not hit:
+                # Cache-aside: on a miss, load from the source of truth (simulated here) and store with a TTL
+                value = json.dumps({"id": key, "loadedAt": int(time.time())})
+                call("SET", key, value, "EX", TTL)
+            elapsed_ms = round((time.time() - started) * 1000, 2)
+    print(json.dumps({"key": key, "hit": hit, "elapsedMs": elapsed_ms}))
+    return {"key": key, "hit": hit, "value": json.loads(value), "elapsedMs": elapsed_ms}
+",
+        },
+        "Description": "Cache-aside sample: GET a key from Valkey, SET it with a TTL on a miss",
+        "Environment": {
+          "Variables": {
+            "CACHE_ENDPOINT": {
+              "Fn::GetAtt": [
+                "Cache",
+                "Endpoint.Address",
+              ],
+            },
+            "CACHE_NAME": "example-test-valkey",
+            "CACHE_PORT": {
+              "Fn::GetAtt": [
+                "Cache",
+                "Endpoint.Port",
+              ],
+            },
+            "CACHE_USER": "app-user",
+            "KEY_PREFIX": "app:",
+            "TTL_SECONDS": "300",
+          },
+        },
+        "FunctionName": "example-test-valkey-consumer",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "ConsumerFunctionLogGroup4F4CA69F",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "ConsumerFunctionRoleA986C8DA",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 15,
+        "VpcConfig": {
+          "SecurityGroupIds": [
+            {
+              "Fn::GetAtt": [
+                "ConsumerSecurityGroup0F89597E",
+                "GroupId",
+              ],
+            },
+          ],
+          "SubnetIds": [
+            {
+              "Ref": "VpcisolatedSubnet1SubnetE62B1B9B",
+            },
+            {
+              "Ref": "VpcisolatedSubnet2Subnet39217055",
+            },
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ConsumerFunctionLogGroup4F4CA69F": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-valkey-consumer",
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ConsumerFunctionRoleA986C8DA": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Valkey consumer: VPC ENIs, its own log group and elasticache:Connect as the app user",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ConsumerFunctionRoleDefaultPolicy52000D45": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ConsumerFunctionLogGroup4F4CA69F",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "elasticache:Connect",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "Cache",
+                    "ARN",
+                  ],
+                },
+                {
+                  "Fn::GetAtt": [
+                    "AppUser",
+                    "Arn",
+                  ],
+                },
+              ],
+              "Sid": "ConnectAsAppUser",
+            },
+            {
+              "Action": [
+                "ec2:CreateNetworkInterface",
+                "ec2:DescribeNetworkInterfaces",
+                "ec2:DescribeSubnets",
+                "ec2:DeleteNetworkInterface",
+                "ec2:AssignPrivateIpAddresses",
+                "ec2:UnassignPrivateIpAddresses",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "ManageVpcNetworkInterfaces",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ConsumerFunctionRoleDefaultPolicy52000D45",
+        "Roles": [
+          {
+            "Ref": "ConsumerFunctionRoleA986C8DA",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ConsumerSecurityGroup0F89597E": {
+      "Properties": {
+        "GroupDescription": "Valkey cache consumers",
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::SecurityGroup",
+    },
+    "ConsumerSecurityGrouptoexampletestelasticacheserverlessvalkeyCacheSecurityGroup5E518B446379941A0ED8": {
+      "Properties": {
+        "Description": "Valkey primary endpoint",
+        "DestinationSecurityGroupId": {
+          "Fn::GetAtt": [
+            "CacheSecurityGroupC6A3ACCF",
+            "GroupId",
+          ],
+        },
+        "FromPort": 6379,
+        "GroupId": {
+          "Fn::GetAtt": [
+            "ConsumerSecurityGroup0F89597E",
+            "GroupId",
+          ],
+        },
+        "IpProtocol": "tcp",
+        "ToPort": 6379,
+      },
+      "Type": "AWS::EC2::SecurityGroupEgress",
+    },
+    "DataStorageAlarmB6E334D7": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "BytesUsedForCache above 80% of the 1 GB data storage limit. At the limit the cache evicts keys or rejects writes. Raise maxDataStorageGb or shorten TTLs.",
+        "AlarmName": "example-test-valkey-data-storage-high",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 3,
+        "Dimensions": [
+          {
+            "Name": "clusterId",
+            "Value": "example-test-valkey",
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "BytesUsedForCache",
+        "Namespace": "AWS/ElastiCache",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 800000000,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "DefaultUser": {
+      "Properties": {
+        "AccessString": "off -@all",
+        "Engine": "valkey",
+        "NoPasswordRequired": true,
+        "UserId": "example-test-valkey-default",
+        "UserName": "default",
+      },
+      "Type": "AWS::ElastiCache::User",
+    },
+    "EcpuAlarm59DA61D2": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "ElastiCacheProcessingUnits above 80% of the 5000 ECPU/s limit for 5 minutes. At the limit requests are throttled. Raise maxEcpuPerSecond or reduce the request rate.",
+        "AlarmName": "example-test-valkey-ecpu-high",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 5,
+        "Dimensions": [
+          {
+            "Name": "clusterId",
+            "Value": "example-test-valkey",
+          },
+        ],
+        "EvaluationPeriods": 5,
+        "MetricName": "ElastiCacheProcessingUnits",
+        "Namespace": "AWS/ElastiCache",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 240000,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "FlowLogGroup3E25AA51": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ThrottledCmdsAlarm16F488EC": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "AlarmDescription": "ThrottledCmds above 0: requests were throttled by the ECPU usage limit or while the cache was scaling.",
+        "AlarmName": "example-test-valkey-throttled-commands",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "DatapointsToAlarm": 2,
+        "Dimensions": [
+          {
+            "Name": "clusterId",
+            "Value": "example-test-valkey",
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "ThrottledCmds",
+        "Namespace": "AWS/ElastiCache",
+        "OKActions": [
+          {
+            "Ref": "AlarmTopicD01E77F9",
+          },
+        ],
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "UserGroup": {
+      "Properties": {
+        "Engine": "valkey",
+        "UserGroupId": "example-test-valkey-users",
+        "UserIds": [
+          {
+            "Ref": "DefaultUser",
+          },
+          {
+            "Ref": "AppUser",
+          },
+        ],
+      },
+      "Type": "AWS::ElastiCache::UserGroup",
+    },
+    "Vpc8378EB38": {
+      "Properties": {
+        "CidrBlock": "10.40.0.0/16",
+        "EnableDnsHostnames": true,
+        "EnableDnsSupport": true,
+        "InstanceTenancy": "default",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-valkey-vpc",
+          },
+        ],
+      },
+      "Type": "AWS::EC2::VPC",
+    },
+    "VpcFlowLog8FF33A73": {
+      "Properties": {
+        "DeliverLogsPermissionArn": {
+          "Fn::GetAtt": [
+            "VpcFlowLogIAMRole6A475D41",
+            "Arn",
+          ],
+        },
+        "LogDestinationType": "cloud-watch-logs",
+        "LogGroupName": {
+          "Ref": "FlowLogGroup3E25AA51",
+        },
+        "ResourceId": {
+          "Ref": "Vpc8378EB38",
+        },
+        "ResourceType": "VPC",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/FlowLog",
+          },
+        ],
+        "TrafficType": "REJECT",
+      },
+      "Type": "AWS::EC2::FlowLog",
+    },
+    "VpcFlowLogIAMRole6A475D41": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "vpc-flow-logs.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/FlowLog",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "VpcFlowLogIAMRoleDefaultPolicy406FB995": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+                "logs:DescribeLogStreams",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "FlowLogGroup3E25AA51",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "VpcFlowLogIAMRoleDefaultPolicy406FB995",
+        "Roles": [
+          {
+            "Ref": "VpcFlowLogIAMRole6A475D41",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "VpcisolatedSubnet1RouteTableAssociationD259E31A": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcisolatedSubnet1RouteTableE442650B",
+        },
+        "SubnetId": {
+          "Ref": "VpcisolatedSubnet1SubnetE62B1B9B",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcisolatedSubnet1RouteTableE442650B": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/isolatedSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcisolatedSubnet1SubnetE62B1B9B": {
+      "Properties": {
+        "AvailabilityZone": "dummy1a",
+        "CidrBlock": "10.40.0.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "isolated",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/isolatedSubnet1",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+    "VpcisolatedSubnet2RouteTable334F9764": {
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/isolatedSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::RouteTable",
+    },
+    "VpcisolatedSubnet2RouteTableAssociation25A4716F": {
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "VpcisolatedSubnet2RouteTable334F9764",
+        },
+        "SubnetId": {
+          "Ref": "VpcisolatedSubnet2Subnet39217055",
+        },
+      },
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+    },
+    "VpcisolatedSubnet2Subnet39217055": {
+      "Properties": {
+        "AvailabilityZone": "dummy1b",
+        "CidrBlock": "10.40.1.0/24",
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "aws-cdk:subnet-name",
+            "Value": "isolated",
+          },
+          {
+            "Key": "aws-cdk:subnet-type",
+            "Value": "Isolated",
+          },
+          {
+            "Key": "Name",
+            "Value": "example-test-elasticache-serverless-valkey/Vpc/isolatedSubnet2",
+          },
+        ],
+        "VpcId": {
+          "Ref": "Vpc8378EB38",
+        },
+      },
+      "Type": "AWS::EC2::Subnet",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`ElastiCacheServerlessValkeyStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 3,
+  "AWS::EC2::FlowLog": 1,
+  "AWS::EC2::RouteTable": 2,
+  "AWS::EC2::SecurityGroup": 2,
+  "AWS::EC2::SecurityGroupEgress": 1,
+  "AWS::EC2::SecurityGroupIngress": 1,
+  "AWS::EC2::Subnet": 2,
+  "AWS::EC2::SubnetRouteTableAssociation": 2,
+  "AWS::EC2::VPC": 1,
+  "AWS::ElastiCache::ServerlessCache": 1,
+  "AWS::ElastiCache::User": 2,
+  "AWS::ElastiCache::UserGroup": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::KMS::Alias": 2,
+  "AWS::KMS::Key": 2,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 2,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+}
+`;
