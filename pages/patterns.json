@@ -679,6 +679,24 @@
     }
   },
   {
+    "id": "cloudwatch-alarms-dashboard-basics",
+    "categories": ["basics", "monitoring-ops"],
+    "title": "CloudWatch Alarms & Dashboard Basics with CDK",
+    "description": "CloudWatch basics on a small Lambda sample: static, metric math (error rate), anomaly detection, log metric filter and heartbeat alarms with treatMissingData explained, EMF custom metrics, ALARM/OK actions to a KMS-encrypted SNS topic, a saved Logs Insights query and a dashboard.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "CloudWatch",
+      "Monitoring",
+      "SNS"
+    ],
+    "link": "cloudwatch-alarms-dashboard-basics",
+    "difficulty": "beginner",
+    "level": 100,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "vpc-natinstance-v2",
     "categories": ["networking", "cost"],
     "title": "VPC with NAT Instance",
