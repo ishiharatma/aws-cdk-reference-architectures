@@ -26,6 +26,28 @@
     "articles": {}
   },
   {
+    "id": "aurora-serverless-v2-basics",
+    "categories": ["api-backend", "cost"],
+    "title": "Aurora Serverless v2 Basics: Scale to Zero, Data API and Capacity Alarms",
+    "description": "The smallest useful Aurora PostgreSQL Serverless v2 cluster: ACU min/max capacity with scale to zero (0 ACU auto-pause) and its resume-latency trade-off, a generated Secrets Manager secret, isolated subnets without a NAT gateway, and a Python Lambda outside the VPC that queries through the RDS Data API and retries while the cluster resumes. Alarms on ACUUtilization and ServerlessDatabaseCapacity; deletion protection, backup retention and an optional tier-1 reader per environment. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Aurora",
+      "Aurora Serverless v2",
+      "PostgreSQL",
+      "RDS Data API",
+      "Lambda",
+      "CloudWatch",
+      "Cost Optimization"
+    ],
+    "link": "aurora-serverless-v2-basics",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "data-lake-glue-athena",
     "categories": ["data-analytics"],
     "title": "Data Lake with AWS Glue and Amazon Athena",
