@@ -1,34 +1,13 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { DiffEntry, DiffType, FetchEolDiffResult } from '../common/eol-types';
+import { assertSupportedDataset, EolDataset, toVersionSupport } from './dataset';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const TABLE_NAME = process.env.TABLE_NAME ?? '';
 const DATASET_URL = process.env.DATASET_URL ?? '';
 const UPCOMING_THRESHOLD_DAYS = Number(process.env.UPCOMING_THRESHOLD_DAYS ?? '180');
-
-/** Shape of `awslabs/aws-service-eol-data`'s `data/eol.json` (schemaVersion 1.0). */
-interface EolDataset {
-  readonly schemaVersion: string;
-  readonly lastUpdated: string;
-  readonly services: EolService[];
-}
-
-interface EolService {
-  readonly serviceCode: string;
-  readonly serviceName: string;
-  readonly engine: string | null;
-  readonly versionType: string;
-  readonly versions: EolVersion[];
-}
-
-interface EolVersion {
-  readonly version: string;
-  readonly status: 'STANDARD_SUPPORT' | 'EXTENDED_SUPPORT' | 'DEPRECATED' | 'END_OF_LIFE';
-  readonly standardSupportEnd: string | null;
-  readonly sourceUrl?: string;
-}
 
 /** Last-seen state for one (serviceCode, version) pair, persisted in DynamoDB. */
 interface TrackedVersion {
@@ -44,7 +23,9 @@ async function fetchDataset(): Promise<EolDataset> {
   if (!res.ok) {
     throw new Error(`Failed to fetch EOL dataset: HTTP ${res.status} ${res.statusText} (${DATASET_URL})`);
   }
-  return (await res.json()) as EolDataset;
+  const data: unknown = await res.json();
+  assertSupportedDataset(data);
+  return data;
 }
 
 async function loadTrackedVersions(): Promise<Map<string, TrackedVersion>> {
@@ -75,70 +56,68 @@ export async function handler(): Promise<FetchEolDiffResult> {
 
   const diffs: DiffEntry[] = [];
   const writes: Promise<unknown>[] = [];
-  let totalVersions = 0;
+  const today = now.toISOString().slice(0, 10);
+  const versions = dataset.entries.map((entry) => toVersionSupport(entry, today));
 
-  for (const service of dataset.services) {
-    for (const version of service.versions) {
-      totalVersions += 1;
-      const key = `${service.serviceCode}#${version.version}`;
-      const previous = tracked.get(key);
+  for (const version of versions) {
+    const key = `${version.serviceCode}#${version.version}`;
+    const previous = tracked.get(key);
 
-      const isUpcoming =
-        version.standardSupportEnd !== null &&
-        daysUntil(version.standardSupportEnd, now) <= UPCOMING_THRESHOLD_DAYS &&
-        daysUntil(version.standardSupportEnd, now) >= 0;
+    const isUpcoming =
+      version.standardSupportEnd !== null &&
+      daysUntil(version.standardSupportEnd, now) <= UPCOMING_THRESHOLD_DAYS &&
+      daysUntil(version.standardSupportEnd, now) >= 0;
 
-      let diffType: DiffType | undefined;
-      if (!previous) {
-        diffType = 'NEW';
-      } else if (previous.status !== version.status) {
-        diffType = 'STATUS_CHANGED';
-      } else if (isUpcoming && !previous.notifiedUpcoming) {
-        diffType = 'UPCOMING_EOL';
-      }
+    let diffType: DiffType | undefined;
+    if (!previous) {
+      diffType = 'NEW';
+    } else if (previous.status !== version.status) {
+      diffType = 'STATUS_CHANGED';
+    } else if (isUpcoming && !previous.notifiedUpcoming) {
+      diffType = 'UPCOMING_EOL';
+    }
 
-      if (diffType) {
-        diffs.push({
-          type: diffType,
-          serviceCode: service.serviceCode,
-          serviceName: service.serviceName,
-          version: version.version,
-          status: version.status,
-          standardSupportEnd: version.standardSupportEnd,
-          previousStatus: previous?.status,
-          daysUntilEol: version.standardSupportEnd ? daysUntil(version.standardSupportEnd, now) : undefined,
-          sourceUrl: version.sourceUrl,
-        });
-      }
+    if (diffType) {
+      diffs.push({
+        type: diffType,
+        serviceCode: version.serviceCode,
+        serviceName: version.serviceName,
+        version: version.version,
+        status: version.status,
+        standardSupportEnd: version.standardSupportEnd,
+        previousStatus: previous?.status,
+        daysUntilEol: version.standardSupportEnd ? daysUntil(version.standardSupportEnd, now) : undefined,
+        sourceUrl: version.sourceUrl,
+      });
+    }
 
-      // Persist current state whenever it differs from what we tracked, so
-      // the next run's diff is against up-to-date data even without a
-      // reportable change (e.g. sourceUrl-only edits upstream).
-      const nextNotifiedUpcoming = previous?.notifiedUpcoming || diffType === 'UPCOMING_EOL';
-      const stateChanged =
-        !previous ||
-        previous.status !== version.status ||
-        previous.standardSupportEnd !== version.standardSupportEnd ||
-        previous.notifiedUpcoming !== nextNotifiedUpcoming;
+    // Persist current state whenever it differs from what we tracked, so
+    // the next run's diff is against up-to-date data even without a
+    // reportable change (e.g. sourceUrl-only edits upstream).
+    const nextNotifiedUpcoming = previous?.notifiedUpcoming || diffType === 'UPCOMING_EOL';
+    const stateChanged =
+      !previous ||
+      previous.status !== version.status ||
+      previous.standardSupportEnd !== version.standardSupportEnd ||
+      previous.notifiedUpcoming !== nextNotifiedUpcoming;
 
-      if (stateChanged) {
-        writes.push(
-          ddb.send(
-            new PutCommand({
-              TableName: TABLE_NAME,
-              Item: {
-                serviceCode: service.serviceCode,
-                version: version.version,
-                serviceName: service.serviceName,
-                status: version.status,
-                standardSupportEnd: version.standardSupportEnd,
-                notifiedUpcoming: nextNotifiedUpcoming,
-                lastCheckedAt: now.toISOString(),
-              },
-            }),
-          ),
-        );
-      }
+    if (stateChanged) {
+      writes.push(
+        ddb.send(
+          new PutCommand({
+            TableName: TABLE_NAME,
+            Item: {
+              serviceCode: version.serviceCode,
+              version: version.version,
+              serviceName: version.serviceName,
+              status: version.status,
+              standardSupportEnd: version.standardSupportEnd,
+              notifiedUpcoming: nextNotifiedUpcoming,
+              lastCheckedAt: now.toISOString(),
+            },
+          }),
+        ),
+      );
     }
   }
 
@@ -147,8 +126,8 @@ export async function handler(): Promise<FetchEolDiffResult> {
   return {
     checkedAt: now.toISOString(),
     datasetLastUpdated: dataset.lastUpdated,
-    totalServices: dataset.services.length,
-    totalVersionsTracked: totalVersions,
+    totalServices: new Set(versions.map((version) => version.serviceCode)).size,
+    totalVersionsTracked: versions.length,
     diffCount: diffs.length,
     diffs,
   };

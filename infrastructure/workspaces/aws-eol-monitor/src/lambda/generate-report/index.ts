@@ -48,7 +48,7 @@ function buildPrompt(input: FetchEolDiffResult): string {
 - type: "NEW" = 新たに追跡を開始したバージョン
 - type: "STATUS_CHANGED" = サポートステータスが変化した(previousStatus -> status)
 - type: "UPCOMING_EOL" = 標準サポート終了(standardSupportEnd)が閾値日数以内に接近した
-- status: STANDARD_SUPPORT(標準サポート中) / EXTENDED_SUPPORT(延長サポート中) / DEPRECATED(廃止予定) / END_OF_LIFE(サポート終了)
+- status: STANDARD_SUPPORT(標準サポート中) / EXTENDED_SUPPORT(延長サポート中) / DEPRECATED(標準サポート終了済み。延長サポートの提供なし) / END_OF_LIFE(サポート終了)
 
 差分データ:
 \`\`\`json
@@ -58,7 +58,7 @@ ${diffsJson}
 このデータだけを根拠に、日本語のMarkdownレポートを作成してください。要件:
 1. 冒頭に3行以内の要約(最も緊急度の高い項目を明示)
 2. 「今すぐ対応が必要」「早めに計画すべき」「情報として記録」の3段階で優先順位付けした表またはリストにする
-3. 各項目にサービス名・バージョン・ステータス・標準サポート終了日・出典URL(sourceUrl)を含める
+3. 各項目にサービス名・バージョン・ステータス・標準サポート終了日・出典URL(sourceUrl)を含める。standardSupportEndがnullなら「未発表」と書き、sourceUrlがない項目のURLは補わずに省く
 4. データにない情報(推測の移行手順など)は書かない。移行の必要性を指摘するのは良いが、具体的な移行手順は「公式ドキュメントで確認してください」と案内する
 5. 全体は日本語、見出しはMarkdownの##を使う`;
   }
@@ -69,6 +69,7 @@ Below is a JSON list of changes detected since the last check, sourced from the 
 - type "NEW": a version newly tracked
 - type "STATUS_CHANGED": support status transitioned (previousStatus -> status)
 - type "UPCOMING_EOL": standardSupportEnd is now within the configured threshold
+- status: STANDARD_SUPPORT / EXTENDED_SUPPORT / DEPRECATED (standard support has ended and no extended support is offered) / END_OF_LIFE
 
 Diff data:
 \`\`\`json
@@ -78,7 +79,7 @@ ${diffsJson}
 Using only this data, write a Markdown report that:
 1. Opens with a 3-line-or-less summary naming the most urgent item(s)
 2. Groups items into "Act now", "Plan ahead", and "For the record" priority tiers
-3. Lists, per item, the service name, version, status, standardSupportEnd date, and sourceUrl
+3. Lists, per item, the service name, version, status, standardSupportEnd date, and sourceUrl. Write "not announced" when standardSupportEnd is null, and omit the URL when an item has no sourceUrl
 4. Never invents facts not present in the data (e.g. migration steps) — point readers to the official docs instead
 5. Uses Markdown ## headings throughout`;
 }

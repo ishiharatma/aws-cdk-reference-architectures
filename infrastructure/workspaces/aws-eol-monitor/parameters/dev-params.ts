@@ -6,22 +6,20 @@ import { Environment } from '@common/parameters/environments';
  * Development Environment Parameters
  *
  * Daily schedule and a 180-day "upcoming EOL" window, tuned for a small
- * demo dataset (13 services) rather than a large fleet. Replace
+ * demo dataset (11 services) rather than a large fleet. Replace
  * `notification.emails` with a real, confirmable address before deploying.
  */
 const devParams: EnvParams = {
   stackNamePrefix: 'aws-eol-monitor',
 
   collector: {
-    // The dataset's own README says: "Pin to a tagged release - for
-    // production integrations, pin to a specific release rather than
-    // tracking the main branch." This sample still points at `main` for
-    // simplicity; before a real deployment, check
-    // https://github.com/awslabs/aws-service-eol-data/tags for the latest
-    // tag and replace `main` with it (e.g. `.../v1.2.0/data/eol.json`), so
-    // an upstream schema change can't silently break the parser.
+    // Pinned to a release, as the dataset's README recommends: v2.0.0 changed
+    // the schema on `main` and broke the 1.x parser. The status is recomputed
+    // from the dates on every run, so a pinned release still reports versions
+    // that pass their support end. New versions and corrected dates need a
+    // newer tag: https://github.com/awslabs/aws-service-eol-data/tags
     datasetUrl:
-      'https://raw.githubusercontent.com/awslabs/aws-service-eol-data/main/data/eol.json',
+      'https://raw.githubusercontent.com/awslabs/aws-service-eol-data/v2.2.0/data/eol.json',
     upcomingThresholdDays: 180,
   },
 

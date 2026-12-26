@@ -17,7 +17,7 @@
 - データセットURL、閾値、スケジュール、モデル、ロケール、宛先を環境ごとのパラメータ(`parameters/dev-params.ts`)で管理
 - 2026-09-27に実機でエンドツーエンドのデプロイ検証済み。[実機デプロイ検証](#-実機デプロイ検証)を参照
 
-> このデータセットのREADMEには **"NOT AN OFFICIAL AWS API. This is a community-maintained dataset provided on a best-effort basis"**(公式のAWS APIではなく、ベストエフォートで提供されるコミュニティ管理のデータセット)、**"no guarantee of completeness, accuracy, or timeliness of updates"**(完全性・正確性・更新の即時性は保証されない)と明記されています。各エントリの`sourceUrl`はAWS公式ドキュメントへのリンクで、独自に検証するためのものです。何らかの判断を下す際に正とすべきは、このデータセットや要約メールではなく、その`sourceUrl`先の公式ドキュメントです。
+> このデータセットのREADMEには **"NOT AN OFFICIAL AWS API. This is a community-maintained dataset provided on a best-effort basis"**(公式のAWS APIではなく、ベストエフォートで提供されるコミュニティ管理のデータセット)、**"no guarantee of completeness, accuracy, or timeliness of updates"**(完全性・正確性・更新の即時性は保証されない)と明記されています。エントリに`sourceUrl`がある場合、それはAWS公式ドキュメントへのリンクです。何らかの判断を下す際に正とすべきは、このデータセットや要約メールではなく、その公式ドキュメントです。v2.2.0では331件中123件にリンクがありません(多くはサポート終了日が未発表のバージョン)。その場合は、各サービスの公式ドキュメントで確認してください。
 
 ## 📑 目次
 
@@ -60,7 +60,7 @@
 | 特性 | 値 | 根拠 |
 |---|---|---|
 | 可用性 | リージョン内のフルマネージドサービス | 運用するサーバーやVPCがなく、失敗した実行はStep Functionsの実行履歴で確認でき、次回のスケジュール実行は保存済みの状態から再開する |
-| スケーラビリティ | スケジュール1回につきデータセット1回の取得を想定 | データセットは現状13サービス程度で、LambdaとDynamoDBの上限をはるかに下回る |
+| スケーラビリティ | スケジュール1回につきデータセット1回の取得を想定 | 固定しているデータセット(v2.2.0)は11のサービスコード・331バージョンで、LambdaとDynamoDBの上限をはるかに下回る |
 | セキュリティ | IAM最小権限、シークレットなし、VPCなし | 読み取るのは公開データのみ。[セキュリティ考慮事項](#-セキュリティ考慮事項)を参照 |
 | コスト | 従量課金。Bedrockは差分がある実行のみ | [コスト最適化](#-コスト最適化)を参照 |
 
@@ -105,18 +105,28 @@
 - ✅ 構築・保護・監視する関数が1つ減る
 - ✅ ステートマシンのロールには、このトピックへの`sns:Publish`だけが付与される(`topic.grantPublish`)
 
-### 4. パラメータで設定し、本番ではデータセットURLを固定する
+### 4. パラメータで設定し、データセットURLはリリースに固定する
 
 **決定**: 環境ごとの設定はすべて`parameters/dev-params.ts`(`EnvParams`)に置く。
 
 | キー | 意味 |
 | --- | --- |
-| `collector.datasetUrl` | データセットの`data/eol.json`のRaw URL。サンプルでは`main`を指しているが、本番ではタグ/コミットに固定し、上流のスキーマ変更で突然パーサーが壊れないようにすべき。 |
+| `collector.datasetUrl` | データセットの`data/eol.json`のRaw URL。`v2.2.0`のリリースに固定している。パーサーが読むのはスキーマ2.xで、それ以外は`Unsupported EOL dataset schema`エラーで失敗する。 |
 | `collector.upcomingThresholdDays` | `standardSupportEnd`がこの日数以内なら`UPCOMING_EOL`として扱う。 |
 | `schedule.scheduleExpression` / `scheduleTimeZone` | EventBridge Schedulerのcron式とIANAタイムゾーン。 |
 | `report.bedrockModelId` | BedrockのモデルIDまたはクロスリージョン推論プロファイルID(対象アカウント/リージョンでモデルアクセスが有効になっている必要あり)。 |
 | `report.locale` | `'ja'`または`'en'`。Bedrockプロンプトの言語と、SNSの件名の両方に影響する。 |
 | `notification.emails` | SNSのメール購読者。デプロイ前にプレースホルダーを実アドレスに置き換えること。 |
+
+**リリースに固定しても変化を検知できる理由**: データセットの`status`は作成日時点の値なので、固定したリリースからそのまま読むと変化が現れません。そこで`src/lambda/fetch-eol-diff/dataset.ts`は、データセットのREADMEに書かれた規則に従い、各エントリの`lifecycleEvents`の日付から実行のたびにステータスを計算します。
+
+| 変化 | タグ固定のまま報告されるか |
+| --- | --- |
+| バージョンがサポート終了日を過ぎた(`STATUS_CHANGED`) | される |
+| サポート終了日が閾値の日数以内に入った(`UPCOMING_EOL`) | される |
+| AWSがバージョンを追加した、または日付を変更した | `datasetUrl`を新しいタグに変えた後にされる |
+
+[タグ一覧](https://github.com/awslabs/aws-service-eol-data/tags)を定期的に確認し、固定先を更新してください。
 
 ### 5. BedrockのIAMはfoundation-modelとinference-profileの両ARNを対象にする
 
@@ -143,7 +153,7 @@
 Lambda(1回の実行あたり短時間の呼び出し2回):        この頻度なら無料利用枠の範囲内
 Step Functions(Standard、実行あたり数ステート遷移): この頻度なら無料利用枠の範囲内
 EventBridge Scheduler(スケジュール1件):            この頻度なら無料利用枠の範囲内
-DynamoDB(オンデマンド、約125アイテム):             無視できる額
+DynamoDB(オンデマンド、約331アイテム):             無視できる額
 SNS(メール):                                       この頻度なら無料利用枠の範囲内
 Bedrock(Converse、差分がある実行):                 支配的なコスト
 ```
@@ -157,7 +167,7 @@ Bedrockは入出力トークン単位で課金され、差分が検出された�
 最悪ケース(毎日の実行で差分あり): 30 × 約$0.03 = 約$0.95 / 月
 ```
 
-トークン数は説明用の仮定で、100万トークンあたり$3 / $15はClaude Sonnetの定価です。設定する推論プロファイル(`report.bedrockModelId`)の現在の単価を確認してください。初回の実行は追跡中のすべてのバージョンを`NEW`として報告するため、通常の実行よりプロンプトが大きくなります。見積りは固定リンクにしていないため、モデル・リージョン・実行頻度に応じて[AWS 料金見積りツール](https://calculator.aws/#/estimate)で作成してください。
+トークン数は説明用の仮定で、100万トークンあたり$3 / $15はClaude Sonnetの定価です。設定する推論プロファイル(`report.bedrockModelId`)の現在の単価を確認してください。初回の実行は追跡中のすべてのバージョンを`NEW`として報告するため、通常の実行よりプロンプトが大きくなります(v2.2.0では331件、JSONで約78 KB)。見積りは固定リンクにしていないため、モデル・リージョン・実行頻度に応じて[AWS 料金見積りツール](https://calculator.aws/#/estimate)で作成してください。
 
 ### コスト最適化戦略
 
@@ -209,7 +219,7 @@ npm install
 
 1. 実際の`notification.emails`アドレス。
 2. アカウントでモデルアクセスが有効な`bedrockModelId`。
-3. `collector.datasetUrl`を`main`ではなく[タグ付きリリース](https://github.com/awslabs/aws-service-eol-data/tags)に固定する(データセット側のREADMEでも本番利用時の推奨事項として明記されている)。
+3. `collector.datasetUrl`: `v2.2.0`より新しい2.xの[タグ付きリリース](https://github.com/awslabs/aws-service-eol-data/tags)があれば、それに変更する。
 
 ### 3. デプロイ
 
@@ -245,16 +255,19 @@ DynamoDBテーブルの`RemovalPolicy`は`isAutoDeleteObject`に従います(本
 ```text
 test/
 ├── parameters/        # テスト用パラメータ
-└── unit/              # 両スタックに対するFine-grained Assertions
-    └── aws-eol-monitor.test.ts
+└── unit/
+    ├── aws-eol-monitor.test.ts   # 両スタックに対するFine-grained Assertions
+    └── fetch-eol-diff.test.ts    # データセットの解析と差分ロジック
 ```
 
 ### ユニットテスト
 
-**目的**: 両スタックのリソース形状を検証する(6テスト)。
+**目的**: 両スタックのリソース形状(6テスト)と、データセットの解析・差分ロジック(17テスト)を検証する。
 
 - ✅ Dataスタック: PITR有効で期待どおりのキー構成を持つDynamoDBテーブル1つ(1テスト)
 - ✅ Applicationスタック: Lambda関数2つ、メール購読付きのSNSトピック、Standardステートマシン、それを対象とするEventBridge Schedulerスケジュール、Bedrock `InvokeModel`の付与(5テスト)
+- ✅ データセットの解析: 各ライフサイクル日付の前後でのステータス、日付とURLの代替元、他のスキーマの拒否(14テスト)
+- ✅ DynamoDBをスタブにした差分ロジック: `NEW`、一度だけ報告される`UPCOMING_EOL`、データが同じでも日付の経過で発生する`STATUS_CHANGED`(3テスト)
 
 ```bash
 npm test -w workspaces/aws-eol-monitor
@@ -283,11 +296,15 @@ collector: { upcomingThresholdDays: 90, /* ... */ },
 
 ### 本番用パラメータセットを追加する
 
-`dev`のパラメータセットのみ用意されています。`parameters/prd-params.ts`を追加して`parameters/index.ts`に登録し、`collector.datasetUrl`をタグに固定してください。
+`dev`のパラメータセットのみ用意されています。`parameters/prd-params.ts`を追加して`parameters/index.ts`に登録し、`collector.datasetUrl`はタグに固定したままにしてください。
 
 ## ✅ 実機デプロイ検証
 
-2026-09-27に実際のアカウント(`ap-northeast-1`)へデプロイし、エンドツーエンドで実行したうえでスタックを削除しました。確認した内容:
+2026-09-27に実際のアカウント(`ap-northeast-1`)へデプロイし、エンドツーエンドで実行したうえでスタックを削除しました。
+
+> このデプロイで読み込んだのはデータセットのスキーマ1.xです。スキーマ2.x対応のパーサーは**デプロイ検証していません**。確認したのは、ユニットテスト、`cdk synth`、DynamoDBをスタブにしてv2.2.0の実データを読ませたローカル実行です(331バージョン。データセット作成日の時点で計算したステータスは、データセット自身の`status`とすべて一致)。331件を渡すBedrock呼び出しは試していません。
+
+2026-09-27のデプロイで確認した内容:
 
 - `cdk deploy '**'`により両スタック(Data: DynamoDBテーブル、Application: 両Lambda・Standardステートマシン・SNSトピック・EventBridge Schedulerスケジュール)が問題なく作成された。
 - ステートマシンを手動実行(`aws stepfunctions start-execution`、入力なし)し、実行履歴で`FetchEolDiff` → `HasDiff`(初回実行のため全バージョンが`NEW`となり「差分あり」分岐に進む) → `GenerateReport` → `PublishReport`の3タスクすべてが順に成功したことを確認。
@@ -326,13 +343,19 @@ aws bedrock-runtime converse --model-id <bedrockModelId> \
 
 **症状**: 初回の要約が非常に大きい。
 
-**解決策**: 想定どおりの動作です。初回は状態テーブルが空で、以降の実行では変化だけが報告されます。
+**解決策**: 想定どおりの動作です。初回は状態テーブルが空で、以降の実行では変化だけが報告されます。要約の出力は2,000トークンが上限(`src/lambda/generate-report/index.ts`の`maxTokens`)のため、331件すべては載らず、途中で切れることがあります。全件は状態テーブルで確認できます。
 
-### 問題: 上流の変更でパーサーが壊れる
+### 問題: スキーマ1.xから更新すると、バージョンが再び`NEW`として報告される
 
-**症状**: データセットのスキーマ変更後に`FetchEolDiff`が失敗する。
+**症状**: 1.x用のパーサーが書き込んだ状態テーブルを使うと、2.xでの初回実行で大量の`NEW`が報告される。
 
-**解決策**: `collector.datasetUrl`を`main`ではなくタグ付きリリースに固定する。
+**解決策**: 一度だけ起きる想定どおりの動作です。2.xでは一部の`serviceCode`と`version`のキーが変わり(例: `aurora`は`rds-aurora`)、対象のバージョンも増えています。古いキーのアイテムはテーブルに残り、差分の判定には使われません。不要なら削除してください。
+
+### 問題: `FetchEolDiff`が`Unsupported EOL dataset schema`で失敗する
+
+**症状**: `collector.datasetUrl`が1.xのタグを指している。または`main`を指していて、上流のスキーマに再び互換性のない変更が入った。
+
+**解決策**: `collector.datasetUrl`を2.xのタグに固定する。新しいスキーマに対応するには`src/lambda/fetch-eol-diff/dataset.ts`を変更する。
 
 ## 📚 参考資料
 
