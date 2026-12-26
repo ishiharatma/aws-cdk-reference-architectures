@@ -1,0 +1,976 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`EventBridgeSchedulerBasicsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "ScheduleDeadLetterQueue0D6B48D2",
+      },
+    },
+    "JobFunctionName": {
+      "Value": {
+        "Ref": "JobFunction6C1CE46C",
+      },
+    },
+    "NotificationTopicArn": {
+      "Value": {
+        "Ref": "NotificationTopicEB7A0DF1",
+      },
+    },
+    "ScheduleGroupName": {
+      "Value": "example-test-schedules",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "DailyReportSchedule24F1833B": {
+      "DependsOn": [
+        "ScheduleGroup4D377372",
+      ],
+      "Properties": {
+        "Description": "Daily report at 09:00 Asia/Tokyo (MON-FRI)",
+        "FlexibleTimeWindow": {
+          "MaximumWindowInMinutes": 15,
+          "Mode": "FLEXIBLE",
+        },
+        "GroupName": "example-test-schedules",
+        "Name": "example-test-daily-report",
+        "ScheduleExpression": "cron(0 9 ? * MON-FRI *)",
+        "ScheduleExpressionTimezone": "Asia/Tokyo",
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "JobFunction6C1CE46C",
+              "Arn",
+            ],
+          },
+          "DeadLetterConfig": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ScheduleDeadLetterQueue0D6B48D2",
+                "Arn",
+              ],
+            },
+          },
+          "Input": "{"job":"daily-report","scheduledTime":"<aws.scheduler.scheduled-time>","executionId":"<aws.scheduler.execution-id>","attemptNumber":"<aws.scheduler.attempt-number>"}",
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 3600,
+            "MaximumRetryAttempts": 3,
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRoleForTargetacdbab42BF7139",
+              "Arn",
+            ],
+          },
+        },
+      },
+      "Type": "AWS::Scheduler::Schedule",
+    },
+    "DlqDeliveryFailedAlarm083C6EF3": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "AlarmDescription": "EventBridge Scheduler failed to send an undeliverable event to the dead-letter queue: the event is lost.",
+        "AlarmName": "example-test-schedule-dlq-delivery-failed",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "ScheduleGroup",
+            "Value": "example-test-schedules",
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "InvocationsFailedToBeSentToDeadLetterCount",
+        "Namespace": "AWS/Scheduler",
+        "Period": 300,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HeartbeatSchedule1795EA80": {
+      "DependsOn": [
+        "ScheduleGroup4D377372",
+      ],
+      "Properties": {
+        "Description": "Heartbeat every 30 minutes",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF",
+        },
+        "GroupName": "example-test-schedules",
+        "Name": "example-test-heartbeat",
+        "ScheduleExpression": "rate(30 minutes)",
+        "ScheduleExpressionTimezone": "Etc/UTC",
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "JobFunction6C1CE46C",
+              "Arn",
+            ],
+          },
+          "DeadLetterConfig": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ScheduleDeadLetterQueue0D6B48D2",
+                "Arn",
+              ],
+            },
+          },
+          "Input": "{"job":"heartbeat","scheduledTime":"<aws.scheduler.scheduled-time>"}",
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 300,
+            "MaximumRetryAttempts": 2,
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRoleForTargetacdbab42BF7139",
+              "Arn",
+            ],
+          },
+        },
+      },
+      "Type": "AWS::Scheduler::Schedule",
+    },
+    "JobFailureDepthAlarmDF0EF2D6": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "The scheduled job function failed after its retries. Inspect the messages in ",
+              {
+                "Fn::GetAtt": [
+                  "JobFailureQueue498668DB",
+                  "QueueName",
+                ],
+              },
+              ", fix the cause and redrive or delete them.",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-job-failure-depth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "JobFailureQueue498668DB",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "JobFailureQueue498668DB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-job-failure",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "JobFailureQueuePolicyBAA98E82": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobFailureQueue498668DB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "JobFailureQueue498668DB",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "JobFunction6C1CE46C": {
+      "DependsOn": [
+        "JobRoleDefaultPolicy5DE0D8F9",
+        "JobRole014917C6",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": "
+import json
+import logging
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+
+def handler(event, context):
+    # The input is the JSON built in the schedule target, with the <aws.scheduler.*> context
+    # attributes already replaced by Scheduler (scheduled time, execution id, attempt number).
+    logger.info("scheduled job: %s", json.dumps(event))
+    if event.get("fail"):
+        # Lets you test the Lambda on-failure destination by invoking the function with {"fail": true}
+        raise RuntimeError("requested failure")
+    return {"job": event.get("job"), "scheduledTime": event.get("scheduledTime")}
+",
+        },
+        "Description": "Sample job started by EventBridge Scheduler",
+        "FunctionName": "example-test-scheduled-job",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "JobLogGroupC9C362EB",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "JobRole014917C6",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.14",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "JobFunctionEventInvokeConfigA0CAF8CA": {
+      "Properties": {
+        "DestinationConfig": {
+          "OnFailure": {
+            "Destination": {
+              "Fn::GetAtt": [
+                "JobFailureQueue498668DB",
+                "Arn",
+              ],
+            },
+          },
+        },
+        "FunctionName": {
+          "Ref": "JobFunction6C1CE46C",
+        },
+        "MaximumRetryAttempts": 2,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "JobLogGroupC9C362EB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-scheduled-job",
+        "RetentionInDays": 30,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "JobRole014917C6": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of the scheduled job function",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "JobRoleDefaultPolicy5DE0D8F9": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobLogGroupC9C362EB",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "sqs:SendMessage",
+                "sqs:GetQueueAttributes",
+                "sqs:GetQueueUrl",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobFailureQueue498668DB",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "JobRoleDefaultPolicy5DE0D8F9",
+        "Roles": [
+          {
+            "Ref": "JobRole014917C6",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "NotificationTopicEB7A0DF1": {
+      "Properties": {
+        "DisplayName": "example-test scheduler notifications",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey59DEF8C0",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-scheduler-notifications",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "NotificationTopicKey59DEF8C0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the scheduler notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarms",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationTopicKeyAliasA7234497": {
+      "Properties": {
+        "AliasName": "alias/example-test-scheduler-notifications",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey59DEF8C0",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "NotificationTopicPolicyF935982E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "NotificationTopicopsexamplecom8F5DD406": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "NotificationTopicEB7A0DF1",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "OneTimeReminderScheduleE1859887": {
+      "DependsOn": [
+        "ScheduleGroup4D377372",
+      ],
+      "Properties": {
+        "Description": "One-time reminder at 2027-01-15T10:00:00 Asia/Tokyo",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF",
+        },
+        "GroupName": "example-test-schedules",
+        "Name": "example-test-one-time-reminder",
+        "ScheduleExpression": "at(2027-01-15T10:00:00)",
+        "ScheduleExpressionTimezone": "Asia/Tokyo",
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+          "DeadLetterConfig": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ScheduleDeadLetterQueue0D6B48D2",
+                "Arn",
+              ],
+            },
+          },
+          "Input": "Reminder from EventBridge Scheduler: review the monthly report.",
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 86400,
+            "MaximumRetryAttempts": 185,
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRoleForTarget7fe45e9FD72E38",
+              "Arn",
+            ],
+          },
+        },
+      },
+      "Type": "AWS::Scheduler::Schedule",
+    },
+    "ScheduleDeadLetterQueue0D6B48D2": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-schedule-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ScheduleDeadLetterQueuePolicy71B1C1FF": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ScheduleDeadLetterQueue0D6B48D2",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "ScheduleDeadLetterQueue0D6B48D2",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+    "ScheduleDlqDepthAlarm915B3878": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              "EventBridge Scheduler could not deliver a scheduled event to its target. Inspect the messages in ",
+              {
+                "Fn::GetAtt": [
+                  "ScheduleDeadLetterQueue0D6B48D2",
+                  "QueueName",
+                ],
+              },
+              ", fix the cause and redrive or delete them.",
+            ],
+          ],
+        },
+        "AlarmName": "example-test-schedule-dlq-depth",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "ScheduleDeadLetterQueue0D6B48D2",
+                "QueueName",
+              ],
+            },
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "OKActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "ScheduleGroup4D377372": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Name": "example-test-schedules",
+      },
+      "Type": "AWS::Scheduler::ScheduleGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "SchedulerRoleForTarget7fe45e9FD72E38": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "ScheduleGroup4D377372",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SchedulerRoleForTarget7fe45eDefaultPolicy6DC2D034": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationTopicKey59DEF8C0",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ScheduleDeadLetterQueue0D6B48D2",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SchedulerRoleForTarget7fe45eDefaultPolicy6DC2D034",
+        "Roles": [
+          {
+            "Ref": "SchedulerRoleForTarget7fe45e9FD72E38",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SchedulerRoleForTargetacdbab42BF7139": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "ScheduleGroup4D377372",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SchedulerRoleForTargetacdbabDefaultPolicy36B1F5A0": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "JobFunction6C1CE46C",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "JobFunction6C1CE46C",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ScheduleDeadLetterQueue0D6B48D2",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SchedulerRoleForTargetacdbabDefaultPolicy36B1F5A0",
+        "Roles": [
+          {
+            "Ref": "SchedulerRoleForTargetacdbab42BF7139",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "SchedulerRoleForTargetd31fb558B65FB3": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "ScheduleGroup4D377372",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "SchedulerRoleForTargetd31fb5DefaultPolicyF6698B01": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "ec2:StopInstances",
+              "Condition": {
+                "StringEquals": {
+                  "aws:ResourceTag/AutoStop": "true",
+                },
+              },
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":ec2:ap-northeast-1:123456789012:instance/*",
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ScheduleDeadLetterQueue0D6B48D2",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "SchedulerRoleForTargetd31fb5DefaultPolicyF6698B01",
+        "Roles": [
+          {
+            "Ref": "SchedulerRoleForTargetd31fb558B65FB3",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "StopInstancesSchedule5805A914": {
+      "DependsOn": [
+        "ScheduleGroup4D377372",
+      ],
+      "Properties": {
+        "Description": "Stop instances tagged AutoStop=true at 21:00 Asia/Tokyo",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF",
+        },
+        "GroupName": "example-test-schedules",
+        "Name": "example-test-stop-instances",
+        "ScheduleExpression": "cron(0 21 ? * MON-FRI *)",
+        "ScheduleExpressionTimezone": "Asia/Tokyo",
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":scheduler:::aws-sdk:ec2:stopInstances",
+              ],
+            ],
+          },
+          "DeadLetterConfig": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ScheduleDeadLetterQueue0D6B48D2",
+                "Arn",
+              ],
+            },
+          },
+          "Input": "{"InstanceIds":["i-0123456789abcdef0"]}",
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 3600,
+            "MaximumRetryAttempts": 3,
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRoleForTargetd31fb558B65FB3",
+              "Arn",
+            ],
+          },
+        },
+      },
+      "Type": "AWS::Scheduler::Schedule",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`EventBridgeSchedulerBasicsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 3,
+  "AWS::IAM::Policy": 4,
+  "AWS::IAM::Role": 4,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::EventInvokeConfig": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::SQS::Queue": 2,
+  "AWS::SQS::QueuePolicy": 2,
+  "AWS::Scheduler::Schedule": 4,
+  "AWS::Scheduler::ScheduleGroup": 1,
+}
+`;
