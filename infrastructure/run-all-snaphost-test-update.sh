@@ -13,8 +13,13 @@ cd "$SCRIPT_DIR"
 
 for workspace_dir in "${SCRIPT_DIR}workspaces/"*/; do
     workspace_name=$(basename "$workspace_dir")
+    # Directories without package.json (e.g. diagram-only ones) are not npm workspaces
+    if [ ! -f "${workspace_dir}package.json" ]; then
+        echo -e "${BLUE}Skipping $workspace_name (no package.json)${NC}"
+        continue
+    fi
     echo -e "${YELLOW}Running tests for workspace: $workspace_name${NC}"
-    PROJECT=drillexercises ENV=dev npm run test:snapshot-update -w workspaces/$workspace_name
+    PROJECT=drillexercises ENV=dev npm run test:snapshot:update -w workspaces/$workspace_name
     return_code=$?
 
     if [ $return_code -ne 0 ]; then
