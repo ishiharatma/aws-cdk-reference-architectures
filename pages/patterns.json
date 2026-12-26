@@ -390,6 +390,27 @@
     "articles": {}
   },
   {
+    "id": "s3-replication-lifecycle",
+    "categories": ["availability-dr", "cost"],
+    "title": "S3 Cross-Region Replication + Lifecycle (Tokyo to Osaka)",
+    "description": "A versioned SSE-KMS bucket in Tokyo replicated to Osaka with S3 Replication Time Control, replication metrics and delete marker replication, per-bucket lifecycle rules (Intelligent-Tiering, Glacier Instant Retrieval, noncurrent version expiration, multipart and delete marker cleanup), optional Object Lock, and alarms on replication latency and failures. The two stacks share deterministic names instead of cross-region references.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "S3",
+      "KMS",
+      "CloudWatch",
+      "Multi-Region",
+      "DR",
+      "Cost Optimization"
+    ],
+    "link": "s3-replication-lifecycle",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "waf-log-reporting",
     "categories": ["security-governance", "data-analytics"],
     "title": "WAF Log Reporting",
