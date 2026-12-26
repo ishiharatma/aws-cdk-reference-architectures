@@ -6,7 +6,7 @@ const testParams: EnvParams = {
   stackNamePrefix: 'aws-eol-monitor',
 
   collector: {
-    datasetUrl: 'https://raw.githubusercontent.com/awslabs/aws-service-eol-data/main/data/eol.json',
+    datasetUrl: 'https://raw.githubusercontent.com/awslabs/aws-service-eol-data/v2.2.0/data/eol.json',
     upcomingThresholdDays: 180,
   },
 

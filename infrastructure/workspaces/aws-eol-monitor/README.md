@@ -17,7 +17,7 @@ This architecture demonstrates:
 - Environment-specific parameters (`parameters/dev-params.ts`) for the dataset URL, threshold, schedule, model, locale, and recipients
 - Deploy-verified end to end on 2026-09-27; see [Deploy verification](#-deploy-verification)
 
-> The dataset's own README states it is **"NOT AN OFFICIAL AWS API. This is a community-maintained dataset provided on a best-effort basis"** with **"no guarantee of completeness, accuracy, or timeliness of updates."** Every entry's `sourceUrl` links to the official AWS documentation for independent verification — that page, not this dataset or the digest, is the source of truth for any decision.
+> The dataset's own README states it is **"NOT AN OFFICIAL AWS API. This is a community-maintained dataset provided on a best-effort basis"** with **"no guarantee of completeness, accuracy, or timeliness of updates."** Where an entry has a `sourceUrl`, it links to the official AWS documentation; that page, not this dataset or the digest, is the source of truth for any decision. In v2.2.0, 123 of the 331 entries have no link (mostly versions with no announced support end), so look those up in the service's own documentation.
 
 ## 📑 Table of Contents
 
@@ -60,7 +60,7 @@ This architecture demonstrates:
 | Characteristic | Value | Rationale |
 |---|---|---|
 | Availability | Regional, fully managed services | No servers or VPC to operate; a failed run is visible in the Step Functions execution history and the next scheduled run starts from the stored state |
-| Scalability | Sized for one dataset fetch per schedule tick | The dataset has ~13 services today; the Lambda and DynamoDB limits are far above that |
+| Scalability | Sized for one dataset fetch per schedule tick | The pinned dataset (v2.2.0) has 331 versions across 11 service codes; the Lambda and DynamoDB limits are far above that |
 | Security | IAM least privilege, no secrets, no VPC | Only public data is read; see [Security Considerations](#-security-considerations) |
 | Cost | Pay-per-use; Bedrock only on runs with a diff | See [Cost Optimization](#-cost-optimization) |
 
@@ -105,18 +105,28 @@ This architecture demonstrates:
 - ✅ One fewer function to build, secure, and monitor
 - ✅ The state machine role gets only `sns:Publish` on this topic (`topic.grantPublish`)
 
-### 4. Parameter-driven configuration, with the dataset URL pinned for production
+### 4. Parameter-driven configuration, with the dataset URL pinned to a release
 
 **Decision**: Everything environment-specific lives in `parameters/dev-params.ts` (`EnvParams`).
 
 | Key | Meaning |
 | --- | --- |
-| `collector.datasetUrl` | Raw URL of the dataset's `data/eol.json`. Pinned to `main` in the sample — pin to a tag/commit for production so an upstream schema change cannot silently break the parser. |
+| `collector.datasetUrl` | Raw URL of the dataset's `data/eol.json`. Pinned to the `v2.2.0` release. The parser reads schema 2.x and fails with an `Unsupported EOL dataset schema` error on anything else. |
 | `collector.upcomingThresholdDays` | A version's `standardSupportEnd` inside this many days counts as `UPCOMING_EOL`. |
 | `schedule.scheduleExpression` / `scheduleTimeZone` | EventBridge Scheduler cron + IANA time zone. |
 | `report.bedrockModelId` | Bedrock model ID or cross-region inference profile ID (must be enabled for the account/region). |
 | `report.locale` | `'ja'` or `'en'` — controls both the Bedrock prompt and the SNS subject line. |
 | `notification.emails` | SNS email subscribers. Replace the placeholder before deploying. |
+
+**Why a pinned release still reports changes**: the dataset's `status` field is a snapshot from its build date, so reading it from a pinned release would never show a transition. `src/lambda/fetch-eol-diff/dataset.ts` instead computes the status from the entry's `lifecycleEvents` dates on every run, using the rules the dataset's README documents.
+
+| Change | Reported with a pinned tag? |
+| --- | --- |
+| A version passes its support end (`STATUS_CHANGED`) | Yes |
+| A support end comes inside the threshold (`UPCOMING_EOL`) | Yes |
+| AWS adds a version or changes a date | Only after you move `datasetUrl` to a newer tag |
+
+Check the [tags](https://github.com/awslabs/aws-service-eol-data/tags) regularly and update the pin.
 
 ### 5. IAM for Bedrock covers both foundation-model and inference-profile ARNs
 
@@ -143,7 +153,7 @@ This architecture demonstrates:
 Lambda (2 short invocations/run):        within the free tier at this cadence
 Step Functions (Standard, few transitions/run): within the free tier at this cadence
 EventBridge Scheduler (1 schedule):      within the free tier at this cadence
-DynamoDB (on-demand, ~125 items):        negligible
+DynamoDB (on-demand, ~331 items):        negligible
 SNS (email):                             within the free tier at this cadence
 Bedrock (Converse, runs with a diff):    dominant cost
 ```
@@ -157,7 +167,7 @@ Per digest run = input_tokens × input_price + output_tokens × output_price
 Worst case (a diff on every daily run): 30 × ~$0.03 = ~$0.95 / month
 ```
 
-The token counts are illustrative assumptions, and $3 / $15 per million tokens is the Claude Sonnet list price; check the current price of the inference profile you configure (`report.bedrockModelId`). The first run reports every tracked version as `NEW`, so its prompt is larger than a typical run. No pre-built estimate is linked here; build one in the [AWS Pricing Calculator](https://calculator.aws/#/estimate) for your model, Region, and schedule.
+The token counts are illustrative assumptions, and $3 / $15 per million tokens is the Claude Sonnet list price; check the current price of the inference profile you configure (`report.bedrockModelId`). The first run reports every tracked version as `NEW`, so its prompt is larger than a typical run (331 entries, about 78 KB of JSON with v2.2.0). No pre-built estimate is linked here; build one in the [AWS Pricing Calculator](https://calculator.aws/#/estimate) for your model, Region, and schedule.
 
 ### Cost Optimization Strategies
 
@@ -209,7 +219,7 @@ Edit `parameters/dev-params.ts`:
 
 1. A real `notification.emails` address.
 2. A `bedrockModelId` your account has model access to.
-3. `collector.datasetUrl` pinned to a [tagged release](https://github.com/awslabs/aws-service-eol-data/tags) instead of `main`, per the dataset's own recommendation.
+3. `collector.datasetUrl`: move it to the newest 2.x [tagged release](https://github.com/awslabs/aws-service-eol-data/tags) if there is one after `v2.2.0`.
 
 ### 3. Deploy
 
@@ -245,16 +255,19 @@ The DynamoDB table's `RemovalPolicy` follows `isAutoDeleteObject` (destroy in no
 ```text
 test/
 ├── parameters/        # test parameters
-└── unit/              # fine-grained assertions on both stacks
-    └── aws-eol-monitor.test.ts
+└── unit/
+    ├── aws-eol-monitor.test.ts   # fine-grained assertions on both stacks
+    └── fetch-eol-diff.test.ts    # dataset parsing and diff logic
 ```
 
 ### Unit Tests
 
-**Purpose**: Assert the resource shape of both stacks (6 tests).
+**Purpose**: Assert the resource shape of both stacks (6 tests) and the dataset parsing and diff logic (17 tests).
 
 - ✅ Data stack: a single DynamoDB table with PITR enabled and the expected key schema (1 test)
 - ✅ Application stack: two Lambda functions; an SNS topic with an email subscription; a Standard state machine; an EventBridge Scheduler schedule targeting it; the Bedrock `InvokeModel` grant (5 tests)
+- ✅ Dataset parsing: status on the days around each lifecycle date, date and URL fallbacks, rejection of other schemas (14 tests)
+- ✅ Diff logic with a stubbed DynamoDB: `NEW`, `UPCOMING_EOL` reported once, `STATUS_CHANGED` when time passes with unchanged data (3 tests)
 
 ```bash
 npm test -w workspaces/aws-eol-monitor
@@ -283,11 +296,15 @@ Subscribe AWS Chatbot to the SNS topic, the same way the `budgets-cost-anomaly-d
 
 ### Add a production parameter set
 
-Only a `dev` parameter set exists. Add `parameters/prd-params.ts`, register it in `parameters/index.ts`, and pin `collector.datasetUrl` to a tag.
+Only a `dev` parameter set exists. Add `parameters/prd-params.ts`, register it in `parameters/index.ts`, and keep `collector.datasetUrl` pinned to a tag.
 
 ## ✅ Deploy verification
 
-Deployed to a real account (`ap-northeast-1`) and run end to end on 2026-09-27, then torn down. What was checked:
+Deployed to a real account (`ap-northeast-1`) and run end to end on 2026-09-27, then torn down.
+
+> That deployment read schema 1.x of the dataset. The schema 2.x parser has **not** been deployed: it was checked with unit tests, `cdk synth`, and a local run of the handler against the v2.2.0 data with a stubbed DynamoDB (331 versions; the computed status matched the dataset's own `status` for all of them on its build date). A Bedrock call with 331 entries has not been tried.
+
+What was checked in the 2026-09-27 deployment:
 
 - `cdk deploy '**'` created both stacks cleanly (Data: the DynamoDB table; Application: both Lambdas, the Standard state machine, the SNS topic, the EventBridge Scheduler schedule).
 - The state machine was started manually (`aws stepfunctions start-execution`, no input) and its execution history showed all three tasks run in order and succeed: `FetchEolDiff` → `HasDiff` (took the "has diff" branch, since a first run reports every tracked version as `NEW`) → `GenerateReport` → `PublishReport`.
@@ -326,13 +343,19 @@ aws bedrock-runtime converse --model-id <bedrockModelId> \
 
 **Symptoms**: A very large first digest.
 
-**Solutions**: Expected. The state table is empty on the first run; later runs report only changes.
+**Solutions**: Expected. The state table is empty on the first run; later runs report only changes. The digest is capped at 2,000 output tokens (`maxTokens` in `src/lambda/generate-report/index.ts`), so it cannot list all 331 entries and may be cut off. The state table holds the complete list.
 
-### Issue: The parser breaks after an upstream change
+### Issue: Versions are reported as `NEW` again after upgrading from schema 1.x
 
-**Symptoms**: `FetchEolDiff` fails after the dataset's schema changes.
+**Symptoms**: A state table filled by the 1.x parser produces a large `NEW` digest on the first 2.x run.
 
-**Solutions**: Pin `collector.datasetUrl` to a tagged release instead of `main`.
+**Solutions**: Expected once. Some `serviceCode` and `version` keys changed in 2.x (for example, `aurora` became `rds-aurora`), and the dataset covers more versions. Items under the old keys stay in the table and are no longer read for the diff; delete them if you want a clean table.
+
+### Issue: `FetchEolDiff` fails with `Unsupported EOL dataset schema`
+
+**Symptoms**: `collector.datasetUrl` points at a 1.x tag, or at `main` after another breaking schema change.
+
+**Solutions**: Pin `collector.datasetUrl` to a 2.x tag. To support a newer schema, change `src/lambda/fetch-eol-diff/dataset.ts`.
 
 ## 📚 References
 
