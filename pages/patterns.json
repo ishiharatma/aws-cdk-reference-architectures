@@ -26,6 +26,28 @@
     "articles": {}
   },
   {
+    "id": "aurora-serverless-v2-basics",
+    "categories": ["api-backend", "cost"],
+    "title": "Aurora Serverless v2 Basics: Scale to Zero, Data API and Capacity Alarms",
+    "description": "The smallest useful Aurora PostgreSQL Serverless v2 cluster: ACU min/max capacity with scale to zero (0 ACU auto-pause) and its resume-latency trade-off, a generated Secrets Manager secret, isolated subnets without a NAT gateway, and a Python Lambda outside the VPC that queries through the RDS Data API and retries while the cluster resumes. Alarms on ACUUtilization and ServerlessDatabaseCapacity; deletion protection, backup retention and an optional tier-1 reader per environment. Synth-verified only.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Aurora",
+      "Aurora Serverless v2",
+      "PostgreSQL",
+      "RDS Data API",
+      "Lambda",
+      "CloudWatch",
+      "Cost Optimization"
+    ],
+    "link": "aurora-serverless-v2-basics",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "data-lake-glue-athena",
     "categories": ["data-analytics"],
     "title": "Data Lake with AWS Glue and Amazon Athena",
@@ -520,6 +542,23 @@
     }
   },
   {
+    "id": "lambda-basics",
+    "categories": ["basics", "api-backend"],
+    "title": "Lambda Basics with CDK",
+    "description": "Your first Lambda function done right: own log group and role, live alias on a published version, IAM-auth Function URL, async retries with an SQS on-failure destination, and Errors/Throttles alarms.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Lambda",
+      "Serverless"
+    ],
+    "link": "lambda-basics",
+    "difficulty": "beginner",
+    "level": 100,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "iam-basics",
     "categories": ["basics", "security-governance"],
     "title": "IAM Basics with CDK",
@@ -588,6 +627,24 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-05-16",
+    "articles": {}
+  },
+  {
+    "id": "ec2-ssm-session-manager",
+    "categories": ["basics", "security-governance"],
+    "title": "EC2 with SSM Session Manager (No Inbound, No SSH)",
+    "description": "An Amazon Linux 2023 Graviton instance in an isolated subnet with no inbound rules, no key pair and no public IP, reached only through Session Manager over ssm/ssmmessages/ec2messages/logs/kms interface endpoints and the S3 gateway endpoint. IMDSv2, encrypted gp3, minimal instance role, SSM-SessionManagerRunShell preferences with encrypted CloudWatch Logs session logging and idle timeout, and a least-privilege operator policy for shell and port forwarding. Compares bastion host, Session Manager and EC2 Instance Connect Endpoint.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "EC2",
+      "Systems Manager",
+      "VPC Endpoints"
+    ],
+    "link": "ec2-ssm-session-manager",
+    "difficulty": "beginner",
+    "level": 200,
+    "date": "2026-12-27",
     "articles": {}
   },
   {
@@ -840,6 +897,27 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-10-21",
+    "articles": {}
+  },
+  {
+    "id": "sqs-lambda-dlq-redrive",
+    "categories": ["event-driven"],
+    "title": "Reliable SQS to Lambda processing with a DLQ and redrive",
+    "description": "An SQS standard queue consumed by Lambda with partial batch responses (ReportBatchItemFailures), batch size and batching window, maxConcurrency on the event source mapping instead of reserved concurrency, and a visibility timeout derived from the function timeout (6x + batching window). Poison messages move to a dead-letter queue after maxReceiveCount; the DLQ keeps messages longer than the source and accepts only that source through a redrive allow policy. Alarms on the oldest message age and on any DLQ message, SSE-SQS or a customer managed key, and an operator policy plus the StartMessageMoveTask commands to move messages back once the cause is fixed. Synth-verified.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "SQS",
+      "Lambda",
+      "CloudWatch",
+      "SNS",
+      "KMS",
+      "Serverless"
+    ],
+    "link": "sqs-lambda-dlq-redrive",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
     "articles": {}
   },
   {
