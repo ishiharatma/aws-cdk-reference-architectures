@@ -676,6 +676,28 @@
     "articles": {}
   },
   {
+    "id": "stepfunctions-basics",
+    "categories": ["basics", "event-driven"],
+    "title": "Step Functions Basics: Order Flow",
+    "description": "A Standard Step Functions workflow in JSONata for an order flow: Lambda validation, Choice, Parallel and Map, DynamoDB writes without Lambda (optimized and AWS SDK integrations), Retry with backoff and jitter, Catch to an SNS failure notification, Wait, logging, X-Ray and a failed-executions alarm.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Step Functions",
+      "JSONata",
+      "Lambda",
+      "DynamoDB",
+      "SNS",
+      "CloudWatch",
+      "X-Ray"
+    ],
+    "link": "stepfunctions-basics",
+    "difficulty": "beginner",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "ecr-cross-region-replication",
     "categories": ["availability-dr", "cicd"],
     "title": "ECR Cross-Region Replication",

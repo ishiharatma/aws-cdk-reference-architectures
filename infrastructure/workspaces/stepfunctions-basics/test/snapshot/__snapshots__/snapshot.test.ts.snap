@@ -1,0 +1,699 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`StepFunctionsBasicsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "NotificationTopicArn": {
+      "Value": {
+        "Ref": "NotificationTopicEB7A0DF1",
+      },
+    },
+    "OrdersTableName": {
+      "Value": {
+        "Ref": "OrdersTable315BB997",
+      },
+    },
+    "StateMachineArn": {
+      "Value": {
+        "Ref": "OrderFlowStateMachineE2B1F3FC",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "ExecutionsFailedAlarmCA489332": {
+      "Properties": {
+        "AlarmActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "AlarmDescription": "At least one order-flow execution failed, timed out or was aborted in the last 5 minutes.",
+        "AlarmName": "example-test-order-flow-executions-failed",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "failed + timedout + aborted",
+            "Id": "expr_1",
+            "Label": "Failed + TimedOut + Aborted executions",
+            "ReturnData": true,
+          },
+          {
+            "Id": "failed",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "StateMachineArn",
+                    "Value": {
+                      "Ref": "OrderFlowStateMachineE2B1F3FC",
+                    },
+                  },
+                ],
+                "MetricName": "ExecutionsFailed",
+                "Namespace": "AWS/States",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+          {
+            "Id": "timedout",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "StateMachineArn",
+                    "Value": {
+                      "Ref": "OrderFlowStateMachineE2B1F3FC",
+                    },
+                  },
+                ],
+                "MetricName": "ExecutionsTimedOut",
+                "Namespace": "AWS/States",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+          {
+            "Id": "aborted",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "StateMachineArn",
+                    "Value": {
+                      "Ref": "OrderFlowStateMachineE2B1F3FC",
+                    },
+                  },
+                ],
+                "MetricName": "ExecutionsAborted",
+                "Namespace": "AWS/States",
+              },
+              "Period": 300,
+              "Stat": "Sum",
+            },
+            "ReturnData": false,
+          },
+        ],
+        "OKActions": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "NotificationTopicEB7A0DF1": {
+      "Properties": {
+        "DisplayName": "example-test order flow",
+        "KmsMasterKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey59DEF8C0",
+            "Arn",
+          ],
+        },
+        "TopicName": "example-test-order-flow-notifications",
+      },
+      "Type": "AWS::SNS::Topic",
+    },
+    "NotificationTopicKey59DEF8C0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "Description": "Encrypts the order-flow notification topic",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Statement": [
+            {
+              "Action": "kms:*",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition",
+                      },
+                      ":iam::123456789012:root",
+                    ],
+                  ],
+                },
+              },
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": "*",
+              "Sid": "AllowCloudWatchAlarmsToUseTheKey",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::KMS::Key",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "NotificationTopicKeyAliasA7234497": {
+      "Properties": {
+        "AliasName": "alias/example-test-order-flow-notifications",
+        "TargetKeyId": {
+          "Fn::GetAtt": [
+            "NotificationTopicKey59DEF8C0",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::KMS::Alias",
+    },
+    "NotificationTopicPolicyF935982E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": "*",
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+              "Sid": "AllowPublishThroughSSLOnly",
+            },
+            {
+              "Action": "sns:Publish",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudwatch.amazonaws.com",
+              },
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+              "Sid": "AllowCloudWatchAlarmsPublish",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Topics": [
+          {
+            "Ref": "NotificationTopicEB7A0DF1",
+          },
+        ],
+      },
+      "Type": "AWS::SNS::TopicPolicy",
+    },
+    "NotificationTopicopsexamplecom8F5DD406": {
+      "Properties": {
+        "Endpoint": "ops@example.com",
+        "Protocol": "email",
+        "TopicArn": {
+          "Ref": "NotificationTopicEB7A0DF1",
+        },
+      },
+      "Type": "AWS::SNS::Subscription",
+    },
+    "OrderFlowStateMachineE2B1F3FC": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "OrderFlowStateMachineRoleDefaultPolicy960308DD",
+        "OrderFlowStateMachineRole53C74C15",
+      ],
+      "Properties": {
+        "DefinitionString": {
+          "Fn::Join": [
+            "",
+            [
+              "{"StartAt":"ReceiveOrder","States":{"ReceiveOrder":{"Type":"Pass","Next":"ValidateOrder","Assign":{"orderId":"{% $states.input.orderId %}"}},"ValidateOrder":{"Next":"IsOrderValid","Retry":[{"ErrorEquals":["Lambda.ClientExecutionTimeoutException","Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException","Lambda.TooManyRequestsException"],"IntervalSeconds":2,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"},{"ErrorEquals":["TransientValidationError"],"IntervalSeconds":2,"MaxAttempts":3,"BackoffRate":2,"MaxDelaySeconds":10,"JitterStrategy":"FULL"}],"Catch":[{"Output":"{% $states.errorOutput %}","ErrorEquals":["States.ALL"],"Next":"NotifyFailure"}],"Type":"Task","Arguments":{"FunctionName":"",
+              {
+                "Fn::GetAtt": [
+                  "ValidateOrderFunction9ADD6297",
+                  "Arn",
+                ],
+              },
+              "","Payload":{"order":"{% $states.input %}"}},"Output":{"order":"{% $states.input %}","validation":"{% $states.result.Payload %}"},"Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::lambda:invoke"},"IsOrderValid":{"Type":"Choice","Choices":[{"Condition":"{% $states.input.validation.valid = true %}","Next":"PersistOrder"}],"Default":"OrderRejected"},"OrderRejected":{"Type":"Fail","Error":"OrderRejected","Cause":"The order did not pass validation; see the ValidateOrder output for the reason."},"PersistOrder":{"Type":"Parallel","Next":"WaitForConfirmation","Output":{"orderId":"{% $orderId %}","total":"{% $states.input.validation.total %}","persisted":"{% $states.result %}"},"Catch":[{"Output":"{% $states.errorOutput %}","ErrorEquals":["States.ALL"],"Next":"NotifyFailure"}],"Branches":[{"StartAt":"SaveOrderHeader","States":{"SaveOrderHeader":{"QueryLanguage":"JSONata","End":true,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":8,"JitterStrategy":"FULL"}],"Type":"Task","Arguments":{"Item":{"pk":{"S":"{% \\"ORDER#\\" & $orderId %}"},"sk":{"S":"META"},"customerId":{"S":"{% $states.input.order.customerId %}"},"total":{"N":"{% $string($states.input.validation.total) %}"},"itemCount":{"N":"{% $string($states.input.validation.itemCount) %}"},"status":{"S":"ACCEPTED"},"acceptedAt":{"S":"{% $states.context.Execution.StartTime %}"},"executionId":{"S":"{% $states.context.Execution.Id %}"}},"TableName":"",
+              {
+                "Ref": "OrdersTable315BB997",
+              },
+              ""},"Output":{"saved":"META"},"Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::dynamodb:putItem"}}},{"StartAt":"SaveOrderLines","States":{"SaveOrderLines":{"Type":"Map","QueryLanguage":"JSONata","End":true,"Output":{"savedLines":"{% $states.result %}"},"Items":"{% $states.input.order.items %}","ItemSelector":{"orderId":"{% $orderId %}","line":"{% $states.context.Map.Item.Value %}","index":"{% $states.context.Map.Item.Index %}"},"ItemProcessor":{"ProcessorConfig":{"Mode":"INLINE"},"StartAt":"PutOrderLine","States":{"PutOrderLine":{"QueryLanguage":"JSONata","End":true,"Retry":[{"ErrorEquals":["States.TaskFailed"],"IntervalSeconds":1,"MaxAttempts":5,"BackoffRate":2,"MaxDelaySeconds":8,"JitterStrategy":"FULL"}],"Type":"Task","Arguments":{"TableName":"",
+              {
+                "Ref": "OrdersTable315BB997",
+              },
+              "","Item":{"pk":{"S":"{% \\"ORDER#\\" & $states.input.orderId %}"},"sk":{"S":"{% \\"LINE#\\" & $states.input.line.sku %}"},"quantity":{"N":"{% $string($states.input.line.quantity) %}"},"unitPrice":{"N":"{% $string($states.input.line.unitPrice) %}"},"lineNo":{"N":"{% $string($states.input.index + 1) %}"}}},"Output":"{% $states.input.line.sku %}","Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::aws-sdk:dynamodb:putItem"}}},"MaxConcurrency":5}}}]},"WaitForConfirmation":{"Type":"Wait","Seconds":10,"Next":"OrderAccepted"},"OrderAccepted":{"Type":"Succeed","Output":{"orderId":"{% $orderId %}","status":"ACCEPTED","total":"{% $states.input.total %}"}},"NotifyFailure":{"Next":"OrderFailed","Type":"Task","Arguments":{"TopicArn":"",
+              {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+              "","Message":"{% $string({\\"orderId\\": $orderId, \\"executionArn\\": $states.context.Execution.Id, \\"error\\": $states.input.Error, \\"cause\\": $states.input.Cause}) %}","Subject":"Order flow failed"},"Output":"{% $states.input %}","Resource":"arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":states:::sns:publish"},"OrderFailed":{"Type":"Fail","Error":"OrderFlowFailed","Cause":"A step failed after its retries; the failure was published to the notification topic."}},"TimeoutSeconds":300,"Comment":"Order flow: validate, branch, persist in parallel, wait, succeed; failures are notified by SNS","QueryLanguage":"JSONata"}",
+            ],
+          ],
+        },
+        "LoggingConfiguration": {
+          "Destinations": [
+            {
+              "CloudWatchLogsLogGroup": {
+                "LogGroupArn": {
+                  "Fn::GetAtt": [
+                    "StateMachineLogGroup15B91BCB",
+                    "Arn",
+                  ],
+                },
+              },
+            },
+          ],
+          "IncludeExecutionData": true,
+          "Level": "ALL",
+        },
+        "RoleArn": {
+          "Fn::GetAtt": [
+            "OrderFlowStateMachineRole53C74C15",
+            "Arn",
+          ],
+        },
+        "StateMachineName": "example-test-order-flow",
+        "StateMachineType": "STANDARD",
+        "TracingConfiguration": {
+          "Enabled": true,
+        },
+      },
+      "Type": "AWS::StepFunctions::StateMachine",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrderFlowStateMachineRole53C74C15": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        "arn:",
+                        {
+                          "Ref": "AWS::Partition",
+                        },
+                        ":states:ap-northeast-1:123456789012:stateMachine:*",
+                      ],
+                    ],
+                  },
+                },
+                "StringEquals": {
+                  "aws:SourceAccount": "123456789012",
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "states.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "OrderFlowStateMachineRoleDefaultPolicy960308DD": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "lambda:InvokeFunction",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "ValidateOrderFunction9ADD6297",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "ValidateOrderFunction9ADD6297",
+                          "Arn",
+                        ],
+                      },
+                      ":*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "sns:Publish",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "NotificationTopicEB7A0DF1",
+              },
+            },
+            {
+              "Action": "dynamodb:PutItem",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":dynamodb:ap-northeast-1:123456789012:table/",
+                    {
+                      "Ref": "OrdersTable315BB997",
+                    },
+                  ],
+                ],
+              },
+            },
+            {
+              "Action": "dynamodb:putItem",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersTable315BB997",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "logs:CreateLogDelivery",
+                "logs:GetLogDelivery",
+                "logs:UpdateLogDelivery",
+                "logs:DeleteLogDelivery",
+                "logs:ListLogDeliveries",
+                "logs:PutResourcePolicy",
+                "logs:DescribeResourcePolicies",
+                "logs:DescribeLogGroups",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+                "xray:GetSamplingRules",
+                "xray:GetSamplingTargets",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+            {
+              "Action": [
+                "kms:Decrypt",
+                "kms:GenerateDataKey*",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "NotificationTopicKey59DEF8C0",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "OrderFlowStateMachineRoleDefaultPolicy960308DD",
+        "Roles": [
+          {
+            "Ref": "OrderFlowStateMachineRole53C74C15",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "OrdersTable315BB997": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S",
+          },
+          {
+            "AttributeName": "sk",
+            "AttributeType": "S",
+          },
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH",
+          },
+          {
+            "AttributeName": "sk",
+            "KeyType": "RANGE",
+          },
+        ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+        },
+        "SSESpecification": {
+          "SSEEnabled": true,
+        },
+        "TableName": "example-test-orders",
+      },
+      "Type": "AWS::DynamoDB::Table",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "StateMachineLogGroup15B91BCB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/vendedlogs/states/example-test-order-flow",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ValidateOrderFunction9ADD6297": {
+      "DependsOn": [
+        "ValidateOrderFunctionServiceRoleDefaultPolicyC5E6205B",
+        "ValidateOrderFunctionServiceRoleE29576CC",
+      ],
+      "Properties": {
+        "Code": {
+          "ZipFile": "
+import json
+import logging
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+
+class TransientValidationError(Exception):
+    """A temporary failure: Step Functions retries it with backoff and jitter."""
+
+
+def handler(event, context):
+    order = event.get("order") or {}
+    logger.info(json.dumps({"message": "validate order", "orderId": order.get("orderId")}))
+
+    # Test hook: lets you see the Retry / Catch behaviour without breaking anything.
+    if order.get("simulateTransientError"):
+        raise TransientValidationError("simulated temporary failure")
+
+    items = order.get("items") or []
+    if not order.get("orderId") or not order.get("customerId"):
+        return {"valid": False, "reason": "orderId and customerId are required"}
+    if not items:
+        return {"valid": False, "reason": "an order needs at least one item"}
+    for item in items:
+        if not item.get("sku") or int(item.get("quantity", 0)) <= 0 or float(item.get("unitPrice", -1)) < 0:
+            return {"valid": False, "reason": "every item needs sku, quantity > 0 and unitPrice >= 0"}
+
+    total = round(sum(int(i["quantity"]) * float(i["unitPrice"]) for i in items), 2)
+    return {"valid": True, "total": total, "itemCount": len(items)}
+",
+        },
+        "Description": "Validates an order and computes its total (called by the order-flow state machine)",
+        "FunctionName": "example-test-validate-order",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "ValidateOrderLogGroup63C54F8B",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "ValidateOrderFunctionServiceRoleE29576CC",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+        "TracingConfig": {
+          "Mode": "Active",
+        },
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ValidateOrderFunctionServiceRoleDefaultPolicyC5E6205B": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "xray:PutTraceSegments",
+                "xray:PutTelemetryRecords",
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ValidateOrderFunctionServiceRoleDefaultPolicyC5E6205B",
+        "Roles": [
+          {
+            "Ref": "ValidateOrderFunctionServiceRoleE29576CC",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ValidateOrderFunctionServiceRoleE29576CC": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+              ],
+            ],
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ValidateOrderLogGroup63C54F8B": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-validate-order",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`StepFunctionsBasicsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 1,
+  "AWS::DynamoDB::Table": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::KMS::Alias": 1,
+  "AWS::KMS::Key": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 2,
+  "AWS::SNS::Subscription": 1,
+  "AWS::SNS::Topic": 1,
+  "AWS::SNS::TopicPolicy": 1,
+  "AWS::StepFunctions::StateMachine": 1,
+}
+`;
