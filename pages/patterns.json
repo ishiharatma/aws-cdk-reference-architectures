@@ -537,6 +537,29 @@
     }
   },
   {
+    "id": "kinesis-streams-lambda",
+    "categories": ["event-driven", "data-analytics"],
+    "title": "Kinesis Data Streams to Lambda without stuck shards",
+    "description": "A Kinesis data stream (on-demand or provisioned, aws/kinesis or a customer managed key, configurable retention) consumed by Lambda through an event source mapping that bounds how long a poison record can block a shard: TRIM_HORIZON, batch size and batching window, parallelizationFactor, bisectBatchOnError, maxRecordAge, retryAttempts, ReportBatchItemFailures returning the first failed sequence number, an SQS on-failure destination with the shard and sequence numbers for replay, and an optional tumbling window. Alarms on Lambda IteratorAge, stream GetRecords.IteratorAgeMilliseconds and the failure queue. README compares on-demand vs provisioned cost and Kinesis vs SQS. Synth-verified.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Kinesis",
+      "Lambda",
+      "SQS",
+      "CloudWatch",
+      "SNS",
+      "KMS",
+      "Serverless",
+      "Streaming"
+    ],
+    "link": "kinesis-streams-lambda",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "vpc-basics",
     "categories": ["basics", "networking"],
     "title": "VPC Basics with CDK",
