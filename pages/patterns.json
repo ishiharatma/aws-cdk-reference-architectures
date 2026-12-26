@@ -591,6 +591,24 @@
     "articles": {}
   },
   {
+    "id": "ec2-ssm-session-manager",
+    "categories": ["basics", "security-governance"],
+    "title": "EC2 with SSM Session Manager (No Inbound, No SSH)",
+    "description": "An Amazon Linux 2023 Graviton instance in an isolated subnet with no inbound rules, no key pair and no public IP, reached only through Session Manager over ssm/ssmmessages/ec2messages/logs/kms interface endpoints and the S3 gateway endpoint. IMDSv2, encrypted gp3, minimal instance role, SSM-SessionManagerRunShell preferences with encrypted CloudWatch Logs session logging and idle timeout, and a least-privilege operator policy for shell and port forwarding. Compares bastion host, Session Manager and EC2 Instance Connect Endpoint.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "EC2",
+      "Systems Manager",
+      "VPC Endpoints"
+    ],
+    "link": "ec2-ssm-session-manager",
+    "difficulty": "beginner",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "cloudfront-vpc-origin",
     "categories": ["web-app", "networking"],
     "title": "CloudFront with VPC Origin",
