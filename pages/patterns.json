@@ -565,6 +565,24 @@
     }
   },
   {
+    "id": "dynamodb-basics",
+    "categories": ["basics", "api-backend"],
+    "title": "DynamoDB Basics with TableV2",
+    "description": "Single-table design with partition/sort keys, a GSI, TTL, point-in-time recovery, deletion protection, encryption choices and least-privilege Lambda access using DynamoDB TableV2.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "DynamoDB",
+      "Lambda",
+      "Database"
+    ],
+    "link": "dynamodb-basics",
+    "difficulty": "beginner",
+    "level": 100,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "ecs-fargate-alb",
     "categories": ["web-app"],
     "title": "ECS Fargate with ALB",

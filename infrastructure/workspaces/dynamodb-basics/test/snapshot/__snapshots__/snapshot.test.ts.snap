@@ -1,0 +1,358 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`DynamoDbBasicsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "FunctionName": {
+      "Value": {
+        "Ref": "OrdersApiFunction28E5008F",
+      },
+    },
+    "TableName": {
+      "Value": {
+        "Ref": "OrdersTable1F8332C7",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "OrdersApiFunction28E5008F": {
+      "DependsOn": [
+        "OrdersApiRoleDefaultPolicyF33D430D",
+        "OrdersApiRoleDE013053",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": """"Sample order API for the single-table design (invoked directly with \`aws lambda invoke\`).
+
+Events:
+  {"action": "putOrder", "customerId": "C001", "status": "PENDING", "total": 1200}
+  {"action": "listCustomerOrders", "customerId": "C001"}
+  {"action": "listOrdersByStatus", "status": "PENDING"}
+"""
+import json
+import os
+import time
+import uuid
+from decimal import Decimal
+
+import boto3
+from boto3.dynamodb.conditions import Attr, Key
+
+TABLE = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+GSI_NAME = os.environ["GSI_NAME"]
+TTL_ATTRIBUTE = os.environ["TTL_ATTRIBUTE"]
+ORDER_TTL_SECONDS = int(os.environ["ORDER_TTL_DAYS"]) * 86400
+
+
+def handler(event, _context):
+    action = event.get("action")
+    if action == "putOrder":
+        return put_order(event)
+    if action == "listCustomerOrders":
+        return query(
+            KeyConditionExpression=Key("PK").eq(f"CUSTOMER#{event['customerId']}")
+            & Key("SK").begins_with("ORDER#"),
+        )
+    if action == "listOrdersByStatus":
+        return query(
+            IndexName=GSI_NAME,
+            KeyConditionExpression=Key("GSI1PK").eq(f"STATUS#{event['status']}"),
+        )
+    raise ValueError(f"unknown action: {action}")
+
+
+def put_order(event):
+    order_id = event.get("orderId") or uuid.uuid4().hex[:12]
+    created_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    item = {
+        "PK": f"CUSTOMER#{event['customerId']}",
+        "SK": f"ORDER#{created_at}#{order_id}",
+        "GSI1PK": f"STATUS#{event['status']}",
+        "GSI1SK": f"{created_at}#{order_id}",
+        "entityType": "Order",
+        "customerId": event["customerId"],
+        "orderId": order_id,
+        "status": event["status"],
+        "total": Decimal(str(event["total"])),
+        "createdAt": created_at,
+        TTL_ATTRIBUTE: int(time.time()) + ORDER_TTL_SECONDS,
+    }
+    # Never overwrite an existing order with the same key
+    TABLE.put_item(Item=item, ConditionExpression="attribute_not_exists(PK)")
+    return {"orderId": order_id, "createdAt": created_at}
+
+
+def query(**kwargs):
+    # TTL deletes items in the background (usually within a few days), so hide expired ones
+    response = TABLE.query(
+        FilterExpression=Attr(TTL_ATTRIBUTE).gt(int(time.time())),
+        ScanIndexForward=False,
+        Limit=50,
+        **kwargs,
+    )
+    return json.loads(json.dumps(response["Items"], default=str))
+",
+        },
+        "Description": "Puts and queries orders in the single-table design sample",
+        "Environment": {
+          "Variables": {
+            "GSI_NAME": "GSI1",
+            "ORDER_TTL_DAYS": "7",
+            "TABLE_NAME": {
+              "Ref": "OrdersTable1F8332C7",
+            },
+            "TTL_ATTRIBUTE": "expiresAt",
+          },
+        },
+        "FunctionName": "example-test-orders-api",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "OrdersApiLogGroupC0D808A2",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "OrdersApiRoleDE013053",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "OrdersApiLogGroupC0D808A2": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-orders-api",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "OrdersApiRoleDE013053": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of example-test-orders-api",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "OrdersApiRoleDefaultPolicyF33D430D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersApiLogGroupC0D808A2",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "dynamodb:PutItem",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "OrdersTable1F8332C7",
+                  "Arn",
+                ],
+              },
+              "Sid": "PutOrders",
+            },
+            {
+              "Action": "dynamodb:Query",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "OrdersTable1F8332C7",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "OrdersTable1F8332C7",
+                          "Arn",
+                        ],
+                      },
+                      "/index/GSI1",
+                    ],
+                  ],
+                },
+              ],
+              "Sid": "QueryOrders",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "OrdersApiRoleDefaultPolicyF33D430D",
+        "Roles": [
+          {
+            "Ref": "OrdersApiRoleDE013053",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "OrdersTable1F8332C7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "PK",
+            "AttributeType": "S",
+          },
+          {
+            "AttributeName": "SK",
+            "AttributeType": "S",
+          },
+          {
+            "AttributeName": "GSI1PK",
+            "AttributeType": "S",
+          },
+          {
+            "AttributeName": "GSI1SK",
+            "AttributeType": "S",
+          },
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "GlobalSecondaryIndexes": [
+          {
+            "IndexName": "GSI1",
+            "KeySchema": [
+              {
+                "AttributeName": "GSI1PK",
+                "KeyType": "HASH",
+              },
+              {
+                "AttributeName": "GSI1SK",
+                "KeyType": "RANGE",
+              },
+            ],
+            "Projection": {
+              "NonKeyAttributes": [
+                "customerId",
+                "orderId",
+                "total",
+                "expiresAt",
+              ],
+              "ProjectionType": "INCLUDE",
+            },
+          },
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "PK",
+            "KeyType": "HASH",
+          },
+          {
+            "AttributeName": "SK",
+            "KeyType": "RANGE",
+          },
+        ],
+        "Replicas": [
+          {
+            "DeletionProtectionEnabled": false,
+            "GlobalSecondaryIndexes": [
+              {
+                "IndexName": "GSI1",
+              },
+            ],
+            "PointInTimeRecoverySpecification": {
+              "PointInTimeRecoveryEnabled": true,
+              "RecoveryPeriodInDays": 7,
+            },
+            "ReadOnDemandThroughputSettings": {
+              "MaxReadRequestUnits": 100,
+            },
+            "Region": "ap-northeast-1",
+          },
+        ],
+        "SSESpecification": {
+          "SSEEnabled": false,
+        },
+        "TableName": "example-test-orders",
+        "TimeToLiveSpecification": {
+          "AttributeName": "expiresAt",
+          "Enabled": true,
+        },
+        "WriteOnDemandThroughputSettings": {
+          "MaxWriteRequestUnits": 50,
+        },
+      },
+      "Type": "AWS::DynamoDB::GlobalTable",
+      "UpdateReplacePolicy": "Delete",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`DynamoDbBasicsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::DynamoDB::GlobalTable": 1,
+  "AWS::IAM::Policy": 1,
+  "AWS::IAM::Role": 1,
+  "AWS::Lambda::Function": 1,
+  "AWS::Logs::LogGroup": 1,
+}
+`;
