@@ -572,6 +572,25 @@
     }
   },
   {
+    "id": "s3-presigned-url-upload",
+    "categories": ["web-app", "api-backend"],
+    "title": "S3 Presigned URL Upload (Direct Browser Uploads)",
+    "description": "Direct browser uploads to a private S3 bucket: an HTTP API + Lambda issue presigned POSTs for a server-chosen key with content-type and content-length-range conditions, and an EventBridge-triggered Lambda validates files before moving them to accepted/.",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "S3",
+      "API Gateway",
+      "Lambda",
+      "EventBridge"
+    ],
+    "link": "s3-presigned-url-upload",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-27",
+    "articles": {}
+  },
+  {
     "id": "s3-static-web-site",
     "categories": ["web-app", "basics"],
     "title": "S3 Static Web Site",

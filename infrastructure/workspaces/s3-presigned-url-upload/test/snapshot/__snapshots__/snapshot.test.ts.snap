@@ -1,0 +1,762 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`PresignedUploadStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Outputs": {
+    "ApiEndpoint": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            {
+              "Fn::GetAtt": [
+                "UploadApi4355B020",
+                "ApiEndpoint",
+              ],
+            },
+            "/uploads",
+          ],
+        ],
+      },
+    },
+    "BucketName": {
+      "Value": {
+        "Ref": "UploadBucketD2C1DA78",
+      },
+    },
+    "RuleDlqUrl": {
+      "Value": {
+        "Ref": "ValidateRuleDlq51038AFB",
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "ApiAccessLogGroupCEA70788": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/apigateway/example-test-upload-api",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DefaultStageEE28A986": {
+      "Properties": {
+        "AccessLogSettings": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "ApiAccessLogGroupCEA70788",
+              "Arn",
+            ],
+          },
+          "Format": "{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","routeKey":"$context.routeKey","status":"$context.status","responseLength":"$context.responseLength","integrationError":"$context.integrationErrorMessage"}",
+        },
+        "ApiId": {
+          "Ref": "UploadApi4355B020",
+        },
+        "AutoDeploy": true,
+        "DefaultRouteSettings": {
+          "ThrottlingBurstLimit": 20,
+          "ThrottlingRateLimit": 10,
+        },
+        "StageName": "$default",
+      },
+      "Type": "AWS::ApiGatewayV2::Stage",
+    },
+    "IssueFunction4B24EE5C": {
+      "DependsOn": [
+        "IssueRoleDefaultPolicy221B5C9D",
+        "IssueRoleB80F4BE4",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "7674b566e79e576166aad05df581f16edf6fd64508cc598af55ceddf53019c92.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "ALLOWED_CONTENT_TYPES": "image/png,image/jpeg,application/pdf",
+            "BUCKET_NAME": {
+              "Ref": "UploadBucketD2C1DA78",
+            },
+            "MAX_UPLOAD_BYTES": "10485760",
+            "PRESIGN_EXPIRY_SECONDS": "300",
+          },
+        },
+        "FunctionName": "example-test-issue-upload",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "IssueLogGroup96CCB5F7",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "IssueRoleB80F4BE4",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 5,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "IssueLogGroup96CCB5F7": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-issue-upload",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "IssueRoleB80F4BE4": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Signs presigned POSTs for uploads/*; a presigned request carries only what this role may do",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "IssueRoleDefaultPolicy221B5C9D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "IssueLogGroup96CCB5F7",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "s3:PutObject",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "UploadBucketD2C1DA78",
+                        "Arn",
+                      ],
+                    },
+                    "/uploads/*",
+                  ],
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "IssueRoleDefaultPolicy221B5C9D",
+        "Roles": [
+          {
+            "Ref": "IssueRoleB80F4BE4",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "UploadApi4355B020": {
+      "Properties": {
+        "CorsConfiguration": {
+          "AllowHeaders": [
+            "content-type",
+            "authorization",
+          ],
+          "AllowMethods": [
+            "POST",
+          ],
+          "AllowOrigins": [
+            "https://app.example.com",
+          ],
+          "MaxAge": 3600,
+        },
+        "Description": "Issues presigned POSTs for direct browser uploads to S3",
+        "Name": "example-test-upload-api",
+        "ProtocolType": "HTTP",
+      },
+      "Type": "AWS::ApiGatewayV2::Api",
+    },
+    "UploadApiPOSTuploadsE284FFB9": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "UploadApi4355B020",
+        },
+        "AuthorizationType": "NONE",
+        "RouteKey": "POST /uploads",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "UploadApiPOSTuploadsIssueIntegration2EDCF1F7",
+              },
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::ApiGatewayV2::Route",
+    },
+    "UploadApiPOSTuploadsIssueIntegration2EDCF1F7": {
+      "Properties": {
+        "ApiId": {
+          "Ref": "UploadApi4355B020",
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "IssueFunction4B24EE5C",
+            "Arn",
+          ],
+        },
+        "PayloadFormatVersion": "2.0",
+      },
+      "Type": "AWS::ApiGatewayV2::Integration",
+    },
+    "UploadApiPOSTuploadsIssueIntegrationPermission26E60C97": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "IssueFunction4B24EE5C",
+            "Arn",
+          ],
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition",
+              },
+              ":execute-api:ap-northeast-1:123456789012:",
+              {
+                "Ref": "UploadApi4355B020",
+              },
+              "/*/*/uploads",
+            ],
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "UploadBucketD2C1DA78": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256",
+              },
+            },
+          ],
+        },
+        "CorsConfiguration": {
+          "CorsRules": [
+            {
+              "AllowedHeaders": [
+                "*",
+              ],
+              "AllowedMethods": [
+                "POST",
+              ],
+              "AllowedOrigins": [
+                "https://app.example.com",
+              ],
+              "ExposedHeaders": [
+                "ETag",
+                "Location",
+              ],
+              "MaxAge": 3000,
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1,
+              },
+              "Id": "abort-incomplete-multipart-uploads",
+              "Status": "Enabled",
+            },
+            {
+              "ExpirationInDays": 3,
+              "Id": "expire-unprocessed-uploads",
+              "Prefix": "uploads/",
+              "Status": "Enabled",
+            },
+          ],
+        },
+        "NotificationConfiguration": {
+          "EventBridgeConfiguration": {
+            "EventBridgeEnabled": true,
+          },
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced",
+            },
+          ],
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true,
+        },
+      },
+      "Type": "AWS::S3::Bucket",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "UploadBucketPolicy180778F4": {
+      "Properties": {
+        "Bucket": {
+          "Ref": "UploadBucketD2C1DA78",
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "UploadBucketD2C1DA78",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "UploadBucketD2C1DA78",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "NumericLessThan": {
+                  "s3:TlsVersion": 1.2,
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "UploadBucketD2C1DA78",
+                    "Arn",
+                  ],
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "UploadBucketD2C1DA78",
+                          "Arn",
+                        ],
+                      },
+                      "/*",
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+      },
+      "Type": "AWS::S3::BucketPolicy",
+    },
+    "UploadCreatedRule6CDDD265": {
+      "Properties": {
+        "Description": "New objects under uploads/ in the upload bucket",
+        "EventPattern": {
+          "detail": {
+            "bucket": {
+              "name": [
+                {
+                  "Ref": "UploadBucketD2C1DA78",
+                },
+              ],
+            },
+            "object": {
+              "key": [
+                {
+                  "prefix": "uploads/",
+                },
+              ],
+            },
+          },
+          "detail-type": [
+            "Object Created",
+          ],
+          "source": [
+            "aws.s3",
+          ],
+        },
+        "Name": "example-test-upload-created",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "ValidateFunctionC496E7E7",
+                "Arn",
+              ],
+            },
+            "DeadLetterConfig": {
+              "Arn": {
+                "Fn::GetAtt": [
+                  "ValidateRuleDlq51038AFB",
+                  "Arn",
+                ],
+              },
+            },
+            "Id": "Target0",
+            "RetryPolicy": {
+              "MaximumEventAgeInSeconds": 7200,
+              "MaximumRetryAttempts": 4,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "UploadCreatedRuleAllowEventRuleexampletests3presignedurluploadValidateFunction200C6125D5881E42": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "ValidateFunctionC496E7E7",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "UploadCreatedRule6CDDD265",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+    "ValidateFunctionC496E7E7": {
+      "DependsOn": [
+        "ValidateRoleDefaultPolicy6C16C65D",
+        "ValidateRoleCE5B48CD",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
+          "S3Key": "08aa74c982b37110c89a207b7b5aa7b94e7c4f0c99a87297b819c8e4a7d0f26a.zip",
+        },
+        "Environment": {
+          "Variables": {
+            "ALLOWED_CONTENT_TYPES": "image/png,image/jpeg,application/pdf",
+            "BUCKET_NAME": {
+              "Ref": "UploadBucketD2C1DA78",
+            },
+            "MAX_UPLOAD_BYTES": "10485760",
+          },
+        },
+        "FunctionName": "example-test-validate-upload",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON",
+          "LogGroup": {
+            "Ref": "ValidateLogGroup45AB9FB0",
+          },
+        },
+        "MemorySize": 256,
+        "Role": {
+          "Fn::GetAtt": [
+            "ValidateRoleCE5B48CD",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 30,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "ValidateLogGroup45AB9FB0": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/example-test-validate-upload",
+        "RetentionInDays": 14,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ValidateRoleCE5B48CD": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Reads and removes uploads/*, writes accepted/*",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "ValidateRoleDefaultPolicy6C16C65D": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ValidateLogGroup45AB9FB0",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": [
+                "s3:GetObject",
+                "s3:GetObjectTagging",
+                "s3:PutObjectTagging",
+                "s3:DeleteObject",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "UploadBucketD2C1DA78",
+                        "Arn",
+                      ],
+                    },
+                    "/uploads/*",
+                  ],
+                ],
+              },
+              "Sid": "ReadAndRemoveUploads",
+            },
+            {
+              "Action": [
+                "s3:PutObject",
+                "s3:PutObjectTagging",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "UploadBucketD2C1DA78",
+                        "Arn",
+                      ],
+                    },
+                    "/accepted/*",
+                  ],
+                ],
+              },
+              "Sid": "WriteAccepted",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "ValidateRoleDefaultPolicy6C16C65D",
+        "Roles": [
+          {
+            "Ref": "ValidateRoleCE5B48CD",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "ValidateRuleDlq51038AFB": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "QueueName": "example-test-validate-upload-dlq",
+        "SqsManagedSseEnabled": true,
+      },
+      "Type": "AWS::SQS::Queue",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "ValidateRuleDlqPolicyBC96805E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sqs:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false",
+                },
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ValidateRuleDlq51038AFB",
+                  "Arn",
+                ],
+              },
+            },
+            {
+              "Action": "sqs:SendMessage",
+              "Condition": {
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::GetAtt": [
+                      "UploadCreatedRule6CDDD265",
+                      "Arn",
+                    ],
+                  },
+                },
+              },
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "events.amazonaws.com",
+              },
+              "Resource": {
+                "Fn::GetAtt": [
+                  "ValidateRuleDlq51038AFB",
+                  "Arn",
+                ],
+              },
+              "Sid": "AllowEventRuleexampletests3presignedurluploadUploadCreatedRule9BD1265D",
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Queues": [
+          {
+            "Ref": "ValidateRuleDlq51038AFB",
+          },
+        ],
+      },
+      "Type": "AWS::SQS::QueuePolicy",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`PresignedUploadStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::ApiGatewayV2::Api": 1,
+  "AWS::ApiGatewayV2::Integration": 1,
+  "AWS::ApiGatewayV2::Route": 1,
+  "AWS::ApiGatewayV2::Stage": 1,
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::Lambda::Function": 2,
+  "AWS::Lambda::Permission": 2,
+  "AWS::Logs::LogGroup": 3,
+  "AWS::S3::Bucket": 1,
+  "AWS::S3::BucketPolicy": 1,
+  "AWS::SQS::Queue": 1,
+  "AWS::SQS::QueuePolicy": 1,
+}
+`;
