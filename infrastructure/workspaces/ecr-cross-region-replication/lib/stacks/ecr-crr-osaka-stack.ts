@@ -21,6 +21,7 @@ export interface EcrCrrOsakaStackProps extends cdk.StackProps {
 export class EcrCrrOsakaStack extends cdk.Stack {
     public readonly repository: EcrConstruct;
 
+    /** Creates the destination repository with its own lifecycle policy. */
     constructor(scope: Construct, id: string, props: EcrCrrOsakaStackProps) {
         super(scope, id, props);
 

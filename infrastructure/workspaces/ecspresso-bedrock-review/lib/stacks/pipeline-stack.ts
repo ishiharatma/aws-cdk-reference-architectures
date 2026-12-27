@@ -51,6 +51,7 @@ export interface PipelineStackProps extends cdk.StackProps {
 export class PipelineStack extends cdk.Stack {
   public readonly pipeline: codepipeline.IPipeline;
 
+  /** Creates the pipeline with its test, build, Bedrock review and ecspresso deploy stages. */
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
     super(scope, id, props);
 

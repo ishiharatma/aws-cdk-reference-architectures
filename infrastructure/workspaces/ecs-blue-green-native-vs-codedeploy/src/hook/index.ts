@@ -16,10 +16,12 @@ export interface NativeHookEvent {
   executionDetails?: Record<string, unknown>;
   lifecycleStage?: string;
 }
+/** Event CodeDeploy sends to a hook function named in the AppSpec. */
 export interface CodeDeployHookEvent {
   DeploymentId: string;
   LifecycleEventHookExecutionId: string;
 }
+/** Either flavor's hook event; the handler tells them apart by their fields. */
 export type HookEvent = NativeHookEvent | CodeDeployHookEvent;
 
 const ssm = new SSMClient({});

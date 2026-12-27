@@ -12,6 +12,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams, SharedParams } from 'lib/types';
 import { pipelineRoleName, sourceActionRoleName } from 'lib/stacks/naming';
 
+/** Properties for {@link RepositoryStack}. */
 export interface RepositoryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly sharedParams: SharedParams;
@@ -40,6 +41,7 @@ export interface RepositoryStackProps extends cdk.StackProps {
 export class RepositoryStack extends cdk.Stack {
   public readonly repository: codecommit.IRepository;
 
+  /** Creates the seeded repository, its branches and the per-environment cross-account roles and event forwarding. */
   constructor(scope: Construct, id: string, props: RepositoryStackProps) {
     super(scope, id, props);
 
