@@ -7,6 +7,7 @@
  */
 export type SupportStatus = 'STANDARD_SUPPORT' | 'EXTENDED_SUPPORT' | 'DEPRECATED' | 'END_OF_LIFE';
 
+/** One dated lifecycle event of an entry, such as the end of standard support. */
 export interface LifecycleEvent {
   /** An open string upstream: AWS may add values, and unknown ones are ignored here. */
   readonly lifecycleEventType: string;
@@ -14,6 +15,7 @@ export interface LifecycleEvent {
   readonly behavior?: { readonly sourceUrl?: string | null };
 }
 
+/** One service version in the dataset, with its lifecycle events. */
 export interface EolEntry {
   readonly service: string;
   readonly serviceCode: string;
@@ -23,6 +25,7 @@ export interface EolEntry {
   readonly provenance?: { readonly sourceUrl?: string | null };
 }
 
+/** The whole `eol.json` document (schema 2.x). */
 export interface EolDataset {
   readonly schemaVersion: string;
   readonly lastUpdated: string;
@@ -51,6 +54,7 @@ export function assertSupportedDataset(data: unknown): asserts data is EolDatase
   }
 }
 
+/** Returns the first event of the given type that has a date. */
 function findDatedEvent(events: LifecycleEvent[], type: string): LifecycleEvent | undefined {
   return events.find((event) => event.lifecycleEventType === type && event.date);
 }
@@ -80,6 +84,7 @@ export function statusFromEvents(events: LifecycleEvent[], today: string): Suppo
   return supportEnd && today >= supportEnd ? 'DEPRECATED' : 'STANDARD_SUPPORT';
 }
 
+/** Maps a dataset entry to the fields the diff compares, with its status as of `today` (YYYY-MM-DD). */
 export function toVersionSupport(entry: EolEntry, today: string): VersionSupport {
   const supportEnd = findSupportEndEvent(entry.lifecycleEvents);
   return {

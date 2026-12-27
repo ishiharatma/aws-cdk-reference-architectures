@@ -7,6 +7,7 @@ import { WafLogReportingSampleWafStack } from 'lib/stacks/waf-log-reporting-samp
 import { WafLogReportingCwLogsReportStack } from 'lib/stacks/waf-log-reporting-cwlogs-report-stack';
 import { WafLogReportingAthenaReportStack } from 'lib/stacks/waf-log-reporting-athena-report-stack';
 
+/** Properties for {@link WafLogReportingStage}. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -27,6 +28,7 @@ export interface StageProps extends cdk.StageProps {
  *   Stack 3 (AthenaReport) – Pattern 2: Amazon Athena + Lambda + SNS
  */
 export class WafLogReportingStage extends cdk.Stage {
+    /** Creates the sample WAF stack and the two report stacks. */
     constructor(scope: Construct, id: string, props: StageProps) {
         super(scope, id, props);
 

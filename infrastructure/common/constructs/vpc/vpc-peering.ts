@@ -3,9 +3,16 @@ import { Construct } from "constructs";
 import * as cdk from "aws-cdk-lib";
 import * as cr from 'aws-cdk-lib/custom-resources';
 
-export interface VpcPeeringProps extends cdk.StackProps {
+/** Properties for {@link VpcPeering}. */
+export interface VpcPeeringProps {
     readonly project: string;
     readonly environment: string;
+    /**
+     * Environment of the requester VPC; its region is used for the peering-connection
+     * API calls made by the custom resource.
+     * @default - the stack's region
+     */
+    readonly env?: cdk.Environment;
     readonly vpc: ec2.IVpc;
     readonly peerVpc: ec2.IVpc;
     readonly targetSubnets?: ec2.ISubnet[];
@@ -14,11 +21,16 @@ export interface VpcPeeringProps extends cdk.StackProps {
     readonly peerSecurityGroup?: ec2.ISecurityGroup;
 }
 
+/**
+ * Same-account VPC peering between two VPCs, with routes in both directions and
+ * security groups for each side.
+ */
 export class VpcPeering extends Construct {
     readonly vpcPeeringConnection: ec2.CfnVPCPeeringConnection;
     readonly localSecurityGroup: ec2.ISecurityGroup;
     readonly peeringSecurityGroup: ec2.ISecurityGroup;
 
+    /** Creates the peering connection, the routes and the security groups. */
     constructor(scope: Construct, id: string, props: VpcPeeringProps) {
         super(scope, id);
 

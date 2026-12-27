@@ -30,7 +30,7 @@ const envName: Environment = Environment.TEST;
 describe("Stack Snapshot Tests", () => {
   const app = new cdk.App();
 
-  const stack = new VpcNatInstanceV2Stack(app, "VpcNatInstanceV2Stack", {
+  const stack = new VpcNatInstanceV2Stack(app, "VpcNatInstanceV2", {
     project: projectName,
     environment: envName,
     env: defaultEnv,

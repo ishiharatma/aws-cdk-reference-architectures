@@ -9,6 +9,7 @@ export interface IdClaims {
   readonly 'cognito:groups'?: string[];
 }
 
+/** Signed-in user: the Cognito tokens and the decoded ID token claims. */
 export interface Session {
   readonly idToken: string;
   readonly refreshToken?: string;
@@ -26,6 +27,7 @@ const base64Url = (bytes: Uint8Array): string =>
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 
+/** Decodes the payload of an ID token (no signature check: the API verifies the caller). */
 function decodeClaims(idToken: string): IdClaims {
   const payload = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
   const json = new TextDecoder().decode(Uint8Array.from(atob(payload), (c) => c.charCodeAt(0)));
@@ -55,6 +57,7 @@ export async function signIn(config: AppConfig): Promise<void> {
   window.location.assign(url.toString());
 }
 
+/** Clear the stored session and sign out on the Cognito managed login page. */
 export function signOut(config: AppConfig): void {
   sessionStorage.removeItem(SESSION_KEY);
   const url = new URL(`https://${config.cognitoDomain}/logout`);
@@ -65,6 +68,7 @@ export function signOut(config: AppConfig): void {
   window.location.assign(url.toString());
 }
 
+/** POST to the Cognito token endpoint (authorization code or refresh token grant). */
 async function tokenRequest(
   config: AppConfig,
   params: Record<string, string>
@@ -78,6 +82,7 @@ async function tokenRequest(
   return (await res.json()) as { id_token: string; refresh_token?: string };
 }
 
+/** Save the tokens in sessionStorage and return the session built from them. */
 function store(idToken: string, refreshToken?: string): Session {
   const session: Session = { idToken, refreshToken, claims: decodeClaims(idToken) };
   // sessionStorage: the tokens disappear with the tab and are not shared with other tabs.

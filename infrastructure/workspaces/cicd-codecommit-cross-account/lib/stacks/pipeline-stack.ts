@@ -16,6 +16,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams, SharedParams } from 'lib/types';
 import { pipelineRoleName, sourceActionRoleName } from 'lib/stacks/naming';
 
+/** Properties for {@link PipelineStack}. */
 export interface PipelineStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -44,6 +45,7 @@ export interface PipelineStackProps extends cdk.StackProps {
  *   ARN works for the dev environment, which owns the repository directly)
  */
 export class PipelineStack extends cdk.Stack {
+  /** Creates this environment's pipeline, its build projects and, for stg/prd, the cross-account source wiring. */
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
     super(scope, id, props);
 

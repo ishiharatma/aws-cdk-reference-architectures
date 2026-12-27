@@ -5,6 +5,7 @@ import { pascalCase } from 'change-case-commonjs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwSinglePurposeLambdaStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the single-purpose Lambda API stack. */
 export class ApigwSinglePurposeLambdaStage extends cdk.Stage {
+  /** Creates the single-purpose Lambda API stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

@@ -4,14 +4,24 @@ import { Environment } from 'lib/types';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { pascalCase } from 'change-case-commonjs';
 
-export interface StackProps extends cdk.StackProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
+/** Shape of one subnet entry under `vpcConfig.createConfig.subnets` in the cdk.json context. */
+interface JsonSubnetConfig {
+  readonly subnetType?: string;
+  readonly name?: string;
+  readonly cidrMask?: number;
 }
 
+/** Properties for {@link CdkJsonParametersStack}. */
+export interface StackProps extends cdk.StackProps {
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
+}
+
+/** Creates (or looks up) a VPC from parameters read out of the cdk.json context for the environment. */
 export class CdkJsonParametersStack extends cdk.Stack {
   public readonly vpc: ec2.IVpc;
+  /** Reads `vpcConfig` from the context and creates or looks up the VPC. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -50,7 +60,7 @@ export class CdkJsonParametersStack extends cdk.Stack {
       // You can explicitly set availabilityZones here if you need to pin the VPC to specific AZs.
       natGateways: createConfig['natCount'] || 1, // number of NAT Gateways
       subnetConfiguration: 
-        subnets.map((subnet: any) => {
+        subnets.map((subnet: JsonSubnetConfig): ec2.SubnetConfiguration | null => {
           if (subnet['subnetType'] === 'PUBLIC') {
             return {
               subnetType: ec2.SubnetType.PUBLIC,
@@ -65,7 +75,7 @@ export class CdkJsonParametersStack extends cdk.Stack {
             };
           }
           return null;
-        }).filter((config: any) => config !== null),
+        }).filter((config: ec2.SubnetConfiguration | null): config is ec2.SubnetConfiguration => config !== null),
     });
 
   }

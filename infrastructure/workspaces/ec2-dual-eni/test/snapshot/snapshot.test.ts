@@ -10,15 +10,18 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const testParams = params[envName];
+if (!testParams) throw new Error(`No parameters found for environment: ${envName}`);
+// Narrowed to EnvParams, so the helper functions below can use it directly.
+const envParams = testParams;
 
+/** Builds the stack with fixed test CIDRs. */
 function buildStack() {
   const app = new cdk.App();
   cdk.Tags.of(app).add('Project', projectName);
   cdk.Tags.of(app).add('Environment', envName);
 
-  return new Ec2DualEniStack(app, 'Ec2DualEniStack', {
+  return new Ec2DualEniStack(app, 'Ec2DualEni', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -34,6 +37,7 @@ describe('Stack Snapshot Tests', () => {
   const stack = buildStack();
   const t = Template.fromStack(stack);
 
+  /** Counts the resources of each type in the template. */
   function resourceCounts(template: Template): Record<string, number> {
     const json = template.toJSON();
     const counts: Record<string, number> = {};

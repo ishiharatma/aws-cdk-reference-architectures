@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { DataLakeGlueAthenaStack } from 'lib/stacks/data-lake-glue-athena-stack';
 
+/** Properties for {@link DataLakeGlueAthenaStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the {@link DataLakeGlueAthenaStack} for one environment. */
 export class DataLakeGlueAthenaStage extends cdk.Stage {
+  /** Creates the DataLakeGlueAthena stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

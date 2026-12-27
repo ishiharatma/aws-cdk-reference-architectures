@@ -5,6 +5,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Props for {@link CloudfrontWafStack}: naming, removal behaviour and the IPs allowed before or after the managed rules. */
 export interface CloudfrontWafStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -25,10 +26,12 @@ export interface CloudfrontWafStackProps extends cdk.StackProps {
 export class CloudfrontWafStack extends cdk.Stack {
   public readonly webAclArn: string;
 
+  /** Creates the Web ACL (with optional allow-list IP sets), its S3 log bucket and the logging configuration. */
   constructor(scope: Construct, id: string, props: CloudfrontWafStackProps) {
     super(scope, id, props);
 
-    const useBeforeWhitelist = props.allowedIpsBeforeRules && props.allowedIpsBeforeRules.length > 0;
+    const allowedIpsBeforeRules = props.allowedIpsBeforeRules ?? [];
+    const useBeforeWhitelist = allowedIpsBeforeRules.length > 0;
 
     const wafAcl = new wafv2.CfnWebACL(this, 'WafAcl', {
       scope: 'CLOUDFRONT',
@@ -47,7 +50,7 @@ export class CloudfrontWafStack extends cdk.Stack {
           statement: {
             ipSetReferenceStatement: {
               arn: new wafv2.CfnIPSet(this, 'AllowedIpsSet', {
-                addresses: (props.allowedIpsBeforeRules!).map(ip => `${ip}/32`),
+                addresses: allowedIpsBeforeRules.map(ip => `${ip}/32`),
                 ipAddressVersion: 'IPV4',
                 scope: 'CLOUDFRONT',
                 name: `${props.project}-${props.environment}-AllowedIpsSetBeforeRules`,
@@ -166,6 +169,12 @@ export class CloudfrontWafStack extends cdk.Stack {
       },
     }));
 
+    // addToResourcePolicy() above always creates the bucket policy.
+    const wafLogBucketPolicy = wafLogBucket.policy;
+    if (!wafLogBucketPolicy) {
+      throw new Error('WafLogBucket has no bucket policy; the log delivery statements were not added');
+    }
+
     new wafv2.CfnLoggingConfiguration(this, 'WafLoggingConfiguration', {
       resourceArn: wafAcl.attrArn,
       logDestinationConfigs: [wafLogBucket.bucketArn],
@@ -178,7 +187,7 @@ export class CloudfrontWafStack extends cdk.Stack {
         { singleHeader: { Name: 'authorization' } },
         { singleHeader: { Name: 'cookie' } },
       ],
-    }).node.addDependency(wafLogBucket.policy!);
+    }).node.addDependency(wafLogBucketPolicy);
 
     new cdk.CfnOutput(this, 'WafLogBucketName', {
       value: wafLogBucket.bucketName,

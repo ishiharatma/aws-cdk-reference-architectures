@@ -3,6 +3,7 @@ import * as budgets from 'aws-cdk-lib/aws-budgets';
 import { Construct } from 'constructs';
 import { BudgetNotificationRule, defaultBudgetNotifications } from '../../types/cost';
 
+/** Properties for {@link CostBudget}. */
 export interface CostBudgetProps {
     /** Name of the budget */
     readonly budgetName: string;
@@ -46,6 +47,7 @@ export interface CostBudgetProps {
 export class CostBudget extends Construct {
     public readonly budget: budgets.CfnBudget;
 
+    /** Creates the budget with one notification per configured rule. */
     constructor(scope: Construct, id: string, props: CostBudgetProps) {
         super(scope, id);
 

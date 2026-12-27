@@ -26,6 +26,7 @@ const envParams = params[envName];
 const cdkJsonPath = path.resolve(__dirname, '../../cdk.json');
 const baseContext = loadCdkContext(cdkJsonPath);
 
+/** Defines a cdk-nag AwsSolutions test suite for one stack: builds it, applies its suppressions and expects no unsuppressed findings. */
 function nagTestSuite(
     suiteName: string,
     buildStack: (app: cdk.App) => cdk.Stack,

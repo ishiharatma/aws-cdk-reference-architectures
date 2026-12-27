@@ -46,7 +46,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
     terminationProtection: false,
     params: envParams,
   });
-  vpcCStack = new VpcCStack(app, "VpcCStack", {
+  vpcCStack = new VpcCStack(app, "VpcC", {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -54,7 +54,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
     terminationProtection: false,
     params: envParams,
   });
-  crossAccountPeeringStack = new CrossAccountPeeringStack(app, "CrossAccountPeeringStack", {
+  crossAccountPeeringStack = new CrossAccountPeeringStack(app, "CrossAccountPeering", {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -66,7 +66,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
     peeringVpcCidr: envParams.vpcCConfig?.createConfig?.cidr || '10.2.0.0/16',
     peeringRoleName: 'VpcPeeringAcceptRole',
   });
-  vpcCRoutesStack = new VpcCRoutesStack(app, "VpcCRoutesStack", {
+  vpcCRoutesStack = new VpcCRoutesStack(app, "VpcCRoutes", {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -296,6 +296,7 @@ function applySuppressionsVpcAStack(stack: VpcAStack): void {
   });
 }
 
+/** Adds the cdk-nag suppressions that {@link VpcCStack} intentionally needs. */
 function applySuppressionsVpcCStack(stack: VpcCStack): void {
   const stackName = stack.stackName;
   //console.log(`Applying CDK Nag suppressions to stack: ${stackName}`);
@@ -363,6 +364,7 @@ function applySuppressionsVpcCStack(stack: VpcCStack): void {
   );
 }
 
+/** Adds the cdk-nag suppressions that {@link CrossAccountPeeringStack} intentionally needs. */
 function applySuppressionsCrossAccountPeeringStack(stack: CrossAccountPeeringStack): void {
   const stackName = stack.stackName;
   //console.log(`Applying CDK Nag suppressions to stack: ${stackName}`);
@@ -421,6 +423,7 @@ function applySuppressionsCrossAccountPeeringStack(stack: CrossAccountPeeringSta
   );
 }
 
+/** Adds the cdk-nag suppressions that {@link VpcCRoutesStack} intentionally needs. */
 function applySuppressionsVpcCRoutesStack(stack: VpcCRoutesStack): void {
   const stackName = stack.stackName;
   //console.log(`Applying CDK Nag suppressions to stack: ${stackName}`);
@@ -479,6 +482,7 @@ function applySuppressionsVpcCRoutesStack(stack: VpcCRoutesStack): void {
   );
 }
 
+/** Applies the suppressions that match the type of `stack`. */
 function applySuppressions(stack: cdk.Stack): void {
   if (stack instanceof VpcAStack) {
     applySuppressionsVpcAStack(stack);

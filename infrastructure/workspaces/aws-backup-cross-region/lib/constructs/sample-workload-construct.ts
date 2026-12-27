@@ -25,10 +25,11 @@ export interface SampleWorkloadConstructProps {
  * selection per service.
  */
 export class SampleWorkloadConstruct extends Construct {
-    public readonly vpc: ec2.Vpc;
-    public readonly bucket: s3.Bucket;
-    public readonly database: rds.DatabaseInstance;
+    public readonly vpc: ec2.IVpc;
+    public readonly bucket: s3.IBucket;
+    public readonly database: rds.IDatabaseInstance;
 
+    /** Creates the VPC (with flow logs), the EC2 test instance, the S3 bucket and the RDS instance, and tags the protected ones for backup. */
     constructor(scope: Construct, id: string, props: SampleWorkloadConstructProps) {
         super(scope, id);
 

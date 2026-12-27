@@ -9,6 +9,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 
+/** Props for {@link VpcAStack}: naming, removal behaviour and per-environment parameters. */
 export interface VpcAStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -33,6 +34,7 @@ export class VpcAStack extends cdk.Stack {
   public readonly vpcAInstanceSecurityGroups: ec2.ISecurityGroup[] = [];
   public readonly vpcBInstanceSecurityGroups: ec2.ISecurityGroup[] = [];
 
+  /** Creates VPC A and VPC B, peers them, publishes VPC B details to Parameter Store, and adds the test instances. */
   constructor(scope: Construct, id: string, props: VpcAStackProps) {
     super(scope, id, props);
 

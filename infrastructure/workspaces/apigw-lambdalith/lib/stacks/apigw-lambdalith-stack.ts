@@ -8,6 +8,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwLambdalithStack}. */
 interface StackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,7 @@ interface StackProps extends cdk.StackProps {
  * deployable unit.
  */
 export class ApigwLambdalithStack extends cdk.Stack {
+  /** Creates the DynamoDB table, the single Lambda and the `{proxy+}` REST API in front of it. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -61,7 +63,7 @@ export class ApigwLambdalithStack extends cdk.Stack {
         ENVIRONMENT: environment,
       },
     });
-    todosTable.grantReadWriteData(lambdalithHandler);
+    todosTable.grants.readWriteData(lambdalithHandler);
 
     const accessLogGroup = new logs.LogGroup(this, 'TodosApiAccessLogs', {
       retention: logs.RetentionDays.ONE_WEEK,

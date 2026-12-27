@@ -42,6 +42,10 @@ export class Php2ShellWebAcl extends Construct {
   public readonly webAclName: string;
   public readonly logGroup: logs.ILogGroup;
 
+  /**
+   * Creates the Web ACL with the PHP2Shell rules (and the IP allow list when given), its log group
+   * and the logging configuration.
+   */
   constructor(scope: Construct, id: string, props: Php2ShellWebAclProps) {
     super(scope, id);
     const { acl, label } = props;
@@ -219,6 +223,10 @@ export class Php2ShellWebAcl extends Construct {
     this.logGroup = logGroup;
   }
 
+  /**
+   * Creates IPv4 / IPv6 IP sets from the allowed addresses and returns the statements that match them.
+   * Returns an empty list when no address is given.
+   */
   private buildAllowList(props: Php2ShellWebAclProps): wafv2.CfnWebACL.StatementProperty[] {
     const statements: wafv2.CfnWebACL.StatementProperty[] = [];
     if (props.allowedIps?.length) {

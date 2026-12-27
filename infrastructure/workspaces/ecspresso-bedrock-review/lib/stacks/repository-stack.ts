@@ -23,6 +23,7 @@ export interface RepositoryStackProps extends cdk.StackProps {
 export class RepositoryStack extends cdk.Stack {
   public readonly repository: codecommit.IRepository;
 
+  /** Creates the CodeCommit repository seeded with the sample app. */
   constructor(scope: Construct, id: string, props: RepositoryStackProps) {
     super(scope, id, props);
 

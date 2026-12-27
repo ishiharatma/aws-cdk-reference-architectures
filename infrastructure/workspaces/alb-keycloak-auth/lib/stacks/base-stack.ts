@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { VpcConfig } from '@common/types';
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for the base stack. */
 export interface BaseStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -27,16 +28,17 @@ export interface BaseStackProps extends cdk.StackProps {
 export class BaseStack extends cdk.Stack {
   public readonly vpcConstruct: VpcConstruct;
   /** Security group for the Keycloak ALB */
-  public readonly keycloakAlbSg: ec2.SecurityGroup;
+  public readonly keycloakAlbSg: ec2.ISecurityGroup;
   /** Security group for the App ALB */
-  public readonly appAlbSg: ec2.SecurityGroup;
+  public readonly appAlbSg: ec2.ISecurityGroup;
   /** Security group for Keycloak ECS tasks */
-  public readonly keycloakEcsSg: ec2.SecurityGroup;
+  public readonly keycloakEcsSg: ec2.ISecurityGroup;
   /** Security group for App ECS tasks */
-  public readonly appEcsSg: ec2.SecurityGroup;
+  public readonly appEcsSg: ec2.ISecurityGroup;
   /** Security group for Aurora PostgreSQL */
-  public readonly dbSg: ec2.SecurityGroup;
+  public readonly dbSg: ec2.ISecurityGroup;
 
+  /** Creates the VPC and the security groups of both ALBs, both ECS services and the database. */
   constructor(scope: Construct, id: string, props: BaseStackProps) {
     super(scope, id, props);
 
@@ -48,7 +50,7 @@ export class BaseStack extends cdk.Stack {
     });
     const vpc = this.vpcConstruct.vpc;
 
-    const addAlbIngress = (sg: ec2.SecurityGroup, label: string) => {
+    const addAlbIngress = (sg: ec2.ISecurityGroup, label: string) => {
       if (props.allowedIpsforAlb && props.allowedIpsforAlb.length > 0) {
         for (const ip of props.allowedIpsforAlb) {
           sg.addIngressRule(ec2.Peer.ipv4(ip), ec2.Port.tcp(80), `HTTP ${label} from ${ip}`);

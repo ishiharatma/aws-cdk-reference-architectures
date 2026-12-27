@@ -3,6 +3,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as chatbot from 'aws-cdk-lib/aws-chatbot';
 import { Construct } from 'constructs';
 
+/** Properties for {@link SafeMicrosoftTeamsChannelConfiguration}. */
 export interface SafeMicrosoftTeamsChannelConfigurationProps {
     /** Name of the configuration */
     readonly configurationName: string;
@@ -49,6 +50,7 @@ export class SafeMicrosoftTeamsChannelConfiguration extends Construct {
     public readonly role: iam.IRole;
     public readonly configuration: chatbot.CfnMicrosoftTeamsChannelConfiguration;
 
+    /** Creates the channel role and the Teams channel configuration with guardrail policies. */
     constructor(scope: Construct, id: string, props: SafeMicrosoftTeamsChannelConfigurationProps) {
         super(scope, id);
 

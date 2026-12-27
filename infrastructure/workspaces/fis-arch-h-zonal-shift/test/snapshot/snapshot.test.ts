@@ -17,10 +17,11 @@ const defaultEnv = {
 const projectName = 'fis-chaos-h';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) {
+const envParamsOrUndefined = params[envName];
+if (!envParamsOrUndefined) {
     throw new Error(`No parameters found for environment: ${envName}`);
 }
-const envParams = params[envName]!;
+const envParams = envParamsOrUndefined;
 
 /**
  * Snapshot tests for FIS chaos scenario H stacks.
@@ -29,7 +30,7 @@ const envParams = params[envName]!;
 describe('FIS Chaos Scenario H Stack Snapshots', () => {
     const app = new cdk.App();
 
-    const baseStack = new BaseStack(app, 'TestBaseStack', {
+    const baseStack = new BaseStack(app, 'TestBase', {
         project: projectName,
         environment: envName,
         env: defaultEnv,
@@ -38,7 +39,7 @@ describe('FIS Chaos Scenario H Stack Snapshots', () => {
         vpcConfig: envParams.vpcConfig,
     });
 
-    const appStack = new AppStack(app, 'TestAppStack', {
+    const appStack = new AppStack(app, 'TestApp', {
         project: projectName,
         environment: envName,
         env: defaultEnv,
@@ -50,7 +51,7 @@ describe('FIS Chaos Scenario H Stack Snapshots', () => {
         impairedZoneHealthCheckBehavior: envParams.impairedZoneHealthCheckBehavior,
     });
 
-    const fisStack = new FisStack(app, 'TestFisStack', {
+    const fisStack = new FisStack(app, 'TestFis', {
         project: projectName,
         environment: envName,
         env: defaultEnv,

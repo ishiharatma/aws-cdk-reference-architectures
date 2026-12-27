@@ -34,7 +34,7 @@ describe('BudgetsCostAnomalyDetectionBudgetStack Fine-grained Assertions', () =>
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionBudgetStack(app, 'BudgetStack', {
+        const stack = new BudgetsCostAnomalyDetectionBudgetStack(app, 'Budget', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -95,7 +95,7 @@ describe('BudgetsCostAnomalyDetectionAnomalyStack Fine-grained Assertions', () =
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionAnomalyStack(app, 'AnomalyStack', {
+        const stack = new BudgetsCostAnomalyDetectionAnomalyStack(app, 'Anomaly', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -149,7 +149,7 @@ describe('BudgetsCostAnomalyDetectionUnifiedStack Fine-grained Assertions', () =
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionUnifiedStack(app, 'UnifiedStack', {
+        const stack = new BudgetsCostAnomalyDetectionUnifiedStack(app, 'Unified', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -258,7 +258,7 @@ describe('BudgetsCostAnomalyDetectionBillingAlarmStack Fine-grained Assertions',
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionBillingAlarmStack(app, 'BillingAlarmStack', {
+        const stack = new BudgetsCostAnomalyDetectionBillingAlarmStack(app, 'BillingAlarm', {
             project: projectName,
             environment: envName,
             env: { ...defaultEnv, region: 'us-east-1' },
@@ -302,7 +302,7 @@ describe('BudgetsCostAnomalyDetectionCostDigestStack Fine-grained Assertions', (
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionCostDigestStack(app, 'CostDigestStack', {
+        const stack = new BudgetsCostAnomalyDetectionCostDigestStack(app, 'CostDigest', {
             project: projectName,
             environment: envName,
             env: defaultEnv,

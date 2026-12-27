@@ -21,6 +21,9 @@ if (!params[envName]) {
 const envParams = params[envName];
 const SAMPLE_LOG_GROUP_NAME = `aws-waf-logs-${projectName}-${envName}`;
 
+/**
+ * Registers tests asserting that the stack returned by `getStack` has no unsuppressed cdk-nag warnings or errors.
+ */
 function assertNoUnsuppressedFindings(getStack: () => cdk.Stack) {
     let findings: NagFinding[];
 

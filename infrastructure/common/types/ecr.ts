@@ -2,6 +2,7 @@
 import * as ecr from "aws-cdk-lib/aws-ecr";
 
 // VPC configuration
+/** ECR settings: either an existing repository ARN or a configuration to create one. */
 export interface EcrConfig {
     /** Existing ECR Repository ARN (if not creating a new one) */
     readonly existingEcrArn?: string;
@@ -9,6 +10,7 @@ export interface EcrConfig {
     readonly createConfig?: EcrCreateConfig;
 }
 
+/** Settings used when creating a new ECR repository. */
 export interface EcrCreateConfig {
     /**
      * ECR Repository name suffix

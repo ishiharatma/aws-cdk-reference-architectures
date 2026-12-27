@@ -49,9 +49,7 @@ export class ControlPlaneStack extends cdk.Stack {
   public readonly httpApi: apigwv2.IHttpApi;
   public readonly stageName: string;
 
-  /**
-   *
-   */
+  /** Creates the sessions table, Cognito user pool, workspace bucket, control-plane Lambdas and HTTP API, plus alarms when `operations` is configured. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -168,7 +166,7 @@ export class ControlPlaneStack extends cdk.Stack {
       });
 
     const createFn = makeFunction('CreateSessionFunction', 'create-session.ts');
-    sessionsTable.grantReadWriteData(createFn);
+    sessionsTable.grants.readWriteData(createFn);
     createFn.addToRolePolicy(microvmPolicy('RunMicrovm', 'GetMicrovm'));
     createFn.addToRolePolicy(userLookup);
     microvm.executionRole.grantPassRole(createFn.grantPrincipal);
@@ -184,15 +182,15 @@ export class ControlPlaneStack extends cdk.Stack {
     );
 
     const getFn = makeFunction('GetSessionsFunction', 'get-sessions.ts');
-    sessionsTable.grantReadWriteData(getFn);
+    sessionsTable.grants.readWriteData(getFn);
     getFn.addToRolePolicy(microvmPolicy('GetMicrovm'));
 
     const changeFn = makeFunction('ChangeSessionFunction', 'change-session.ts');
-    sessionsTable.grantReadWriteData(changeFn);
+    sessionsTable.grants.readWriteData(changeFn);
     changeFn.addToRolePolicy(microvmPolicy('SuspendMicrovm', 'ResumeMicrovm', 'TerminateMicrovm'));
 
     const accessFn = makeFunction('AccessSessionFunction', 'access-session.ts');
-    sessionsTable.grantReadData(accessFn);
+    sessionsTable.grants.readData(accessFn);
     accessFn.addToRolePolicy(microvmPolicy('CreateMicrovmAuthToken'));
     accessFn.addToRolePolicy(userLookup);
 
@@ -201,11 +199,11 @@ export class ControlPlaneStack extends cdk.Stack {
       // The presigner is not part of the Lambda runtime's SDK.
       bundling: { externalModules: [] },
     });
-    sessionsTable.grantReadData(workspaceFn);
-    workspaceBucket.grantReadWrite(workspaceFn, 'workspaces/*');
+    sessionsTable.grants.readData(workspaceFn);
+    workspaceBucket.grants.readWrite(workspaceFn, 'workspaces/*');
 
     const revokeFn = makeFunction('RevokeUserFunction', 'revoke-user.ts');
-    sessionsTable.grantReadWriteData(revokeFn);
+    sessionsTable.grants.readWriteData(revokeFn);
     revokeFn.addToRolePolicy(microvmPolicy('TerminateMicrovm'));
     revokeFn.addToRolePolicy(new iam.PolicyStatement({
       actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDisableUser', 'cognito-idp:AdminUserGlobalSignOut'],

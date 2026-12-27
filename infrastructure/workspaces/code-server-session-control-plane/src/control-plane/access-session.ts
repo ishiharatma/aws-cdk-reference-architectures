@@ -13,6 +13,7 @@ const AUTH_TOKEN_MINUTES = Number(process.env.AUTH_TOKEN_MINUTES ?? '60');
 // Browsers limit one cookie to about 4 KiB, name and attributes included.
 const MAX_COOKIE_VALUE_BYTES = 3900;
 
+/** Issues a short-lived `X-aws-proxy-auth` token that reaches only the code-server port of this MicroVM. */
 async function issueToken(session: SessionRecord): Promise<string> {
   const result = await microvms.send(
     new CreateMicrovmAuthTokenCommand({

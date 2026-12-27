@@ -4,6 +4,7 @@ import { pascalCase } from 'change-case-commonjs';
 import { Environment } from '@common/parameters/environments';
 import { S3AmplifyStaticWebsiteStack } from 'lib/stacks/s3-amplify-static-website-stack';
 
+/** Properties for {@link S3AmplifyStaticWebsiteStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -12,7 +13,9 @@ export interface StageProps extends cdk.StageProps {
   readonly branchName?: string;
 }
 
+/** Stage that deploys the Amplify static website stack. */
 export class S3AmplifyStaticWebsiteStage extends cdk.Stage {
+  /** Creates the Amplify static website stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

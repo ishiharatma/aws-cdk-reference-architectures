@@ -761,7 +761,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::Lambda::Function",
     },
-    "LogAlertNotifierFunctionAllowInvokeSnsBasicStackLogAlertTopic01F03FA0B614413D": {
+    "LogAlertNotifierFunctionAllowInvokeSnsBasicLogAlertTopicF11DC01F7686B8F4": {
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
@@ -958,7 +958,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       "Type": "AWS::Logs::LogStream",
       "UpdateReplacePolicy": "Retain",
     },
-    "MainTopicDeliveryStreamSnsBasicStackMainTopic1B579DF0A8F26770": {
+    "MainTopicDeliveryStreamSnsBasicMainTopic119160183937DB53": {
       "Properties": {
         "Endpoint": {
           "Fn::GetAtt": [
@@ -1212,7 +1212,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::SQS::QueuePolicy",
     },
-    "MessageQueueSnsBasicStackMainTopic1B579DF0893BAADA": {
+    "MessageQueueSnsBasicMainTopic119160186C319205": {
       "DependsOn": [
         "MessageQueuePolicyEA007D49",
       ],
@@ -1527,7 +1527,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::ApiGateway::Method",
     },
-    "SnsBasicApisnsPOSTApiPermissionSnsBasicStackSnsBasicApi46E3D247POSTsnsB2E2EF02": {
+    "SnsBasicApisnsPOSTApiPermissionSnsBasicSnsBasicApiEDE03B9BPOSTsns50E57DC3": {
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
@@ -1560,7 +1560,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::Lambda::Permission",
     },
-    "SnsBasicApisnsPOSTApiPermissionTestSnsBasicStackSnsBasicApi46E3D247POSTsns8A392568": {
+    "SnsBasicApisnsPOSTApiPermissionTestSnsBasicSnsBasicApiEDE03B9BPOSTsnsC74C2E44": {
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
@@ -1620,7 +1620,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::Lambda::Function",
     },
-    "SnsMessageLoggerFunctionAllowInvokeSnsBasicStackMainTopic1B579DF00611E88E": {
+    "SnsMessageLoggerFunctionAllowInvokeSnsBasicMainTopic1191601898672344": {
       "Properties": {
         "Action": "lambda:InvokeFunction",
         "FunctionName": {
@@ -1785,7 +1785,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::IAM::Policy",
     },
-    "SqsMessageLoggerFunctionSqsEventSourceSnsBasicStackMessageQueueF130CAC3FF9293F3": {
+    "SqsMessageLoggerFunctionSqsEventSourceSnsBasicMessageQueue0B9C2D3784ED4E5E": {
       "Properties": {
         "BatchSize": 10,
         "EventSourceArn": {

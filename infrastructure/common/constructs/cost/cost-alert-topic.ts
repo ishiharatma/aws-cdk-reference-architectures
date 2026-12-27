@@ -4,6 +4,7 @@ import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 
+/** Properties for {@link CostAlertTopic}. */
 export interface CostAlertTopicProps {
     /** Name of the SNS topic */
     readonly topicName: string;
@@ -45,28 +46,31 @@ export interface CostAlertTopicProps {
  * @see https://docs.aws.amazon.com/cost-management/latest/userguide/ad-SNS.html
  */
 export class CostAlertTopic extends Construct {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
+    /**
+     * Creates the topic, its email subscriptions and the requested service-principal publish permissions.
+     */
     constructor(scope: Construct, id: string, props: CostAlertTopicProps) {
         super(scope, id);
 
-        this.topic = new sns.Topic(this, 'Topic', {
+        const topic = new sns.Topic(this, 'Topic', {
             topicName: props.topicName,
             enforceSSL: true,
         });
 
         for (const email of props.emails) {
-            this.topic.addSubscription(new subscriptions.EmailSubscription(email));
+            topic.addSubscription(new subscriptions.EmailSubscription(email));
         }
 
         if (props.allowBudgetsPublish) {
-            this.topic.addToResourcePolicy(
+            topic.addToResourcePolicy(
                 new iam.PolicyStatement({
                     sid: 'AllowBudgetsToPublish',
                     effect: iam.Effect.ALLOW,
                     principals: [new iam.ServicePrincipal('budgets.amazonaws.com')],
                     actions: ['sns:Publish'],
-                    resources: [this.topic.topicArn],
+                    resources: [topic.topicArn],
                     conditions: {
                         StringEquals: { 'aws:SourceAccount': cdk.Stack.of(this).account },
                         ArnLike: {
@@ -78,13 +82,13 @@ export class CostAlertTopic extends Construct {
         }
 
         if (props.allowCostAnomalyDetectionPublish) {
-            this.topic.addToResourcePolicy(
+            topic.addToResourcePolicy(
                 new iam.PolicyStatement({
                     sid: 'AllowCostAnomalyDetectionToPublish',
                     effect: iam.Effect.ALLOW,
                     principals: [new iam.ServicePrincipal('costalerts.amazonaws.com')],
                     actions: ['sns:Publish'],
-                    resources: [this.topic.topicArn],
+                    resources: [topic.topicArn],
                     conditions: {
                         StringEquals: { 'aws:SourceAccount': cdk.Stack.of(this).account },
                     },
@@ -93,7 +97,9 @@ export class CostAlertTopic extends Construct {
         }
 
         if (props.allowCloudWatchAlarmPublish) {
-            this.topic.grantPublish(new iam.ServicePrincipal('cloudwatch.amazonaws.com'));
+            topic.grants.publish(new iam.ServicePrincipal('cloudwatch.amazonaws.com'));
         }
+
+        this.topic = topic;
     }
 }

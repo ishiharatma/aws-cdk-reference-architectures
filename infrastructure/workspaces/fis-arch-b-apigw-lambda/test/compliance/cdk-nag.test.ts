@@ -16,15 +16,17 @@ const defaultEnv = {
 const projectName = 'fis-chaos-b';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) {
+const envParamsOrUndefined = params[envName];
+if (!envParamsOrUndefined) {
     throw new Error(`No parameters found for environment: ${envName}`);
 }
-const envParams = params[envName]!;
+const envParams = envParamsOrUndefined;
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Builds the base, app and FIS stacks in a new app; `appId` prefixes the stack ids. */
 function makeStacks(appId: string) {
     const app = new cdk.App();
 
@@ -62,6 +64,7 @@ function makeStacks(appId: string) {
 // Suppression helper
 // ---------------------------------------------------------------------------
 
+/** Adds the cdk-nag suppressions for the base stack, each with its reason. */
 function suppressBaseStack(stack: BaseStack): void {
     // PITR is intentionally disabled — this is a chaos-engineering demo table
     // that costs zero at rest. Point-in-time recovery adds cost with no benefit here.
@@ -79,6 +82,7 @@ function suppressBaseStack(stack: BaseStack): void {
     );
 }
 
+/** Adds the cdk-nag suppressions for the app stack, each with its reason. */
 function suppressAppStack(stack: AppStack): void {
     const p = `/${stack.stackName}`;
 
@@ -186,6 +190,7 @@ function suppressAppStack(stack: AppStack): void {
     );
 }
 
+/** Adds the cdk-nag suppressions for the FIS stack, each with its reason. */
 function suppressFisStack(stack: FisStack): void {
     // FIS log delivery requires a broad set of CloudWatch Logs management permissions;
     // there is no resource-scoped alternative for log delivery API actions.

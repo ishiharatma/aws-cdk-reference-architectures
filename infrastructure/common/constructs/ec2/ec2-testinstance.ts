@@ -75,19 +75,18 @@ export interface TestEC2InstanceProps {
    * @default false
    */
   readonly isSpotInstance?: boolean;
-  /**
-   * Maximum price for spot instance (USD per hour).
-   * If not specified, defaults to on-demand price.
-   * @default - On-demand price
-   */
-  readonly spotMaxPrice?: string;
 }
 
+/**
+ * Small EC2 test instance (reachable via SSM Session Manager) with its own security
+ * group and key pair, and an optional start/stop schedule.
+ */
 export class TestInstance extends Construct {
   public readonly instance: ec2.IInstance;
   public readonly securityGroup: ec2.ISecurityGroup;
   public readonly subnet: ec2.ISubnet;
 
+  /** Creates the security group, key pair, instance and optional start/stop schedules. */
   constructor(scope: Construct, id: string, props: TestEC2InstanceProps) {
     super(scope, id);
 

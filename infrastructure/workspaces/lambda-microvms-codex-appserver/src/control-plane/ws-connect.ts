@@ -6,10 +6,12 @@ import type {
 import { getSession } from './lib/session-store';
 import { putConnection } from './lib/connections-store';
 
+/** Request context of the $connect route, with the claims ws-authorizer.ts put in its context. */
 interface ConnectRequestContext extends APIGatewayEventWebsocketRequestContextV2 {
   // Populated by ws-authorizer.ts's policy context.
   authorizer: { sub: string };
 }
+/** Event the $connect route handler receives. */
 type ConnectEvent = APIGatewayProxyWebsocketEventV2WithRequestContext<ConnectRequestContext>;
 
 /**

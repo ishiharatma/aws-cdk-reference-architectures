@@ -5,6 +5,7 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 
+/** Properties for {@link CrossAccountParameter}. */
 export interface CrossAccountParameterProps {
   /**
    * Parameter name (will be prefixed with /)
@@ -46,6 +47,7 @@ export interface CrossAccountParameterProps {
   readonly readRoleName?: string;
 }
 
+/** Properties for {@link CrossAccountParameter.fromArn}. */
 export interface CrossAccountParameterLookupProps {
   /**
    * Parameter name (with / prefix)
@@ -63,6 +65,7 @@ export interface CrossAccountParameterLookupProps {
   readonly region: string;
 }
 
+/** Properties for reading a cross-account parameter through a custom resource. */
 export interface CrossAccountParameterCustomResourceProps {
   /**
    * Parameter name (with / prefix)
@@ -116,8 +119,11 @@ export class CrossAccountParameter extends Construct {
   public readonly parameter: ssm.IStringParameter;
   public readonly parameterArn: string;
   public readonly parameterName: string;
-  public readonly readRole?: iam.Role;
+  public readonly readRole?: iam.IRole;
 
+  /**
+   * Creates the parameter, grants read access to the reader accounts and, optionally, a read role.
+   */
   constructor(scope: Construct, id: string, props: CrossAccountParameterProps) {
     super(scope, id);
 

@@ -36,6 +36,7 @@ exports.handler = async (event) => {
 };
 `;
 
+/** Properties for {@link OrdersApp}. */
 export interface OrdersAppProps {
   readonly strategy: Strategy;
   readonly functionName: string;
@@ -49,11 +50,12 @@ export interface OrdersAppProps {
 
 /** Orders API on a Lambda function URL, with least-privilege access to a single table. */
 export class OrdersApp extends Construct {
-  public readonly function: lambda.Function;
-  public readonly url: lambda.FunctionUrl;
+  public readonly function: lambda.IFunction;
+  public readonly url: lambda.IFunctionUrl;
   /** Host name of the function URL, without scheme or path. */
   public readonly host: string;
 
+  /** Creates the function, its function URL and the IAM policy for its one table. */
   constructor(scope: Construct, id: string, props: OrdersAppProps) {
     super(scope, id);
 

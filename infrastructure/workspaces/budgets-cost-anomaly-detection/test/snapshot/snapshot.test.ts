@@ -38,7 +38,7 @@ const baseContext = loadCdkContext(cdkJsonPath);
 describe('Stack Snapshot Tests', () => {
     describe('BudgetsCostAnomalyDetectionBudgetStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionBudgetStack(app, 'BudgetStack', {
+        const stack = new BudgetsCostAnomalyDetectionBudgetStack(app, 'Budget', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -67,7 +67,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('BudgetsCostAnomalyDetectionAnomalyStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionAnomalyStack(app, 'AnomalyStack', {
+        const stack = new BudgetsCostAnomalyDetectionAnomalyStack(app, 'Anomaly', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -96,7 +96,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('BudgetsCostAnomalyDetectionUnifiedStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionUnifiedStack(app, 'UnifiedStack', {
+        const stack = new BudgetsCostAnomalyDetectionUnifiedStack(app, 'Unified', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -126,7 +126,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('BudgetsCostAnomalyDetectionBillingAlarmStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionBillingAlarmStack(app, 'BillingAlarmStack', {
+        const stack = new BudgetsCostAnomalyDetectionBillingAlarmStack(app, 'BillingAlarm', {
             project: projectName,
             environment: envName,
             env: { ...defaultEnv, region: 'us-east-1' },
@@ -155,7 +155,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('BudgetsCostAnomalyDetectionCostDigestStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new BudgetsCostAnomalyDetectionCostDigestStack(app, 'CostDigestStack', {
+        const stack = new BudgetsCostAnomalyDetectionCostDigestStack(app, 'CostDigest', {
             project: projectName,
             environment: envName,
             env: defaultEnv,

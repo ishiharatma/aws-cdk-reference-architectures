@@ -14,6 +14,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link EcsBlueGreenNativeVsCodedeployStack}. */
 export interface EcsBlueGreenNativeVsCodedeployStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -41,6 +42,7 @@ const TEST_PORT = 8080;
  * New versions are made by registering a task definition revision: the check script does that and compares the two.
  */
 export class EcsBlueGreenNativeVsCodedeployStack extends cdk.Stack {
+  /** Creates the shared VPC, cluster and hook function, then the native and CodeDeploy blue/green services side by side. */
   constructor(scope: Construct, id: string, props: EcsBlueGreenNativeVsCodedeployStackProps) {
     super(scope, id, props);
 

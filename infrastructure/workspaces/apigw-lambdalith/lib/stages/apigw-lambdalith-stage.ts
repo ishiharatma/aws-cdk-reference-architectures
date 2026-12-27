@@ -5,6 +5,7 @@ import { pascalCase } from 'change-case-commonjs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwLambdalithStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the Lambdalith API stack. */
 export class ApigwLambdalithStage extends cdk.Stage {
+  /** Creates the Lambdalith API stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

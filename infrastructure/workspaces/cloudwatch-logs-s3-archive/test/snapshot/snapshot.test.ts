@@ -38,7 +38,7 @@ const baseContext = loadCdkContext(cdkJsonPath);
 describe('Stack Snapshot Tests', () => {
     describe('CloudwatchLogsS3ArchiveBasicStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveBasicStack(app, 'CwlArchiveBasicStack', {
+        const stack = new CloudwatchLogsS3ArchiveBasicStack(app, 'CwlArchiveBasic', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -67,7 +67,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('CloudwatchLogsS3ArchiveLifecycleStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveLifecycleStack(app, 'CwlArchiveLifecycleStack', {
+        const stack = new CloudwatchLogsS3ArchiveLifecycleStack(app, 'CwlArchiveLifecycle', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -96,7 +96,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('CloudwatchLogsS3ArchiveExistingStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveExistingStack(app, 'CwlArchiveExistingStack', {
+        const stack = new CloudwatchLogsS3ArchiveExistingStack(app, 'CwlArchiveExisting', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -125,7 +125,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('CloudwatchLogsS3ArchiveExportStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveExportStack(app, 'CwlArchiveExportStack', {
+        const stack = new CloudwatchLogsS3ArchiveExportStack(app, 'CwlArchiveExport', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -154,7 +154,7 @@ describe('Stack Snapshot Tests', () => {
 
     describe('CloudwatchLogsS3ArchiveLambdaStack', () => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveLambdaStack(app, 'CwlArchiveLambdaStack', {
+        const stack = new CloudwatchLogsS3ArchiveLambdaStack(app, 'CwlArchiveLambda', {
             project: projectName,
             environment: envName,
             env: defaultEnv,

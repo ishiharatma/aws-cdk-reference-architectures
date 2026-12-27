@@ -22,6 +22,10 @@ export interface ExplorerItem {
   service?: string;
 }
 
+/**
+ * Lists every resource in the Resource Explorer index of one region
+ * (DISABLED when the region has no active index).
+ */
 async function collectRegion(
   region: string
 ): Promise<{ result: RegionResult; items: ExplorerItem[] }> {

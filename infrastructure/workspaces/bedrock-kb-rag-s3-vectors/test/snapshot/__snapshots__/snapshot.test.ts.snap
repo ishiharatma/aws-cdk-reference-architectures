@@ -76,7 +76,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
         ],
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "6f6b286149d91156058528fddceeeb1378747fb3577e9473ded747270296cc51.zip",
+          "S3Key": "65a34c9e88e8d24bd1fb2106f9bde079708afde43f3b541c12c00125b3706ed9.zip",
         },
         "Environment": {
           "Variables": {

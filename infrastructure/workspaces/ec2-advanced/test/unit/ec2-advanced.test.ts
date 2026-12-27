@@ -17,13 +17,15 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const envParamsOrUndefined = params[envName];
+if (!envParamsOrUndefined) throw new Error(`No parameters found for environment: ${envName}`);
+const envParams = envParamsOrUndefined;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
+/** Creates the shared base stack (VPC and SNS topic) for a test app. */
 function buildBaseStack(app: cdk.App): BaseStack {
-  return new BaseStack(app, 'BaseStack', {
+  return new BaseStack(app, 'Base', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -40,7 +42,7 @@ describe('Ec2SingleStack', () => {
   beforeAll(() => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
-    const stack = new Ec2SingleStack(app, 'Ec2SingleStack', {
+    const stack = new Ec2SingleStack(app, 'Ec2Single', {
       project: projectName,
       environment: envName,
       env: defaultEnv,
@@ -109,7 +111,7 @@ describe('Ec2AutoRecoveryStack', () => {
   beforeAll(() => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
-    const stack = new Ec2AutoRecoveryStack(app, 'Ec2AutoRecoveryStack', {
+    const stack = new Ec2AutoRecoveryStack(app, 'Ec2AutoRecovery', {
       project: projectName,
       environment: envName,
       env: defaultEnv,
@@ -170,7 +172,7 @@ describe('Ec2AsgSingleStack', () => {
   beforeAll(() => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
-    const stack = new Ec2AsgSingleStack(app, 'Ec2AsgSingleStack', {
+    const stack = new Ec2AsgSingleStack(app, 'Ec2AsgSingle', {
       project: projectName,
       environment: envName,
       env: defaultEnv,
@@ -237,7 +239,7 @@ describe('Ec2AsgSingle (no ALB)', () => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
     // Minimal stack: construct only, no listener → SSM-only mode
-    const stack = new cdk.Stack(app, 'AsgSingleNoAlbStack', { env: defaultEnv });
+    const stack = new cdk.Stack(app, 'AsgSingleNoAlb', { env: defaultEnv });
     const sg = new ec2.SecurityGroup(stack, 'Sg', {
       vpc: base.vpc.vpc,
       allowAllOutbound: true,
@@ -304,7 +306,7 @@ describe('Ec2AsgMultiStack', () => {
   beforeAll(() => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
-    const stack = new Ec2AsgMultiStack(app, 'Ec2AsgMultiStack', {
+    const stack = new Ec2AsgMultiStack(app, 'Ec2AsgMulti', {
       project: projectName,
       environment: envName,
       env: defaultEnv,
@@ -460,7 +462,7 @@ describe('Ec2AsgMultiWarmStack', () => {
   beforeAll(() => {
     const app = new cdk.App();
     const base = buildBaseStack(app);
-    const stack = new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarmStack', {
+    const stack = new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarm', {
       project: projectName,
       environment: envName,
       env: defaultEnv,

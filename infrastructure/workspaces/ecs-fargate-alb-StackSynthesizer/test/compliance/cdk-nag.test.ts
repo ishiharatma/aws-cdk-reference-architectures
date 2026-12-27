@@ -235,7 +235,7 @@ function applyBaseStackSuppressions(stack: BaseStack): void {
 /**
  * Apply CDK Nag suppressions to EcrStack
  */
-function applyEcrStackSuppressions(stack: EcrStack): void {
+function applyEcrStackSuppressions(_stack: EcrStack): void {
   // ECR repositories are configured with best practices
   // No suppressions needed
 }

@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { EcsBlueGreenNativeVsCodedeployStack } from 'lib/stacks/ecs-blue-green-native-vs-codedeploy-stack';
 
+/** Properties for {@link EcsBlueGreenNativeVsCodedeployStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -16,7 +17,9 @@ export interface StageProps extends cdk.StageProps {
   readonly allowedIpv6s?: string[];
 }
 
+/** Stage that deploys the native-versus-CodeDeploy blue/green comparison stack. */
 export class EcsBlueGreenNativeVsCodedeployStage extends cdk.Stage {
+  /** Creates the comparison stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

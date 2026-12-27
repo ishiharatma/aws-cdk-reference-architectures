@@ -11,6 +11,7 @@ import {
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link BudgetsCostAnomalyDetectionUnifiedStack}: naming, removal behaviour, per-environment parameters and the monitor of Stack 2. */
 export interface BudgetsCostAnomalyDetectionUnifiedStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -51,8 +52,9 @@ export interface BudgetsCostAnomalyDetectionUnifiedStackProps extends cdk.StackP
  *   CfnAnomalySubscription (attached to Stack 2's monitor) ─┘  └─→ AWS Chatbot → Slack (optional)
  */
 export class BudgetsCostAnomalyDetectionUnifiedStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
+    /** Creates the shared topic, a budget and an anomaly subscription on Stack 2's monitor, and the optional Slack channel. */
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionUnifiedStackProps) {
         super(scope, id, props);
 

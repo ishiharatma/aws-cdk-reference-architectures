@@ -5,6 +5,7 @@ import { Environment } from "@common/parameters/environments";
 import { EnvParams } from "parameters/environments";
 import { ApigwS3StubStack } from 'lib/stacks/apigw-s3-stub-stack';
 
+/** Props for the stage: project/environment names, deletion settings and per-environment parameters. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
     readonly params: EnvParams;
 }
 
+/** Deployment unit that creates {@link ApigwS3StubStack} for one environment. */
 export class ApigwS3StubStage extends cdk.Stage {
+  /** Creates the stack of this stage from the given props. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

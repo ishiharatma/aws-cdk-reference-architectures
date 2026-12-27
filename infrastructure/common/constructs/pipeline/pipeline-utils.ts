@@ -1,4 +1,3 @@
-/* eslint-disable awscdk/require-passing-this */
 /**
  * Common utilities for Pipeline Constructs
  */

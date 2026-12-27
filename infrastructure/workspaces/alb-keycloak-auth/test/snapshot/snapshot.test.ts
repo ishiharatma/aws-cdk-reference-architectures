@@ -14,8 +14,8 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'testproject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters for ${envName}`);
-const envParams = params[envName]!;
+const envParams = params[envName];
+if (!envParams) throw new Error(`No parameters for ${envName}`);
 
 const cdkJsonPath = path.resolve(__dirname, '../../cdk.json');
 const baseContext = loadCdkContext(cdkJsonPath);

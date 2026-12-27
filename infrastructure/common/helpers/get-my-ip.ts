@@ -1,5 +1,9 @@
 import { execSync } from 'child_process';
 
+/**
+ * Returns this machine's global IPv4 address (via checkip.amazonaws.com).
+ * Throws if it cannot be fetched or is not a valid IPv4 address.
+ */
 export function getMyGlobalIp(): string {
   try {
     const ip = execSync('curl -s http://checkip.amazonaws.com', {
@@ -20,6 +24,7 @@ export function getMyGlobalIp(): string {
   }
 }
 
+/** Returns this machine's global IPv4 address as a CIDR (`/32` by default). */
 export function getMyGlobalIpCidr(cidrMask = 32): string {
   const ip = getMyGlobalIp();
   return `${ip}/${cidrMask}`;
@@ -52,6 +57,10 @@ export function getMyGlobalIpv6(): string | undefined {
   }
 }
 
+/**
+ * Returns this machine's global IPv6 address as a CIDR (`/128` by default),
+ * or `undefined` when the machine has no IPv6 connectivity.
+ */
 export function getMyGlobalIpv6Cidr(cidrMask = 128): string | undefined {
   const ip = getMyGlobalIpv6();
   return ip ? `${ip}/${cidrMask}` : undefined;

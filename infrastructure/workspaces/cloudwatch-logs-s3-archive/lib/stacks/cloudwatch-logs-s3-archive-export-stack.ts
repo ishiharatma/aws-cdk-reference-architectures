@@ -14,6 +14,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import * as scheduler_targets from 'aws-cdk-lib/aws-scheduler-targets';
 
+/**
+ * Properties for the scheduled export task stack (Stack 4).
+ */
 export interface CloudwatchLogsS3ArchiveExportStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -42,10 +45,13 @@ export interface CloudwatchLogsS3ArchiveExportStackProps extends cdk.StackProps 
  *   - Maximum 1 export task per second API rate limit
  */
 export class CloudwatchLogsS3ArchiveExportStack extends cdk.Stack {
-    public readonly logGroup: logs.LogGroup;
-    public readonly archiveBucket: s3.Bucket;
-    public readonly exportFunction: lambda.Function;
+    public readonly logGroup: logs.ILogGroup;
+    public readonly archiveBucket: s3.IBucket;
+    public readonly exportFunction: lambda.IFunction;
 
+    /**
+     * Creates the log group, the archive bucket with its bucket policy, the export Lambda function and the EventBridge Scheduler schedule.
+     */
     constructor(scope: Construct, id: string, props: CloudwatchLogsS3ArchiveExportStackProps) {
         super(scope, id, props);
 
@@ -78,7 +84,7 @@ export class CloudwatchLogsS3ArchiveExportStack extends cdk.Stack {
         //   1. GetBucketAcl  (CloudWatch Logs checks ACL before exporting)
         //   2. PutObject     (actual log data delivery)
         // -----------------------------------------------------------------------
-        this.archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
+        const archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
             removalPolicy: props.isAutoDeleteObject
                 ? cdk.RemovalPolicy.DESTROY
                 : cdk.RemovalPolicy.RETAIN,
@@ -88,13 +94,14 @@ export class CloudwatchLogsS3ArchiveExportStack extends cdk.Stack {
             encryption: s3.BucketEncryption.S3_MANAGED,
             blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         });
+        this.archiveBucket = archiveBucket;
 
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'AbortIncompleteMultipartUploadsAfter7Days',
             enabled: true,
             abortIncompleteMultipartUploadAfter: cdk.Duration.days(7),
         });
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'ExpireNonCurrentVersionsAfter90Days',
             enabled: true,
             noncurrentVersionExpiration: cdk.Duration.days(90),
@@ -184,7 +191,7 @@ export class CloudwatchLogsS3ArchiveExportStack extends cdk.Stack {
         exportRule.addTarget(new targets.LambdaFunction(this.exportFunction));
         */
 
-        const exportSchedule = new scheduler.Schedule(this, 'ExportSchedule', {
+        new scheduler.Schedule(this, 'ExportSchedule', {
             scheduleName: `${props.project}-${props.environment}-cwl-export-schedule`,
             schedule: scheduler.ScheduleExpression.expression(scheduleExpression, timeZone),
             description: 'Triggers CloudWatch Logs export task to S3 on schedule',

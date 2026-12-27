@@ -31,6 +31,7 @@ export interface AppStackProps extends cdk.StackProps {
 export class AppStack extends cdk.Stack {
   readonly services: Record<string, ecs.IBaseService> = {};
 
+  /** Creates one gateway-connected service per entry in the parameters, and the probe function. */
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
     const namePrefix = `${props.project}-${props.environment}-ecsgw`;
@@ -70,6 +71,7 @@ export class AppStack extends cdk.Stack {
   }
 }
 
+/** Converts a kebab-case name to PascalCase for construct IDs. */
 function toPascal(name: string): string {
   return name.replace(/(^|-)(\w)/g, (_m, _sep, c: string) => c.toUpperCase());
 }

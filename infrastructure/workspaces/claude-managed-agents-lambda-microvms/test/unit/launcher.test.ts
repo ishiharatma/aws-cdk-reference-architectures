@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Webhook } from 'standardwebhooks';
 
 const sendSsm = jest.fn();

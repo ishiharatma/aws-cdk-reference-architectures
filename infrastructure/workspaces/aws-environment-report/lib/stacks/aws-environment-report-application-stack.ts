@@ -16,6 +16,7 @@ import * as scheduler_targets from 'aws-cdk-lib/aws-scheduler-targets';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for the application stack. The bucket, key and secret come from the data stack. */
 export interface AwsEnvironmentReportApplicationStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -53,6 +54,10 @@ const COLLECTORS = ['config', 'resource-explorer', 'cost', 'security'] as const;
 export class AwsEnvironmentReportApplicationStack extends cdk.Stack {
   public readonly stateMachine: sfn.IStateMachine;
 
+  /**
+   * Creates the collector, report builder and notifier functions, the state machine that
+   * runs them and the daily schedule that starts it.
+   */
   constructor(scope: Construct, id: string, props: AwsEnvironmentReportApplicationStackProps) {
     super(scope, id, props);
 

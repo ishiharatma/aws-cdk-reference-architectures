@@ -13,6 +13,7 @@ import * as codestar_notification from 'aws-cdk-lib/aws-codestarnotifications';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as path from 'path';
 
+/** Props for {@link CicdCloudfrontS3Stack}: naming, removal behaviour and per-environment parameters (repository, bucket, distribution). */
 interface CicdCloudfrontS3StackProps extends StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -20,7 +21,17 @@ interface CicdCloudfrontS3StackProps extends StackProps {
     readonly envParams: EnvParams;
 }
 
+/**
+ * CI/CD pipeline for a static website served by CloudFront from S3.
+ *
+ *   Source (CodeCommit) -> Build (optional, CodeBuild) -> Approval (optional)
+ *     -> Deploy (S3) -> Sync (Lambda) -> InvalidateCache (Lambda, CloudFront invalidation)
+ *
+ * The target bucket, distribution, repository and the optional approval/notification topic
+ * already exist; their names come from the per-environment parameters.
+ */
 export class CicdCloudfrontS3Stack extends cdk.Stack {
+  /** Creates the sync/invalidation Lambdas, the artifact bucket, the pipeline and its notification rule. */
   constructor(scope: Construct, id: string, props: CicdCloudfrontS3StackProps) {
     super(scope, id, props);
 
@@ -74,7 +85,7 @@ export class CicdCloudfrontS3Stack extends cdk.Stack {
       actions: ['sns:Publish'],
       resources: [InvalidationCompleteSnsTopic.topicArn],
     }));
-    InvalidationCompleteSnsTopic.grantPublish(cloudfrontInvalidationLambda);
+    InvalidationCompleteSnsTopic.grants.publish(cloudfrontInvalidationLambda);
 
     const repository = codecommit.Repository.fromRepositoryName(this, 'CodeCommitRepo', props.envParams.repositoryName);
 
@@ -88,7 +99,7 @@ export class CicdCloudfrontS3Stack extends cdk.Stack {
     // LambdaInvokeAction only grants the pipeline role read access to the artifact
     // bucket, not the invoked Lambda's own execution role. The Lambda code itself
     // fetches the input artifact object from S3, so it needs read access too.
-    artifactBucket.grantRead(s3SyncLambda);
+    artifactBucket.grants.read(s3SyncLambda);
     // Create Artifact for the source output
     const sourceOutput = new codepipeline.Artifact('SourceOutput');
 

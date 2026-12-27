@@ -26,6 +26,7 @@ export interface StageProps extends cdk.StageProps {
  *                      wide replication configuration targeting Osaka.
  */
 export class EcrCrossRegionReplicationStage extends cdk.Stage {
+    /** Creates the Osaka stack first, then the Tokyo stack that replicates into it. */
     constructor(scope: Construct, id: string, props: StageProps) {
         super(scope, id, props);
 

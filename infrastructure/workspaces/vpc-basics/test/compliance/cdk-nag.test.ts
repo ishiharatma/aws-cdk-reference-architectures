@@ -103,6 +103,7 @@ function applySuppressionsCDKDefaultStack(stack: VpcCDKDefaultStack): void {
   );
 }
 
+/** Adds the cdk-nag suppressions that this example VPC stack intentionally needs. */
 function applySuppressionsVpcsBasicsStack(stack: VpcBasicsStack): void {
   const stackName = stack.stackName;
   console.log(`Applying CDK Nag suppressions to stack: ${stackName}`);

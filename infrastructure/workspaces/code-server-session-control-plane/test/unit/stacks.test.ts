@@ -12,7 +12,7 @@ const ec2Template = Template.fromStack(ec2);
 const controlPlaneTemplate = Template.fromStack(controlPlane);
 const browserTemplate = Template.fromStack(browserAccess);
 
-// Role policies for both compute types must name exactly the configured repositories.
+/** Returns the resources of the `CodeCommitGitAccess` statement; role policies for both compute types must name exactly the configured repositories. */
 function codeCommitResources(template: Template): string[] {
   const policies = Object.values(template.findResources('AWS::IAM::Policy')) as { Properties: { PolicyDocument: { Statement: { Sid?: string; Resource: unknown }[] } } }[];
   const statement = policies.flatMap((p) => p.Properties.PolicyDocument.Statement).find((s) => s.Sid === 'CodeCommitGitAccess');

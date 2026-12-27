@@ -81,9 +81,10 @@ export interface Ec2AsgSingleProps {
  * a new instance ID and private IP address.
  */
 export class Ec2AsgSingle extends Construct {
-  public readonly asg: autoscaling.AutoScalingGroup;
+  public readonly asg: autoscaling.IAutoScalingGroup;
   public readonly targetGroup: elbv2.ApplicationTargetGroup | undefined;
 
+  /** Creates the single-instance ASG and, when an ALB listener is given, its target group. */
   constructor(scope: Construct, id: string, props: Ec2AsgSingleProps) {
     super(scope, id);
 

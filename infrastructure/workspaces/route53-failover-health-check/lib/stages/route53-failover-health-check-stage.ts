@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { Route53FailoverHealthCheckStack } from 'lib/stacks/route53-failover-health-check-stack';
 
+/** Properties for {@link Route53FailoverHealthCheckStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the {@link Route53FailoverHealthCheckStack} for one environment. */
 export class Route53FailoverHealthCheckStage extends cdk.Stage {
+  /** Creates the Route53FailoverHealthCheck stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

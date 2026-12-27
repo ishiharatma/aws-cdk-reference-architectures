@@ -15,6 +15,7 @@ jest.mock('@aws-sdk/lib-dynamodb', () => ({
   },
   PutCommand: class {
     readonly kind = 'put';
+    /** Keeps the command input so tests can assert the item that was written. */
     constructor(readonly input: { Item: Record<string, unknown> }) {}
   },
 }));

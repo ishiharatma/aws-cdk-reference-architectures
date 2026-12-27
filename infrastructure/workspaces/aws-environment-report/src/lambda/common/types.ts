@@ -5,12 +5,14 @@
  */
 export type SourceStatus = 'OK' | 'PARTIAL' | 'DISABLED' | 'DENIED' | 'ERROR';
 
+/** Status of one source in one region. */
 export interface RegionResult {
   readonly region: string;
   readonly status: SourceStatus;
   readonly message?: string;
 }
 
+/** Status of one source across all regions, with where its raw output was written. */
 export interface SourceResult {
   readonly source: string;
   readonly status: SourceStatus;
@@ -27,6 +29,7 @@ export interface CollectorOutput {
   readonly results: SourceResult[];
 }
 
+/** Input Step Functions passes to every collector Lambda. */
 export interface CollectorEvent {
   readonly targetMonth: string;
 }

@@ -9,17 +9,19 @@ import * as cloudfront_origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for the application stack. The VPC and Aurora resources come from the base stack. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly isAutoDeleteObject: boolean;
     readonly vpc: ec2.IVpc;
-    readonly dbSecurityGroup: ec2.SecurityGroup;
-    readonly auroraCluster: rds.DatabaseCluster;
-    readonly auroraSecret: rds.DatabaseSecret;
+    readonly dbSecurityGroup: ec2.ISecurityGroup;
+    readonly auroraCluster: rds.IDatabaseCluster;
+    readonly auroraSecret: secretsmanager.ISecret;
     /**
      * CloudFront managed prefix list ID for ALB SG ingress.
      * Falls back to VPC CIDR when omitted.
@@ -37,12 +39,16 @@ export interface AppStackProps extends cdk.StackProps {
  */
 export class AppStack extends cdk.Stack {
     public readonly ecsCluster: ecs.ICluster;
-    public readonly ecsService: ecs.FargateService;
-    public readonly ecsTaskSecurityGroup: ec2.SecurityGroup;
-    public readonly alb: elbv2.ApplicationLoadBalancer;
-    public readonly albListener: elbv2.ApplicationListener;
-    public readonly distribution: cloudfront.Distribution;
+    public readonly ecsService: ecs.IFargateService;
+    public readonly ecsTaskSecurityGroup: ec2.ISecurityGroup;
+    public readonly alb: elbv2.IApplicationLoadBalancer;
+    public readonly albListener: elbv2.IApplicationListener;
+    public readonly distribution: cloudfront.IDistribution;
 
+    /**
+     * Creates the security groups, the internal ALB, the ECS cluster and service, the
+     * error page bucket and the CloudFront distribution with its VPC origin.
+     */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
@@ -85,12 +91,13 @@ export class AppStack extends cdk.Stack {
 
         // --- Internal ALB ---
 
-        this.alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
+        const alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
             vpc: props.vpc,
             internetFacing: false,
             securityGroup: albSecurityGroup,
             vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
         });
+        this.alb = alb;
         cdk.Tags.of(this.alb).add('Role', 'fis-chaos-internal-alb');
 
         const albLogBucket = new s3.Bucket(this, 'AlbLogBucket', {
@@ -98,7 +105,7 @@ export class AppStack extends cdk.Stack {
             autoDeleteObjects: props.isAutoDeleteObject,
             enforceSSL: true,
         });
-        this.alb.logAccessLogs(albLogBucket);
+        alb.logAccessLogs(albLogBucket);
 
         this.albListener = this.alb.addListener('HttpListener', {
             port: 80,
@@ -308,7 +315,7 @@ export class AppStack extends cdk.Stack {
             targetGroups: [targetGroup],
         });
 
-        this.ecsService = new ecs.FargateService(this, 'AppService', {
+        const ecsService = new ecs.FargateService(this, 'AppService', {
             cluster: this.ecsCluster,
             taskDefinition,
             desiredCount: 2,
@@ -322,7 +329,8 @@ export class AppStack extends cdk.Stack {
             // Set explicitly: the service default only applies at creation (see ecs-fargate-spot-capacity-provider).
             availabilityZoneRebalancing: ecs.AvailabilityZoneRebalancing.ENABLED,
         });
-        this.ecsService.attachToApplicationTargetGroup(targetGroup);
+        this.ecsService = ecsService;
+        ecsService.attachToApplicationTargetGroup(targetGroup);
         // FIS targets ECS tasks by this tag propagated from the service
         cdk.Tags.of(this.ecsService).add('fis-target', 'app-service');
 

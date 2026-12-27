@@ -21,6 +21,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { InspectedEgress } from 'lib/constructs/inspected-egress';
 
+/** Properties for {@link ClaudeManagedAgentsLambdaMicrovmsStack}. */
 export interface ClaudeManagedAgentsLambdaMicrovmsStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -49,6 +50,7 @@ const HOOK_PORT = 9000;
  * environment key. The organization API key never reaches AWS compute.
  */
 export class ClaudeManagedAgentsLambdaMicrovmsStack extends cdk.Stack {
+  /** Creates the webhook endpoint, launcher Lambda, MicroVM image and operations resources. */
   constructor(scope: Construct, id: string, props: ClaudeManagedAgentsLambdaMicrovmsStackProps) {
     super(scope, id, props);
 

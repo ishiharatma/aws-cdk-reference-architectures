@@ -8,6 +8,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwSinglePurposeLambdaStack}. */
 interface StackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,7 @@ interface StackProps extends cdk.StackProps {
  * exactly one thing.
  */
 export class ApigwSinglePurposeLambdaStack extends cdk.Stack {
+  /** Creates the DynamoDB table, one Lambda per route with its own grant, and the REST API. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -67,19 +69,19 @@ export class ApigwSinglePurposeLambdaStack extends cdk.Stack {
       });
 
     const listTodosHandler = makeHandler('ListTodos', 'list-todos', 'list-todos');
-    todosTable.grantReadData(listTodosHandler);
+    todosTable.grants.readData(listTodosHandler);
 
     const createTodoHandler = makeHandler('CreateTodo', 'create-todo', 'create-todo');
-    todosTable.grantWriteData(createTodoHandler);
+    todosTable.grants.writeData(createTodoHandler);
 
     const getTodoHandler = makeHandler('GetTodo', 'get-todo', 'get-todo');
-    todosTable.grantReadData(getTodoHandler);
+    todosTable.grants.readData(getTodoHandler);
 
     const updateTodoHandler = makeHandler('UpdateTodo', 'update-todo', 'update-todo');
-    todosTable.grantReadWriteData(updateTodoHandler);
+    todosTable.grants.readWriteData(updateTodoHandler);
 
     const deleteTodoHandler = makeHandler('DeleteTodo', 'delete-todo', 'delete-todo');
-    todosTable.grantWriteData(deleteTodoHandler);
+    todosTable.grants.writeData(deleteTodoHandler);
 
     const accessLogGroup = new logs.LogGroup(this, 'TodosApiAccessLogs', {
       retention: logs.RetentionDays.ONE_WEEK,

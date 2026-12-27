@@ -8,6 +8,7 @@ import { Environment } from "../parameters/environments";
 import { EcrConfig } from '../types/ecr';
 import { C_RESOURCE } from '../constants';
 
+/** Properties for {@link EcrConstruct}. */
 interface EcrProps {
     readonly project: string;
     readonly environment: Environment;
@@ -17,10 +18,12 @@ interface EcrProps {
     readonly imageTag?: string;
 }
 
+/** Creates an ECR repository with lifecycle rules, or imports an existing one by ARN. */
 export class EcrConstruct extends Construct {
     public readonly ecr: ecr.IRepository;
     public readonly imageTag?: string;
 
+    /** Creates or imports the repository according to the configuration. */
     constructor(scope: Construct, id: string, props: EcrProps) {
         super(scope, id);
 

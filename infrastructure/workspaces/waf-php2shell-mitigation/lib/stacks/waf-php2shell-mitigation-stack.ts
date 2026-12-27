@@ -37,6 +37,10 @@ const ORIGIN_VERIFY_HEADER = 'X-Origin-Verify';
  * container image running PHP-FPM 8.4.27 + nginx behind the Lambda Web Adapter.
  */
 export class WafPhp2ShellMitigationStack extends cdk.Stack {
+  /**
+   * Creates the VPC, the PHP origin Lambda, the ALB with its regional Web ACL and origin-verify
+   * header check, and the CloudFront distribution that uses the us-east-1 Web ACL.
+   */
   constructor(scope: Construct, id: string, props: WafPhp2ShellMitigationStackProps) {
     super(scope, id, props);
     const { params } = props;

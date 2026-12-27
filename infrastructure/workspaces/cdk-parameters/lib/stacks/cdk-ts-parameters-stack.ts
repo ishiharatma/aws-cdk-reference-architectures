@@ -4,15 +4,18 @@ import { VpcConfig, Environment } from 'lib/types';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { pascalCase } from 'change-case-commonjs';
 
+/** Properties for {@link CdkTSParametersStack}. */
 export interface StackProps extends cdk.StackProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
-  vpcConfig: VpcConfig;
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
+  readonly vpcConfig: VpcConfig;
 }
 
+/** Creates (or looks up) a VPC from typed parameters defined in TypeScript (`parameters/*.ts`). */
 export class CdkTSParametersStack extends cdk.Stack {
   public readonly vpc: ec2.IVpc;
+  /** Creates the VPC from `props.vpcConfig`, or looks up the existing one. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

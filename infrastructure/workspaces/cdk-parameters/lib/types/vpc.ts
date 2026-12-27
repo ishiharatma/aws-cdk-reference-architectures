@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 
-// NAT type
+/** How outbound internet access is provided for private subnets. */
 export enum NatType {
     /**
    * NAT Gateway
@@ -16,7 +16,7 @@ export enum NatType {
     CUSTOM_INSTANCE = "custom"
 }
 
-// VPC configuration
+/** VPC settings: either an existing VPC ID or the settings to create a new VPC. */
 export interface VpcConfig {
     /** Existing VPC ID (if not creating a new one) */
     readonly existingVpcId?: string;
@@ -24,7 +24,7 @@ export interface VpcConfig {
     readonly createConfig?: VpcCreateConfig;
 }
 
-// VPC creation configuration
+/** Settings used when creating a new VPC. */
 export interface VpcCreateConfig {
     /** VPC name */
     readonly vpcName: string;
@@ -91,6 +91,7 @@ export interface VpcCreateConfig {
     readonly interfaceEndpoints?: InterfaceVpcEndpointConfig[];
 }
 
+/** One subnet group of the VPC to create. */
 export interface VpcSubnets {
     readonly subnetType: cdk.aws_ec2.SubnetType;
     readonly cidrMask: number;
@@ -110,6 +111,7 @@ export interface GatewayVpcEndpointConfig {
     readonly subnets: cdk.aws_ec2.SubnetSelection[];
 }
 
+/** Interface VPC endpoint to create and the subnets to place it in. */
 export interface InterfaceVpcEndpointConfig {
     readonly service: cdk.aws_ec2.InterfaceVpcEndpointService;
     readonly subnets: cdk.aws_ec2.SubnetSelection;

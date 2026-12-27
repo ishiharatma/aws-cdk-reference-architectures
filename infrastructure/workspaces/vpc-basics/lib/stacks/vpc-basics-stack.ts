@@ -6,15 +6,18 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import { Environment } from "@common/parameters/environments";
 import { pascalCase } from "change-case-commonjs";
 
+/** Props for {@link VpcBasicsStack}: project/environment names and deletion settings. */
 export interface StackProps extends cdk.StackProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
 }
 
+/** A customized VPC with flow logs, gateway and interface endpoints, and an EC2 Instance Connect Endpoint. */
 export class VpcBasicsStack extends cdk.Stack {
   public readonly vpc: ec2.IVpc;
 
+  /** Creates the custom VPC, its flow logs, endpoints and the Instance Connect security groups. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

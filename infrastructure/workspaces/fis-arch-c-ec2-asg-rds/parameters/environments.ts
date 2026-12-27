@@ -1,6 +1,7 @@
 import { VpcConfig } from '@common/types';
 import { Environment, EnvironmentConfig } from '@common/parameters/environments';
 
+/** Per-environment parameters for the EC2 ASG + Aurora chaos scenario. */
 export interface EnvParams extends EnvironmentConfig {
     readonly vpcConfig: VpcConfig;
     /**

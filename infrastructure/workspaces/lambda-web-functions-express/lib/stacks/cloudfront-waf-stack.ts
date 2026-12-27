@@ -3,6 +3,7 @@ import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link CloudfrontWafStack}. */
 export interface CloudfrontWafStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,9 @@ export interface CloudfrontWafStackProps extends cdk.StackProps {
 export class CloudfrontWafStack extends cdk.Stack {
   public readonly webAclArn: string;
 
+  /**
+   * Creates the allow-list IP sets and the Web ACL (per-IP rate limit, then the IP allow list).
+   */
   constructor(scope: Construct, id: string, props: CloudfrontWafStackProps) {
     super(scope, id, props);
     const prefix = `${props.project}-${props.environment}-lwf`;

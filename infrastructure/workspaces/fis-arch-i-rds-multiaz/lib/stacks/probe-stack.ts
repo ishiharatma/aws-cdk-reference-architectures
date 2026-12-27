@@ -3,7 +3,7 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as cw from 'aws-cdk-lib/aws-cloudwatch';
 import * as cwActions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import * as sns from 'aws-cdk-lib/aws-sns';
@@ -12,12 +12,13 @@ import * as path from 'path';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link ProbeStack}. */
 export interface ProbeStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly vpc: ec2.IVpc;
-    readonly dbSecurityGroup: ec2.SecurityGroup;
-    readonly dbSecret: rds.DatabaseSecret;
+    readonly dbSecurityGroup: ec2.ISecurityGroup;
+    readonly dbSecret: secretsmanager.ISecret;
     readonly instanceEndpoint: string;
     readonly clusterEndpoint: string;
     readonly alarmEmail?: string;
@@ -32,10 +33,11 @@ export interface ProbeStackProps extends cdk.StackProps {
  * returned outage windows — that is the measured client-visible downtime of each topology.
  */
 export class ProbeStack extends cdk.Stack {
-    public readonly instanceAlarm: cw.Alarm;
-    public readonly clusterAlarm: cw.Alarm;
-    public readonly probeFunction: lambdaNodejs.NodejsFunction;
+    public readonly instanceAlarm: cw.IAlarm;
+    public readonly clusterAlarm: cw.IAlarm;
+    public readonly probeFunction: lambda.IFunction;
 
+    /** Creates the probe Lambda, its DB ingress rule and the per-endpoint stop-condition alarms. */
     constructor(scope: Construct, id: string, props: ProbeStackProps) {
         super(scope, id, props);
 
@@ -105,8 +107,10 @@ export class ProbeStack extends cdk.Stack {
                 comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
                 treatMissingData: cw.TreatMissingData.NOT_BREACHING,
             });
-        this.instanceAlarm = makeAlarm('instance');
-        this.clusterAlarm = makeAlarm('cluster');
+        const instanceAlarm = makeAlarm('instance');
+        const clusterAlarm = makeAlarm('cluster');
+        this.instanceAlarm = instanceAlarm;
+        this.clusterAlarm = clusterAlarm;
 
         // Notifications live in this stack (next to the alarms) so FisStack only depends on alarm ARNs.
         const alarmTopic = new sns.Topic(this, 'FisAlarmTopic', {
@@ -115,8 +119,8 @@ export class ProbeStack extends cdk.Stack {
         if (props.alarmEmail) {
             alarmTopic.addSubscription(new snsSubscriptions.EmailSubscription(props.alarmEmail));
         }
-        this.instanceAlarm.addAlarmAction(new cwActions.SnsAction(alarmTopic));
-        this.clusterAlarm.addAlarmAction(new cwActions.SnsAction(alarmTopic));
+        instanceAlarm.addAlarmAction(new cwActions.SnsAction(alarmTopic));
+        clusterAlarm.addAlarmAction(new cwActions.SnsAction(alarmTopic));
 
         new cdk.CfnOutput(this, 'ProbeFunctionName', {
             value: this.probeFunction.functionName,

@@ -10,6 +10,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { OidcAlbConfig } from 'parameters/environments';
 
+/** Properties for the application stack: network, OIDC settings and the Keycloak endpoint to authenticate against. */
 export interface AppStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -44,10 +45,14 @@ export interface AppStackProps extends cdk.StackProps {
  *  4. Set oidcConfig.enabled=true, provide domain/cert, and redeploy
  */
 export class AppStack extends cdk.Stack {
-  public readonly alb: elbv2.ApplicationLoadBalancer;
+  public readonly alb: elbv2.IApplicationLoadBalancer;
   /** Placeholder secret for OIDC client credentials. Update after Keycloak setup. */
-  public readonly oidcClientSecret: secretsmanager.Secret;
+  public readonly oidcClientSecret: secretsmanager.ISecret;
 
+  /**
+   * Creates the OIDC client secret placeholder, the application ALB (with an OIDC-authenticated
+   * listener when enabled) and the nginx test service on ECS Fargate.
+   */
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
 

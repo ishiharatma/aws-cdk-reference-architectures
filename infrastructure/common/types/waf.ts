@@ -1,8 +1,5 @@
-import * as cdk from 'aws-cdk-lib';
-import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
-import * as wafregional from 'aws-cdk-lib/aws-waf-regional';
-
 // VPC configuration
+/** WAF settings: either an existing Web ACL ARN or a configuration to create one. */
 export interface WafConfig {
     /** Existing WAF WebAcl ARN (if not creating a new one) */
     readonly existingWafArn?: string;
@@ -10,6 +7,7 @@ export interface WafConfig {
     readonly createConfig?: WafCreateConfig;
 }
 
+/** Settings used when creating a new Web ACL. */
 export interface WafCreateConfig {
     readonly enabledLogging: boolean;
 }

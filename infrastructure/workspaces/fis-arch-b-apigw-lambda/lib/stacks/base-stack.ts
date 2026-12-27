@@ -3,6 +3,7 @@ import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link BaseStack}. */
 export interface BaseStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -16,8 +17,9 @@ export interface BaseStackProps extends cdk.StackProps {
  * chaos experiments. FIS scenarios B-1 and B-2 inject DynamoDB-level faults.
  */
 export class BaseStack extends cdk.Stack {
-    public readonly table: dynamodb.Table;
+    public readonly table: dynamodb.ITable;
 
+    /** Creates the DynamoDB table. */
     constructor(scope: Construct, id: string, props: BaseStackProps) {
         super(scope, id, props);
 

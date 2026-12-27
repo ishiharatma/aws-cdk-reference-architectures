@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-// CDK contextファイルを読み込む関数
+/** cdk.json を読み込み、テスト用の CDK context として返す。 */
 export function loadCdkContext(): Record<string, unknown> {
   try {
     const cdkJsonPath = path.resolve(__dirname, "../../cdk.json");

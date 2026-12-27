@@ -9,6 +9,7 @@ export interface CurRow {
   readonly bill_invoice_id?: string | null;
 }
 
+/** Cost totals of one billing period, built up from CUR rows. */
 export interface CurAggregate {
   rowCount: number;
   totalCost: number;
@@ -20,6 +21,7 @@ export interface CurAggregate {
   byProduct: Record<string, number>;
 }
 
+/** Returns an aggregate with all totals at zero, to start adding rows into. */
 export function emptyAggregate(): CurAggregate {
   return {
     rowCount: 0,
@@ -32,6 +34,7 @@ export function emptyAggregate(): CurAggregate {
   };
 }
 
+/** Converts a CUR cost value (number or numeric string) to a number; anything else counts as 0. */
 function toNumber(value: unknown): number {
   const n = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(n) ? n : 0;

@@ -7,6 +7,7 @@ import { DrPrimaryStack } from 'lib/stacks/dr-primary-stack';
 import { DrRecoveryStack } from 'lib/stacks/dr-recovery-stack';
 import { DrSecondaryStack } from 'lib/stacks/dr-secondary-stack';
 
+/** Properties for {@link MultiRegionDrStrategiesStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -23,6 +24,7 @@ export interface StageProps extends cdk.StageProps {
  * Stack 3 (DR region)       pilot light compute, only with includeRecoveryStack (the drill deploys it)
  */
 export class MultiRegionDrStrategiesStage extends cdk.Stage {
+  /** Creates the DR-region stack, the primary stack that consumes it and, when enabled, the recovery stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

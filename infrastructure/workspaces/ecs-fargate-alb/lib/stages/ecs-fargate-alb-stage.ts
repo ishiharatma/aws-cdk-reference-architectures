@@ -11,6 +11,7 @@ import { EnvParams } from "parameters/environments";
 import { CodeCommitConfig } from '@common/types';
 import { containerDefinition } from "@common/types";
 
+/** Properties for the ECS Fargate + ALB stage. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -21,7 +22,9 @@ export interface StageProps extends cdk.StageProps {
     readonly allowedIpsforAlb?: string[];
 }
 
+/** ECS Fargate + ALB stage: base, ECR, application and CI/CD stacks. */
 export class EcsFargateAlbStage extends cdk.Stage {
+  /** Creates the base, ECR, application and CI/CD stacks and wires their resources together. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

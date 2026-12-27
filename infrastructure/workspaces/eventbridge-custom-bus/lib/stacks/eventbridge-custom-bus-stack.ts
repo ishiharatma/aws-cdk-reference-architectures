@@ -12,6 +12,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link EventbridgeCustomBusStack}. */
 export interface EventbridgeCustomBusStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -35,6 +36,9 @@ export const ORDER_SOURCE = 'app.orders';
  * consumer is adding a rule; no producer changes.
  */
 export class EventbridgeCustomBusStack extends cdk.Stack {
+  /**
+   * Creates the bus (with logging and an archive), the target queues, table and Lambda, the routing rules and the DLQ alarm.
+   */
   constructor(scope: Construct, id: string, props: EventbridgeCustomBusStackProps) {
     super(scope, id, props);
 

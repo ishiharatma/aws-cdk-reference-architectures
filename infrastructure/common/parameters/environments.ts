@@ -3,6 +3,7 @@
  */
 
 // Environment enumeration
+/** Deployment environment names, used as the `env` context value and in resource names. */
 export enum Environment {
     LOCAL = 'local',
     SANDBOX = 'sandbox',
@@ -12,6 +13,7 @@ export enum Environment {
     PRODUCTION = 'prd',
 }
 
+/** Per-environment settings (account, region, and so on) for a workspace. */
 export interface EnvironmentConfig {
     /** Project name */
     //readonly project: string;

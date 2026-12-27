@@ -3,15 +3,10 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import { Construct } from 'constructs';
-import { Environment } from "../parameters/environments";
 import { C_RESOURCE } from '../constants';
 
-/**
- *
- */
+/** Properties for {@link AlbConstruct}. */
 interface AlbProps {
-    readonly project: string;
-    readonly environment: Environment;
     readonly vpc: ec2.IVpc;
     readonly securityGroup: ec2.ISecurityGroup;
     readonly accessLogsBucket?: s3.IBucket;
@@ -21,15 +16,14 @@ interface AlbProps {
 }
 
 /**
- *
+ * Internet-facing Application Load Balancer with an HTTP listener and, when a
+ * certificate is given, an HTTPS listener (HTTP then redirects to HTTPS).
  */
 export class AlbConstruct extends Construct {
     public readonly alb: elbv2.IApplicationLoadBalancer;
     public readonly listener: elbv2.IApplicationListener;
 
-    /**
-     *
-     */
+    /** Creates the load balancer, its listeners and the DNS name / ARN outputs. */
     constructor(scope: Construct, id: string, props: AlbProps) {
         super(scope, id);
 

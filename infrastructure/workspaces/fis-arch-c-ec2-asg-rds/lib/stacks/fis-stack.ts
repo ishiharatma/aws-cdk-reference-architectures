@@ -12,12 +12,13 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link FisStack}. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
-    readonly asg: autoscaling.AutoScalingGroup;
-    readonly alb: elbv2.ApplicationLoadBalancer;
-    readonly auroraCluster: rds.DatabaseCluster;
+    readonly asg: autoscaling.IAutoScalingGroup;
+    readonly alb: elbv2.IApplicationLoadBalancer;
+    readonly auroraCluster: rds.IDatabaseCluster;
     readonly alarmEmail?: string;
 }
 
@@ -49,6 +50,7 @@ export interface FisStackProps extends cdk.StackProps {
  * automatically if ALB 5xx errors exceed the safety threshold.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the FIS role, stop-condition alarm and the four experiment templates. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

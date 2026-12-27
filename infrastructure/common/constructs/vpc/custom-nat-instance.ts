@@ -77,6 +77,7 @@ export class CustomNatInstance extends Construct {
      */
     public readonly securityGroup: ec2.ISecurityGroup;
 
+    /** Creates the NAT instance (source/destination check disabled) and its security group. */
     constructor(scope: Construct, id: string, props: CustomNatInstanceProps) {
         super(scope, id);
 

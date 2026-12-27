@@ -36,9 +36,7 @@ interface StackProps extends cdk.StackProps {
 export class PrivateNetworkStack extends cdk.Stack {
   public readonly connectorArn: string;
 
-  /**
-   *
-   */
+  /** Creates the VPC with its locked-down endpoints, the CodeArtifact proxy repositories, the DNS Firewall rules and the network connector. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

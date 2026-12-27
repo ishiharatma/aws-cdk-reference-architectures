@@ -6,6 +6,7 @@ import { Environment } from '@common/parameters/environments';
 import { SampleWafParams, defaultSampleWafConfig } from 'lib/types';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link WafLogReportingSampleWafStack}. */
 export interface WafLogReportingSampleWafStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -48,6 +49,9 @@ export class WafLogReportingSampleWafStack extends cdk.Stack {
     public readonly webAcl: wafv2.CfnWebACL;
     public readonly logGroup: logs.ILogGroup;
 
+    /**
+     * Creates the WAF log group (with its delivery resource policy), the Web ACL and its logging configuration.
+     */
     constructor(scope: Construct, id: string, props: WafLogReportingSampleWafStackProps) {
         super(scope, id, props);
 

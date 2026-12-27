@@ -5,6 +5,7 @@ import { pascalCase } from 'change-case-commonjs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwLambdaWebAdapterStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the {@link ApigwLambdaWebAdapterStack} for one environment. */
 export class ApigwLambdaWebAdapterStage extends cdk.Stage {
+  /** Creates the ApigwLambdaWebAdapter stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

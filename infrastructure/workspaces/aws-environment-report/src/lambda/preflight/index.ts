@@ -5,11 +5,13 @@ import { objectExists } from '../common/s3io';
 import { isFinalized, listCurFiles } from '../common/cur';
 import { CurState, decide } from './decide';
 
+/** Input of the preflight Lambda (the state machine execution input). */
 interface PreflightEvent {
   /** Execution input. Manual runs may pass { "targetMonth": "YYYY-MM", "force": true }. */
   readonly input?: { targetMonth?: string; force?: boolean };
 }
 
+/** What the preflight step returns to the state machine. */
 export interface PreflightOutput {
   readonly action: 'RUN' | 'SKIP';
   readonly targetMonth: string;
@@ -19,6 +21,7 @@ export interface PreflightOutput {
   readonly startedAt: string;
 }
 
+/** Checks whether CUR is configured and whether the month's data is finalized. */
 async function curState(month: string): Promise<CurState> {
   const loc = curLocation();
   if (!loc) {

@@ -33,6 +33,7 @@ const SAMPLE_LOG_GROUP_NAME = `aws-waf-logs-${projectName}-${envName}`;
  * Note: Detailed configuration value verification is done with unit tests (test/unit/)
  */
 describe('Stack Snapshot Tests', () => {
+    /** Registers the snapshot and resource-count tests for one synthesized template. */
     function assertSnapshots(template: Template) {
         test('Complete CloudFormation template snapshot', () => {
             expect(template.toJSON()).toMatchSnapshot();

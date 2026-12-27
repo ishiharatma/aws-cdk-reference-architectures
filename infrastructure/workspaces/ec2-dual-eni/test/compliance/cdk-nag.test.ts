@@ -9,9 +9,12 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'example';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const testParams = params[envName];
+if (!testParams) throw new Error(`No parameters found for environment: ${envName}`);
+// Narrowed to EnvParams, so the helper functions below can use it directly.
+const envParams = testParams;
 
+/** Suppresses the cdk-nag findings that this single-instance reference pattern accepts on purpose. */
 function applySuppressions(stack: cdk.Stack) {
   NagSuppressions.addStackSuppressions(stack, [
     {

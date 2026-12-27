@@ -4,6 +4,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { APP_VERSION } from './config';
 
+/** Props for {@link HelloStack}. */
 export interface HelloStackProps extends cdk.StackProps {
   /** Stage this copy of the application runs in (e.g. `Dev`, `Prod`). */
   readonly stageName: string;
@@ -19,6 +20,7 @@ export class HelloStack extends cdk.Stack {
   /** Exposed as a CloudFormation output so the pipeline's smoke test can find the function. */
   public readonly functionNameOutput: cdk.CfnOutput;
 
+  /** Creates the inline Lambda function, its log group and the function-name output. */
   constructor(scope: Construct, id: string, props: HelloStackProps) {
     super(scope, id, props);
 

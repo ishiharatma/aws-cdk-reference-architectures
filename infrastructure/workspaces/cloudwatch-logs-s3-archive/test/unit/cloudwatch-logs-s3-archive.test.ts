@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cdk from 'aws-cdk-lib';
 import { Template, Match } from 'aws-cdk-lib/assertions';
 import { Environment } from '@common/parameters/environments';
@@ -35,7 +34,7 @@ describe('CloudwatchLogsS3ArchiveBasicStack Fine-grained Assertions', () => {
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveBasicStack(app, 'BasicStack', {
+        const stack = new CloudwatchLogsS3ArchiveBasicStack(app, 'Basic', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -309,7 +308,7 @@ describe('CloudwatchLogsS3ArchiveLifecycleStack Fine-grained Assertions', () => 
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveLifecycleStack(app, 'LifecycleStack', {
+        const stack = new CloudwatchLogsS3ArchiveLifecycleStack(app, 'Lifecycle', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -457,7 +456,7 @@ describe('CloudwatchLogsS3ArchiveExistingStack Fine-grained Assertions', () => {
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveExistingStack(app, 'ExistingStack', {
+        const stack = new CloudwatchLogsS3ArchiveExistingStack(app, 'Existing', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -524,7 +523,7 @@ describe('CloudwatchLogsS3ArchiveExportStack Fine-grained Assertions', () => {
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveExportStack(app, 'ExportStack', {
+        const stack = new CloudwatchLogsS3ArchiveExportStack(app, 'Export', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -665,7 +664,7 @@ describe('CloudwatchLogsS3ArchiveLambdaStack Fine-grained Assertions', () => {
 
     beforeAll(() => {
         const app = new cdk.App({ context: baseContext });
-        const stack = new CloudwatchLogsS3ArchiveLambdaStack(app, 'LambdaStack', {
+        const stack = new CloudwatchLogsS3ArchiveLambdaStack(app, 'Lambda', {
             project: projectName,
             environment: envName,
             env: defaultEnv,

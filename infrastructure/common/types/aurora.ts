@@ -1,5 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 
+/** Aurora settings: either an existing cluster identifier or a configuration to create one. */
 export interface AuroraConfig {
     /** Existing Aurora cluster identifier (if not creating a new one) */
     readonly existingClusterIdentifier?: string;
@@ -7,6 +8,7 @@ export interface AuroraConfig {
     readonly createConfig?: AuroraCreateConfig;
 }
 
+/** Settings used when creating a new Aurora cluster. */
 export interface AuroraCreateConfig {
     /** DB cluster identifier */
     readonly clusterIdentifier: string;

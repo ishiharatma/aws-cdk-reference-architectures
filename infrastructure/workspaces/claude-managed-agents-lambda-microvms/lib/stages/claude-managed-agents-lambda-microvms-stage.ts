@@ -4,6 +4,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { ClaudeManagedAgentsLambdaMicrovmsStack } from 'lib/stacks/claude-managed-agents-lambda-microvms-stack';
 
+/** Properties for {@link ClaudeManagedAgentsLambdaMicrovmsStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -12,7 +13,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the Claude Managed Agents MicroVM sandbox stack (plus an L2-connector variant in firewall egress mode). */
 export class ClaudeManagedAgentsLambdaMicrovmsStage extends cdk.Stage {
+  /** Creates the sandbox stack, and in firewall egress mode a second copy built with the NetworkConnector L2. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

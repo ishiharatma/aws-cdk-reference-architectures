@@ -4,15 +4,18 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import { Environment } from "@common/parameters/environments";
 import { createAccountRegionalBucket } from "@common/constructs/s3";
 
+/** Props for {@link S3BasicStack}: project/environment names and deletion settings. */
 export interface StackProps extends cdk.StackProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
 }
 
+/** S3 bucket examples side by side: defaults, naming, auto-delete, public access, encryption, lifecycle rules, versioning and the account-regional namespace. */
 export class S3BasicStack extends cdk.Stack {
   public readonly bucket: s3.IBucket;
 
+  /** Creates one bucket per example setting. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

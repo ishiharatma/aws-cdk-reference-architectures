@@ -18,6 +18,7 @@ import { Environment } from '@common/parameters/environments';
 import { defaultSnsBasicConfig } from 'lib/types';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link SnsBasicStack}. */
 export interface SnsBasicStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -47,6 +48,9 @@ const PYTHON_LAMBDA_DIR = path.join(__dirname, '../../../../common/src/python-la
  *     -> LogAlertTopic (SNS) -> Lambda (log-alert-notifier, direct subscription)
  */
 export class SnsBasicStack extends cdk.Stack {
+    /**
+     * Creates the topics, every subscriber (email, SQS, Lambda, HTTPS, Firehose) and the CloudWatch Logs alert chain.
+     */
     constructor(scope: Construct, id: string, props: SnsBasicStackProps) {
         super(scope, id, props);
 
@@ -195,8 +199,8 @@ export class SnsBasicStack extends cdk.Stack {
             applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
         });
 
-        payloadBucket.grantWrite(apiHandlerFunction);
-        payloadTable.grantWriteData(apiHandlerFunction);
+        payloadBucket.grants.write(apiHandlerFunction);
+        payloadTable.grants.writeData(apiHandlerFunction);
 
         const apiAccessLogGroup = new logs.LogGroup(this, 'ApiAccessLogGroup', {
             retention: functionLogRetention,
@@ -332,7 +336,7 @@ export class SnsBasicStack extends cdk.Stack {
             applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
         });
 
-        logAlertTopic.grantPublish(cwLogsToSnsFunction);
+        logAlertTopic.grants.publish(cwLogsToSnsFunction);
 
         // LambdaDestination automatically adds the Lambda::Permission that
         // allows logs.amazonaws.com to invoke the function.

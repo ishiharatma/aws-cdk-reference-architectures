@@ -14,6 +14,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for the Bedrock Knowledge Bases RAG stack. */
 export interface BedrockKbRagS3VectorsStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -30,6 +31,10 @@ export interface BedrockKbRagS3VectorsStackProps extends cdk.StackProps {
  * S3 Vectors has no cluster to size or pay for while idle (unlike OpenSearch Serverless), which is why it is the store here.
  */
 export class BedrockKbRagS3VectorsStack extends cdk.Stack {
+  /**
+   * Creates the document bucket, the S3 Vectors bucket and index, the knowledge base with its
+   * data source, and the IAM-authorized HTTP API with its Lambda function.
+   */
   constructor(scope: Construct, id: string, props: BedrockKbRagS3VectorsStackProps) {
     super(scope, id, props);
 

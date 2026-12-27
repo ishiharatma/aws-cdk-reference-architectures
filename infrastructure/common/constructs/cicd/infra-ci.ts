@@ -18,11 +18,16 @@ export interface InfraCIConstructProps {
     readonly snsTopic?: sns.ITopic;
 }
 
+/**
+ * CodePipeline that runs the infrastructure CI build (CDK tests) on every push
+ * to a CodeCommit branch.
+ */
 export class InfraCIConstruct extends Construct {
     public readonly cluster: ecs.ICluster;
     public readonly services: ecs.IFargateService[] = [];
     //private readonly serviceDesiredCounts: Map<ecs.IFargateService, number> = new Map<ecs.IFargateService, number>();
 
+    /** Creates the build project, its log group and the source/test pipeline. */
     constructor(scope: Construct, id: string, props: InfraCIConstructProps) {
         super(scope, id);
 
@@ -91,7 +96,7 @@ export class InfraCIConstruct extends Construct {
 
         // Notifier
         if (props.snsTopic) {
-            
+            // TODO: send pipeline notifications to props.snsTopic
         }
     }
 }

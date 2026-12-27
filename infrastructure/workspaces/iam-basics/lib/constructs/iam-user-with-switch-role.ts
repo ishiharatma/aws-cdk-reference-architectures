@@ -2,20 +2,6 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
-import { Environment } from '@common/parameters/environments';
-
-/**
- * 
- * @export
- * @interface ConstructProps
- * @extends {cdk.StackProps}
- * @property {string} project - Project name
- * @property {Environment} environment - Deployment environment
- */
-export interface ConstructProps extends cdk.StackProps {
-    readonly project: string;
-    readonly environment: Environment;
-}
 
 /**
  * Switch Role User Construct
@@ -24,8 +10,8 @@ export interface ConstructProps extends cdk.StackProps {
  * @extends {Construct}
  */
 export class SwitchRoleUser extends Construct {
-
-  constructor(scope: Construct, id: string, props: ConstructProps) {
+  /** Creates a read-only role, and a user (password in Secrets Manager) whose group may only assume that role. */
+  constructor(scope: Construct, id: string) {
     super(scope, id);
 
     const accountId = cdk.Stack.of(this).account;

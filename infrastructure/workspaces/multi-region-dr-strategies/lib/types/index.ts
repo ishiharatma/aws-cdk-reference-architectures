@@ -1,4 +1,5 @@
 export const STRATEGIES = ['bnr', 'pl', 'ws', 'aa'] as const;
+/** One of the four DR strategies, by its short name. */
 export type Strategy = (typeof STRATEGIES)[number];
 
 /** Short names used in resource names and outputs. */

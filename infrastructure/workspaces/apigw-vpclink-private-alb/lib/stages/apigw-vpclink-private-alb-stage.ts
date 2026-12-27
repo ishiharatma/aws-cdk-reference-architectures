@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { ApigwVpclinkPrivateAlbStack } from 'lib/stacks/apigw-vpclink-private-alb-stack';
 
+/** Properties for the API Gateway + VPC link + private ALB stage. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** API Gateway + VPC link + private ALB stage: holds the single stack. */
 export class ApigwVpclinkPrivateAlbStage extends cdk.Stage {
+  /** Creates the API Gateway + VPC link + private ALB stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

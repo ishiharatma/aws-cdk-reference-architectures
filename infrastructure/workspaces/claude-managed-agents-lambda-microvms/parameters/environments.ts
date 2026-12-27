@@ -23,6 +23,7 @@ export interface SecretsParams {
   readonly useCustomerManagedKey?: boolean;
 }
 
+/** When an idle MicroVM is suspended and whether it resumes on traffic. */
 export interface IdlePolicyParams {
   /** @default 600 */
   readonly maxIdleDurationSeconds?: number;
@@ -32,6 +33,7 @@ export interface IdlePolicyParams {
   readonly autoResumeEnabled?: boolean;
 }
 
+/** Base image, size and lifetime of each session's MicroVM. */
 export interface MicrovmParams {
   /** AWS-managed base image, discover with `aws lambda-microvms list-managed-microvm-images`. */
   readonly baseImageArn: string;
@@ -45,6 +47,7 @@ export interface MicrovmParams {
   readonly idlePolicy?: IdlePolicyParams;
 }
 
+/** MicroVM egress and ingress settings. */
 export interface NetworkParams {
   /**
    * `internet`: AWS-managed INTERNET_EGRESS (same as the AWS reference implementation).
@@ -64,6 +67,7 @@ export interface NetworkParams {
   readonly vpcCidr?: string;
 }
 
+/** Alarm, budget and log settings. */
 export interface OperationsParams {
   /** E-mail address subscribed to the alarm topic. */
   readonly alarmEmail?: string;
@@ -75,6 +79,7 @@ export interface OperationsParams {
   readonly logRetentionDays?: number;
 }
 
+/** Per-environment parameters for this app. */
 export interface EnvParams extends EnvironmentConfig {
   readonly anthropic: AnthropicParams;
   readonly secrets?: SecretsParams;

@@ -9,6 +9,7 @@ import { CloudfrontLogDeliveryStack } from 'lib/stacks/cloudfront-log-delivery-s
 import { CloudfrontMonitoringStack } from 'lib/stacks/cloudfront-monitoring-stack';
 import { CloudfrontWafStack } from 'lib/stacks/cloudfront-waf-stack';
 
+/** Props for the stage: project/environment names, deletion settings, per-environment parameters and the IPs allowed through WAF. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -18,7 +19,9 @@ export interface StageProps extends cdk.StageProps {
     readonly allowedIps: string[];
 }
 
+/** Deployment unit that creates {@link CloudfrontWafStack}, {@link CloudfrontVpcOriginStack}, {@link CloudfrontLogDeliveryStack}, {@link CloudfrontMonitoringStack} for one environment. */
 export class CloudfrontVpcOriginStage extends cdk.Stage {
+  /** Creates the stacks of this stage from the given props. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

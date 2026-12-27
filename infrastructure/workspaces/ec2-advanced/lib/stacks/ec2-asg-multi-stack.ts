@@ -7,6 +7,7 @@ import { AlbConstruct } from "@common/constructs/alb";
 import { Ec2Config } from "parameters/environments";
 import { Ec2AsgMulti } from "lib/constructs/ec2-asg-multi";
 
+/** Properties for {@link Ec2AsgMultiStack}. */
 export interface Ec2AsgMultiStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -46,6 +47,7 @@ export class Ec2AsgMultiStack extends cdk.Stack {
   public readonly asg: Ec2AsgMulti;
   public readonly alb: AlbConstruct;
 
+  /** Creates the ALB, its security groups and the multi-AZ ASG. */
   constructor(scope: Construct, id: string, props: Ec2AsgMultiStackProps) {
     super(scope, id, props);
 
@@ -89,8 +91,6 @@ export class Ec2AsgMultiStack extends cdk.Stack {
 
     // ALB
     this.alb = new AlbConstruct(this, "Alb", {
-      project: props.project,
-      environment: props.environment,
       vpc: props.vpc.vpc,
       securityGroup: albSecurityGroup,
       isALBOpen: false,

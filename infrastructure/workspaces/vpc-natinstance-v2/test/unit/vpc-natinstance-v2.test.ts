@@ -591,9 +591,6 @@ describe("VpcNatInstanceV2Stack Fine-grained Assertions", () => {
     test("SNS topic should enforce SSL", () => {
       const topics = stackTemplate.findResources("AWS::SNS::Topic");
       Object.values(topics).forEach((topic: any) => {
-        const policy = topic.Properties?.TopicPolicy || 
-                      topic.Properties?.Policy || 
-                      null;
         // SNS topic with enforceSSL creates a topic policy automatically
         expect(topic.Properties?.DisplayName).toBeDefined();
       });

@@ -30,9 +30,7 @@ const CODE_SERVER_PORT = 8080;
  * and read by the instance at boot with its instance role. Shell access is SSM Session Manager.
  */
 export class CodeServerEc2Stack extends cdk.Stack {
-  /**
-   *
-   */
+  /** Creates the VPC, the code-server instance with its role and password secret, and the CloudFront distribution in front of it. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

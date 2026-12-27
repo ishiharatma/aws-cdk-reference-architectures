@@ -7,6 +7,7 @@ import { AlbConstruct } from "@common/constructs/alb";
 import { Ec2Config } from "parameters/environments";
 import { Ec2AsgSingle } from "lib/constructs/ec2-asg-single";
 
+/** Properties for {@link Ec2AsgSingleStack}. */
 export interface Ec2AsgSingleStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -47,6 +48,7 @@ export class Ec2AsgSingleStack extends cdk.Stack {
   public readonly asg: Ec2AsgSingle;
   public readonly alb: AlbConstruct | undefined;
 
+  /** Creates the single-instance ASG, with an ALB in front when enabled. */
   constructor(scope: Construct, id: string, props: Ec2AsgSingleStackProps) {
     super(scope, id, props);
 
@@ -94,8 +96,6 @@ export class Ec2AsgSingleStack extends cdk.Stack {
 
       // ALB
       this.alb = new AlbConstruct(this, "Alb", {
-        project: props.project,
-        environment: props.environment,
         vpc: props.vpc.vpc,
         securityGroup: albSecurityGroup,
         isALBOpen: false,

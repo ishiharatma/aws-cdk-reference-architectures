@@ -26,9 +26,7 @@ interface StackProps extends cdk.StackProps {
  * EdgeFunction creates and references that support stack automatically.
  */
 export class BrowserAccessStack extends cdk.Stack {
-  /**
-   *
-   */
+  /** Creates the Lambda@Edge router and the CloudFront distribution that serves the portal and the sessions. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

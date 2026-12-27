@@ -3,6 +3,7 @@ import { Construct } from 'constructs';
 import { HelloStack } from './hello-stack';
 import { appStackName, resourcePrefix } from './naming';
 
+/** Props for {@link AppStage}: naming inputs and the pipeline stage it represents. */
 export interface AppStageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: string;
@@ -19,6 +20,7 @@ export class AppStage extends cdk.Stage {
   /** Physical function name; used to scope the smoke test's `lambda:InvokeFunction` permission. */
   public readonly functionName: string;
 
+  /** Creates the {@link HelloStack} for this stage and derives its physical function name. */
   constructor(scope: Construct, id: string, props: AppStageProps) {
     super(scope, id, props);
 

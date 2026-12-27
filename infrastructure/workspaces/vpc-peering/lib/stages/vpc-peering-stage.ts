@@ -7,6 +7,7 @@ import { VpcCRoutesStack } from "lib/stacks/vpc-c-routes-stack";
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'lib/types/vpc-peering-params';
 
+/** Props for the stage: project/environment names, deletion settings and per-environment parameters. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -29,6 +30,7 @@ export interface StageProps extends cdk.StageProps {
  * - Deploy cross-account peering to Account A (CrossAccountPeeringStack)
  */
 export class VpcPeeringStage extends cdk.Stage {
+  /** Creates the stacks of this stage from the given props. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
@@ -68,6 +70,11 @@ export class VpcPeeringStage extends cdk.Stage {
       // retrieve VPC C ID from Account B's Parameter Store
       // Note: VpcCStack must be deployed to Account B first
       if (peeringRoleName) {
+        const vpcBCidr = props.params.vpcBConfig.createConfig?.cidr;
+        const vpcCCidr = props.params.vpcCConfig.createConfig?.cidr;
+        if (!vpcBCidr || !vpcCCidr) {
+          throw new Error('Cross-account peering requires vpcBConfig.createConfig.cidr and vpcCConfig.createConfig.cidr');
+        }
         const crossAccountPeeringStack = new CrossAccountPeeringStack(this, `CrossAccountPeering`, {
           project: props.project,
           environment: props.environment,
@@ -79,8 +86,8 @@ export class VpcPeeringStage extends cdk.Stage {
           isAutoDeleteObject: props.isAutoDeleteObject,
           params: props.params,
           requestorVpc: vpcAStack.vpcB.vpc,
-          requestorVpcCidr: props.params.vpcBConfig.createConfig!.cidr,
-          peeringVpcCidr: props.params.vpcCConfig.createConfig!.cidr,
+          requestorVpcCidr: vpcBCidr,
+          peeringVpcCidr: vpcCCidr,
           peeringRoleName
         });
         // Set dependencies - ensure VPC B is deployed first
@@ -100,7 +107,7 @@ export class VpcPeeringStage extends cdk.Stage {
           },
           params: props.params,
           vpc : vpcCStack.vpcC.vpc,
-          vpcBCidr: props.params.vpcBConfig.createConfig!.cidr,
+          vpcBCidr,
           peeringIdParamName: `/${props.project}/${props.environment}/peering/vpc-b-vpc-c/id`,
           terminationProtection: props.terminationProtection,
         });

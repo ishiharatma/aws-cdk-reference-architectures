@@ -18,15 +18,17 @@ if (!params[envName]) {
 }
 const envParams = params[envName];
 
+/** Optional overrides of the stack props exercised by these tests. */
 interface BuildStackOptions {
   readonly allowedCloudFunctionIps?: string[];
   readonly cloudfrontManagedPrefixList?: string;
   readonly publicAlbFailover?: PublicAlbFailoverConfig;
 }
 
+/** Synthesizes the main stack with the test-environment parameters and the given overrides, and returns its template. */
 function buildStack(options: BuildStackOptions = {}) {
   const app = new cdk.App();
-  const stack = new CloudfrontVpcOriginStack(app, 'CloudfrontVpcOriginStack', {
+  const stack = new CloudfrontVpcOriginStack(app, 'CloudfrontVpcOrigin', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -97,20 +99,19 @@ describe('CloudfrontVpcOriginStack', () => {
       `${projectName}-${envName}-website-bucket`,
       `${projectName}-${envName}-error-bucket`,
     ];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const targetLogicalIds = Object.entries(buckets)
-      .filter(([, res]: [string, any]) => targetBucketNames.includes(res.Properties?.BucketName))
+      .filter(([, res]) => targetBucketNames.includes(res.Properties?.BucketName))
       .map(([id]) => id);
     expect(targetLogicalIds).toHaveLength(2);
 
     const policies = template.findResources('AWS::S3::BucketPolicy');
     targetLogicalIds.forEach((bucketId) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const matchingPolicy = Object.values(policies).find((policy: any) =>
+      const matchingPolicy = Object.values(policies).find((policy) =>
         JSON.stringify(policy.Properties.PolicyDocument.Statement).includes(bucketId)
       );
       expect(matchingPolicy).toBeDefined();
-      expect(matchingPolicy!.Properties.PolicyDocument.Statement).toEqual(
+      if (!matchingPolicy) throw new Error(`No bucket policy found for ${bucketId}`);
+      expect(matchingPolicy.Properties.PolicyDocument.Statement).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             Effect: 'Deny',

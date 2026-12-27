@@ -10,6 +10,7 @@ import { Ec2AsgSingleStack } from "lib/stacks/ec2-asg-single-stack";
 import { Ec2AsgMultiStack } from "lib/stacks/ec2-asg-multi-stack";
 import { Ec2AsgMultiWarmStack } from "lib/stacks/ec2-asg-multi-warm-stack";
 
+/** Properties for {@link Ec2AdvancedStage}. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -19,7 +20,9 @@ export interface StageProps extends cdk.StageProps {
     readonly allowedIpsforAlb?: string[];
 }
 
+/** Stage that deploys the base stack and one stack per EC2 availability pattern. */
 export class Ec2AdvancedStage extends cdk.Stage {
+  /** Creates the base stack and every EC2 pattern stack that depends on it. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

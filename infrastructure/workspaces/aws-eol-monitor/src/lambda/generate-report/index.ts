@@ -6,6 +6,7 @@ const bedrock = new BedrockRuntimeClient({});
 const MODEL_ID = process.env.BEDROCK_MODEL_ID ?? '';
 const LOCALE = process.env.LOCALE ?? 'ja';
 
+/** The notification subject and Markdown body produced by Bedrock. */
 export interface GenerateReportResult {
   readonly subject: string;
   readonly body: string;
@@ -20,6 +21,7 @@ function highestSeverity(diffs: DiffEntry[]): 'critical' | 'warning' | 'info' {
   return 'info';
 }
 
+/** Builds the notification subject with an urgency label and the number of changes. */
 function buildSubject(input: FetchEolDiffResult): string {
   const severity = highestSeverity(input.diffs);
   const label =
@@ -84,6 +86,7 @@ Using only this data, write a Markdown report that:
 5. Uses Markdown ## headings throughout`;
 }
 
+/** Asks Bedrock to write the report for the detected changes and returns the subject and body. */
 export async function handler(input: FetchEolDiffResult): Promise<GenerateReportResult> {
   const prompt = buildPrompt(input);
 

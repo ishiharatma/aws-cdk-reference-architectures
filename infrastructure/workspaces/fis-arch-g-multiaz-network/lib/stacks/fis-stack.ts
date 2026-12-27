@@ -11,11 +11,12 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for the FIS stack: the targets of the experiments and an optional alarm email. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly targetGroup: elbv2.NetworkTargetGroup;
-    readonly auroraCluster: rds.DatabaseCluster;
+    readonly auroraCluster: rds.IDatabaseCluster;
     /**
      * Private-with-egress subnet ARNs, one per AZ, ordered so index 0 is AZ-1.
      * G-1 and G-2 target `azSubnetArns[0]` with aws:network:disrupt-connectivity.
@@ -64,6 +65,10 @@ export interface FisStackProps extends cdk.StackProps {
  * metrics the way an ALB does).
  */
 export class FisStack extends cdk.Stack {
+    /**
+     * Creates the alarm topic, the stop-condition alarm, the FIS role and log group
+     * and the four experiment templates.
+     */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

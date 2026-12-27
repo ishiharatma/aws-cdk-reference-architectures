@@ -7,6 +7,7 @@ import { AlbConstruct } from "@common/constructs/alb";
 import { Ec2Config } from "parameters/environments";
 import { Ec2AsgMultiWarm } from "lib/constructs/ec2-asg-multi-warm";
 
+/** Properties for {@link Ec2AsgMultiWarmStack}. */
 export interface Ec2AsgMultiWarmStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -67,6 +68,7 @@ export class Ec2AsgMultiWarmStack extends cdk.Stack {
   public readonly asg: Ec2AsgMultiWarm;
   public readonly alb: AlbConstruct;
 
+  /** Creates the ALB, its security groups and the ASG with a warm pool. */
   constructor(scope: Construct, id: string, props: Ec2AsgMultiWarmStackProps) {
     super(scope, id, props);
 
@@ -110,8 +112,6 @@ export class Ec2AsgMultiWarmStack extends cdk.Stack {
 
     // ALB
     this.alb = new AlbConstruct(this, "Alb", {
-      project: props.project,
-      environment: props.environment,
       vpc: props.vpc.vpc,
       securityGroup: albSecurityGroup,
       isALBOpen: false,

@@ -18,6 +18,7 @@ export interface StageProps extends cdk.StageProps {
 
 /** Platform stack (gateways, cluster) and application stack (services that opt in). */
 export class EcsGatewaySharedIngressStage extends cdk.Stage {
+  /** Creates the platform stack and the application stack that runs on its cluster. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

@@ -7,6 +7,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link Route53FailoverHealthCheckStack}. */
 export interface Route53FailoverHealthCheckStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -49,6 +50,10 @@ exports.handler = async () => {
  * Lambda inside the VPC stands in for such a client (`test-dns-answer` does not accept private zones).
  */
 export class Route53FailoverHealthCheckStack extends cdk.Stack {
+  /**
+   * Creates the two endpoints, the primary health check, the VPC with its private hosted zone and
+   * failover records, and the in-VPC resolver Lambda.
+   */
   constructor(scope: Construct, id: string, props: Route53FailoverHealthCheckStackProps) {
     super(scope, id, props);
 

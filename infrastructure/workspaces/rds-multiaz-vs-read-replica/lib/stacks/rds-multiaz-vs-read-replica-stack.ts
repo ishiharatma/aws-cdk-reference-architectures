@@ -13,6 +13,7 @@ import { VpcConstruct } from '@common/constructs/vpc/vpc';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link RdsMultiazVsReadReplicaStack}: naming, removal behaviour and per-environment parameters. */
 export interface RdsMultiazVsReadReplicaStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -29,6 +30,7 @@ export interface RdsMultiazVsReadReplicaStackProps extends cdk.StackProps {
  * A probe Lambda in the VPC connects to both endpoints, which is how the differences are shown rather than asserted.
  */
 export class RdsMultiazVsReadReplicaStack extends cdk.Stack {
+  /** Creates the VPC, the Multi-AZ primary, its read replica and the probe Lambda that connects to both. */
   constructor(scope: Construct, id: string, props: RdsMultiazVsReadReplicaStackProps) {
     super(scope, id, props);
 

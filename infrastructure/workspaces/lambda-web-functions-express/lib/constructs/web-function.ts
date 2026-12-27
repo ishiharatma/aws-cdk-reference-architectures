@@ -64,6 +64,9 @@ export class WebFunction extends Construct {
   public readonly codeBucket: s3.IBucket;
   public readonly logGroup: logs.ILogGroup;
 
+  /**
+   * Uploads the code, then creates the log groups, execution role, Web Function, its revision and endpoint.
+   */
   constructor(scope: Construct, id: string, props: WebFunctionProps) {
     super(scope, id);
     const stack = cdk.Stack.of(this);

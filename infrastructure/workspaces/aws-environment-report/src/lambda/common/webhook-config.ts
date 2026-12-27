@@ -8,11 +8,13 @@
  */
 export type WebhookType = 'slack' | 'teams';
 
+/** One webhook destination: the chat service and its incoming webhook URL. */
 export interface WebhookTarget {
   readonly type: WebhookType;
   readonly url: string;
 }
 
+/** Shape of the JSON value in the webhook secret. */
 export interface WebhookConfig {
   readonly webhooks: WebhookTarget[];
 }
