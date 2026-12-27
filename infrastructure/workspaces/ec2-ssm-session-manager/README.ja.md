@@ -22,6 +22,8 @@
 
 ## アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```
   オペレーター (AWS CLI + Session Manager プラグイン / コンソール)
       │  HTTPS (IAM 認証, ssm:StartSession)

@@ -10,6 +10,8 @@ Lambda gives every execution environment its own `/tmp`, and S3 is object storag
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 VPC (isolated subnets only: no NAT gateway, no internet gateway, flow logs for REJECT)
 │

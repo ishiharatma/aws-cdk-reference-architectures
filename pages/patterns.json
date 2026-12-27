@@ -529,6 +529,7 @@
     "categories": ["api-backend", "dev-environment"],
     "title": "EFS Shared Storage for Lambda",
     "description": "Encrypted Amazon EFS file system (elastic throughput, IA lifecycle, automatic backups) shared through an access point with a fixed POSIX user, mounted by a Python Lambda in isolated subnets with no NAT. TLS-only file system policy, no anonymous mounts, and NFS 2049 allowed only from the Lambda security group.",
+    "image": "efs-lambda-shared-storage/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -838,6 +839,7 @@
     "categories": ["basics", "security-governance"],
     "title": "EC2 with SSM Session Manager (No Inbound, No SSH)",
     "description": "An Amazon Linux 2023 Graviton instance in an isolated subnet with no inbound rules, no key pair and no public IP, reached only through Session Manager over ssm/ssmmessages/ec2messages/logs/kms interface endpoints and the S3 gateway endpoint. IMDSv2, encrypted gp3, minimal instance role, SSM-SessionManagerRunShell preferences with encrypted CloudWatch Logs session logging and idle timeout, and a least-privilege operator policy for shell and port forwarding. Compares bastion host, Session Manager and EC2 Instance Connect Endpoint.",
+    "image": "ec2-ssm-session-manager/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -1041,6 +1043,7 @@
     "categories": ["basics", "security-governance"],
     "title": "KMS, Secrets Manager & Parameter Store Basics: Where to Keep Configuration and Secrets",
     "description": "A customer managed KMS key with rotation and an alias (and what the default key policy's root statement really means: delegation to IAM), a Secrets Manager secret whose password is generated at deploy time and encrypted with the key, standard- and advanced-tier Parameter Store String parameters, and why CDK cannot create a SecureString (CloudFormation limitation) and how to import one created with the CLI. An inline Python Lambda reads them with least privilege (grantRead, kms:Decrypt only via Secrets Manager) through the SDK with caching or the optional Parameters and Secrets Lambda Extension. Unit tests show the anti-pattern of secrets in environment variables failing synth with checkSecretUsage. Synth-verified only.",
+    "image": "kms-secrets-parameter-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",

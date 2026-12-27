@@ -17,6 +17,8 @@ Every application has values that must not be in Git (passwords, API tokens) and
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
                          ┌──────────────────────────────────────────────┐
                          │ KMS customer managed key                     │
