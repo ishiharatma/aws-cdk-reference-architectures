@@ -7,6 +7,7 @@ import { validateParams } from 'lib/helpers/validate-params';
 import { AwsEnvironmentReportDataStack } from 'lib/stacks/aws-environment-report-data-stack';
 import { AwsEnvironmentReportApplicationStack } from 'lib/stacks/aws-environment-report-application-stack';
 
+/** Properties for the AWS Environment Report stage, passed on to both stacks. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -22,6 +23,7 @@ export interface StageProps extends cdk.StageProps {
  * Scheduler + Step Functions + collectors + report builder + notifier).
  */
 export class AwsEnvironmentReportStage extends cdk.Stage {
+  /** Validates the parameters, then creates the data stack and the application stack that uses it. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
