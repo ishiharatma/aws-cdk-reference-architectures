@@ -2,24 +2,6 @@
 
 exports[`Stack Snapshot Tests PipelineStack CloudFormation template snapshot 1`] = `
 {
-  "Metadata": {
-    "cdk_nag": {
-      "rules_to_suppress": [
-        {
-          "id": "AwsSolutions-S1",
-          "reason": "Sample workspace pipeline artifact bucket; server access logging is not required for the demo.",
-        },
-        {
-          "id": "AwsSolutions-CB4",
-          "reason": "Test/Build/AgenticReview/Deploy CodeBuild projects use the default AWS-managed encryption key, matching this repo's other CI/CD reference workspaces.",
-        },
-        {
-          "id": "AwsSolutions-IAM5",
-          "reason": "CDK auto-grants (S3 artifact object access, ECR pull/push, EventBridge PutEvents/StartPipelineExecution) are scoped as narrowly as each API allows. Bedrock foundation-model/inference-profile ARNs are wildcarded because the reviewable model set is intentionally parameterized (BEDROCK_MODEL_ID), not fixed at synth time. CloudWatch PutMetricData has no resource-level ARN and is instead scoped to metricsNamespace via a cloudwatch:namespace condition.",
-        },
-      ],
-    },
-  },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",
@@ -598,16 +580,6 @@ exports[`Stack Snapshot Tests PipelineStack CloudFormation template snapshot 1`]
       "UpdateReplacePolicy": "Delete",
     },
     "BuildProject097C5DB7": {
-      "Metadata": {
-        "cdk_nag": {
-          "rules_to_suppress": [
-            {
-              "id": "AwsSolutions-IAM5",
-              "reason": "ECR GetAuthorizationToken, STS GetCallerIdentity, and Security Hub BatchImportFindings have no resource-level ARNs to scope to.",
-            },
-          ],
-        },
-      },
       "Properties": {
         "Artifacts": {
           "Type": "CODEPIPELINE",
@@ -715,16 +687,6 @@ exports[`Stack Snapshot Tests PipelineStack CloudFormation template snapshot 1`]
       "Type": "AWS::CodeBuild::Project",
     },
     "BuildProjectRoleAA92C755": {
-      "Metadata": {
-        "cdk_nag": {
-          "rules_to_suppress": [
-            {
-              "id": "AwsSolutions-IAM5",
-              "reason": "ECR GetAuthorizationToken, STS GetCallerIdentity, and Security Hub BatchImportFindings have no resource-level ARNs to scope to.",
-            },
-          ],
-        },
-      },
       "Properties": {
         "AssumeRolePolicyDocument": {
           "Statement": [
@@ -742,16 +704,6 @@ exports[`Stack Snapshot Tests PipelineStack CloudFormation template snapshot 1`]
       "Type": "AWS::IAM::Role",
     },
     "BuildProjectRoleDefaultPolicy3E9F248C": {
-      "Metadata": {
-        "cdk_nag": {
-          "rules_to_suppress": [
-            {
-              "id": "AwsSolutions-IAM5",
-              "reason": "ECR GetAuthorizationToken, STS GetCallerIdentity, and Security Hub BatchImportFindings have no resource-level ARNs to scope to.",
-            },
-          ],
-        },
-      },
       "Properties": {
         "PolicyDocument": {
           "Statement": [

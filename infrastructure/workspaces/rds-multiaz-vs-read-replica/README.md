@@ -139,7 +139,8 @@ Roughly 0.1 USD per hour for the databases. A full verification (deployment take
 | AwsSolutions-RDS10 | Deletion protection is on outside development |
 | AwsSolutions-RDS11 | The default port is kept in a network only the probe can reach |
 | AwsSolutions-SMG4 | A short-lived comparison; rotation is shown in `secrets-rotation-aurora` |
-| AwsSolutions-L1, VPC7, CdkNagValidationFailure | Latest Node.js at authoring time; no internet path to log; an intrinsic CIDR the rule cannot evaluate |
+| AwsSolutions-L1, VPC7 | Latest Node.js at authoring time; no internet path to log |
+| AwsSolutions-EC23 (interface endpoint security group only) | The ingress CIDR is the VPC CIDR, an intrinsic reference the rule cannot evaluate (cdk-nag v2 reported this as `CdkNagValidationFailure`) |
 
 ### Out of scope (add per environment)
 

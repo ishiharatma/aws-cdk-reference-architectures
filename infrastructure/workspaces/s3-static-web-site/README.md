@@ -180,9 +180,10 @@ Open `WebsiteBucketUrl` (from the stack outputs) in a browser from an allow-list
 npm test -w workspaces/s3-static-web-site              # all tests
 npm run test:unit -w workspaces/s3-static-web-site      # unit tests
 npm run test:snapshot -w workspaces/s3-static-web-site  # snapshot tests
+npm run test:compliance -w workspaces/s3-static-web-site  # cdk-nag compliance tests
 ```
 
-> `test/compliance/cdk-nag.test.ts` in this workspace is still the unfilled project template (it references a placeholder `YoutStackName` type) and does not currently run against `S3StaticWebSiteStack` — see [`cloudfront-s3-static-website`](../cloudfront-s3-static-website/)'s compliance test for a filled-in example of the same template.
+`test/compliance/cdk-nag.test.ts` runs the cdk-nag v3 AwsSolutions pack against `S3StaticWebSiteStack` and fails on any finding that is not acknowledged. Each acknowledgment is scoped to a resource path and carries its reason (`Validations.of(construct).acknowledge(...)`, called through the repository helper `@common/helpers/cdk-nag`).
 
 ## Customization
 

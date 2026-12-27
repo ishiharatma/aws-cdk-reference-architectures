@@ -133,7 +133,7 @@ The replication adds two costs that grow with the database: transfer from Tokyo 
 
 - The check role can describe only the source instance and the replicated backups in the DR Region, and can publish metrics only to its own namespace (`cloudwatch:namespace` condition).
 - The alarm topic is KMS-encrypted and denies non-TLS publishing; the key policy and the topic policy allow CloudWatch from this account only.
-- cdk-nag (AwsSolutions) runs in `test/compliance/`. Suppressions are limited to the sample database (single-AZ, no deletion protection, default port, no secret rotation) and the CDK cross-Region reference reader, each with a reason.
+- cdk-nag (AwsSolutions) runs in `test/compliance/`. Suppressions are limited to the sample database (single-AZ, no deletion protection, default port, no secret rotation), the CDK cross-Region reference reader, and two wildcards of the check role (the replicated backup ARN, which RDS generates in the DR Region, and `cloudwatch:PutMetricData`, which has no resource-level permissions and is limited by the namespace condition), each with a reason.
 
 ## 📋 Prerequisites
 

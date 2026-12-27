@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks } from 'cdk-nag';
+import { NagFinding, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { RepositoryStack } from 'lib/stacks/repository-stack';
 import { params } from 'parameters/environments';
@@ -15,6 +14,7 @@ if (!envParams) {
 
 // The pipeline and application stacks (app/) are checked by app/test/nag.test.ts, which also runs in the pipeline's Build stage.
 describe('CDK Nag AwsSolutions Pack (repository stack)', () => {
+  let findings: NagFinding[];
   let stack: RepositoryStack;
 
   beforeAll(() => {
@@ -26,14 +26,16 @@ describe('CDK Nag AwsSolutions Pack (repository stack)', () => {
       env: testEnv,
       params: envParams,
     });
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
-  test('no unsuppressed Warnings', () => {
-    expect(Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'))).toHaveLength(0);
+  test('no unacknowledged Warnings', () => {
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    expect(formatNagFindings(warnings)).toBe('');
   });
 
-  test('no unsuppressed Errors', () => {
-    expect(Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'))).toHaveLength(0);
+  test('no unacknowledged Errors', () => {
+    const errors = findings.filter((f) => f.severity === 'error');
+    expect(formatNagFindings(errors)).toBe('');
   });
 });

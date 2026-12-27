@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { SecurityBaselineStack } from 'lib/stacks/security-baseline-stack';
 import { params } from 'parameters/environments';
@@ -14,11 +13,11 @@ if (!envParams) {
 }
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let stack: SecurityBaselineStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
-    stack = new SecurityBaselineStack(app, 'SecurityBaseline', {
+    const stack = new SecurityBaselineStack(app, 'SecurityBaseline', {
       project: 'example',
       environment: envName,
       isAutoDeleteObject: true,
@@ -26,25 +25,18 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
     });
 
-    // Suppressions must be applied before the Aspect runs.
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
-  test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    expect(warnings.map((w) => `${w.id}: ${JSON.stringify(w.entry.data)}`)).toEqual([]);
+  test('No unacknowledged Warnings', () => {
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    expect(formatNagFindings(warnings)).toBe('');
   });
 
-  test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    expect(errors.map((e) => `${e.id}: ${JSON.stringify(e.entry.data)}`)).toEqual([]);
+  test('No unacknowledged Errors', () => {
+    const errors = findings.filter((f) => f.severity === 'error');
+    expect(formatNagFindings(errors)).toBe('');
   });
 });
 

@@ -177,7 +177,7 @@ Total                                                      ≈ $1/month
 
 ### CDK Nag Compliance
 
-`test/compliance/cdk-nag.test.ts` runs `AwsSolutionsChecks` against the synthesized stack. Every remaining finding is suppressed with `NagSuppressions.addResourceSuppressionsByPath`, scoped to the specific resource, with a written reason — for example:
+`test/compliance/cdk-nag.test.ts` runs `AwsSolutionsChecks` (cdk-nag v3) against the synthesized stack. Every remaining finding is acknowledged with `NagSuppressions.addResourceSuppressionsByPath` from the repository helper `@common/helpers/cdk-nag`, which records a cdk-nag v3 acknowledgment (`Validations.of(construct).acknowledge({ id, reason })`) scoped to the specific resource, with a written reason — for example:
 
 - `AwsSolutions-IAM4` (AWS managed policy) on both Lambda execution roles: `AWSLambdaBasicExecutionRole` for CloudWatch Logs write access
 - `AwsSolutions-IAM5` (wildcard) on CodePipeline action roles: CDK's own auto-granted `bucket/*` object-level access and `lambda:ListFunctions`, neither of which supports narrower scoping

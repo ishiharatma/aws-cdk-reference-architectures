@@ -177,7 +177,7 @@ SNS(approvalTopicArn設定時のみ)                                        < $0
 
 ### CDK Nag準拠
 
-`test/compliance/cdk-nag.test.ts`は、合成されたスタックに対して`AwsSolutionsChecks`を実行します。残存する指摘はすべて`NagSuppressions.addResourceSuppressionsByPath`で特定のリソースにスコープし、理由を明記した上で抑制しています。例:
+`test/compliance/cdk-nag.test.ts`は、合成されたスタックに対して`AwsSolutionsChecks`(cdk-nag v3)を実行します。残存する指摘はすべて、リポジトリ共通ヘルパー`@common/helpers/cdk-nag`の`NagSuppressions.addResourceSuppressionsByPath`で特定のリソースにスコープし、理由を明記した上で抑制しています。このヘルパーはcdk-nag v3のacknowledgment(`Validations.of(construct).acknowledge({ id, reason })`)を記録します。例:
 
 - `AwsSolutions-IAM4`(AWSマネージドポリシー): 両Lambda実行ロールの`AWSLambdaBasicExecutionRole`(CloudWatch Logs書き込み用)
 - `AwsSolutions-IAM5`(ワイルドカード): CodePipelineアクションロール上の、CDK自身が自動付与する`bucket/*`オブジェクトレベルアクセスと`lambda:ListFunctions`(いずれもより狭いスコープをサポートしない)

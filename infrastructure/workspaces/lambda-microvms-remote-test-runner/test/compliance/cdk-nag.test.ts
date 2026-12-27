@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStack } from '../helpers/stack';
 
 describe('CDK Nag AwsSolutions Pack', () => {
@@ -26,16 +25,8 @@ describe('CDK Nag AwsSolutions Pack', () => {
       ],
       true
     );
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
     app.synth();
 
-    const findings = [
-      ...Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-      ...Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-    ];
-    if (findings.length > 0) {
-      console.log(JSON.stringify(findings.map((f) => ({ id: f.id, entry: f.entry.data })), null, 2));
-    }
-    expect(findings).toHaveLength(0);
+    expect(formatNagFindings(nagFindings(stack))).toBe('');
   });
 });

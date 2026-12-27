@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { allFeaturesParams, buildStack, testParams } from 'test/helpers';
 
 /**
@@ -21,17 +20,13 @@ describe.each([
                 'This basics pattern has no such system; see the secrets-rotation-aurora pattern for rotation.',
         },
     ]);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    const findings = nagFindings(stack);
 
     test('no unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        warnings.forEach((w) => console.log(w.id, JSON.stringify(w.entry.data)));
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('no unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        errors.forEach((e) => console.log(e.id, JSON.stringify(e.entry.data)));
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });

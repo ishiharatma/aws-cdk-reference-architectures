@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagPackSuppression, NagSuppressions } from 'cdk-nag';
+import { NagPackSuppression, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStage } from '../helpers/stage';
 import { required } from '../helpers/stage';
 
@@ -68,23 +67,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
     true,
   );
 
-  // Aspects added to the App do not reach stacks inside a Stage; attach the pack to the Stage.
-  cdk.Aspects.of(stage).add(new AwsSolutionsChecks({ verbose: true, logIgnores: true }));
+  // The pack walks each stack directly (validateScope), so stacks inside the Stage are inspected
+  // (with v2, Aspects added to the App did not reach stacks inside a Stage).
   const stacks = [stage.network, mng, auto];
 
   test.each(stacks.map((s) => [s.node.id, s] as const))('%s has no unsuppressed findings', (_id, stack) => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    const findings = [...warnings, ...errors];
-    if (findings.length > 0) {
-      console.log(JSON.stringify(findings.map((f) => ({ id: f.id, entry: f.entry.data })), null, 2));
-    }
-    expect(findings).toHaveLength(0);
+    expect(formatNagFindings(nagFindings(stack))).toBe('');
   });
 
   test('the pack actually inspected the stage', () => {
-    // Guards against the suite passing vacuously: with logIgnores, suppressed findings are recorded as info.
-    const suppressed = Annotations.fromStack(mng).findInfo('*', Match.stringLikeRegexp('AwsSolutions-IAM5.*'));
-    expect(suppressed.length).toBeGreaterThan(0);
+    // Guards against the suite passing vacuously: the same stage built without acknowledgments must report
+    // the findings that the acknowledgments above cover.
+    const unacknowledged = buildStage({ app: new cdk.App() });
+    const findings = nagFindings(required(unacknowledged.managedNodeGroup));
+    expect(findings.some((f) => f.ruleName.startsWith('AwsSolutions-IAM5'))).toBe(true);
   });
 });

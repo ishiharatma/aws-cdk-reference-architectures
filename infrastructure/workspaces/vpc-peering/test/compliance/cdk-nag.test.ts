@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { VpcAStack } from "lib/stacks/vpc-a-stack";
@@ -29,6 +28,11 @@ describe('CDK Nag AwsSolutions Pack', () => {
   let vpcCStack: VpcCStack;
   let crossAccountPeeringStack: CrossAccountPeeringStack;
   let vpcCRoutesStack: VpcCRoutesStack;
+  let findingsByStack: Map<cdk.Stack, NagFinding[]>;
+
+  /** Unacknowledged findings of the given severity in one stack, formatted for the failure message. */
+  const findingsOf = (stack: cdk.Stack, severity: 'warning' | 'error'): string =>
+    formatNagFindings((findingsByStack.get(stack) ?? []).filter((f) => f.severity === severity));
 
   beforeAll(() => {
     // Execute CDK Nag checks
@@ -73,104 +77,57 @@ describe('CDK Nag AwsSolutions Pack', () => {
     peeringIdParamName: `/${projectName}/${envName}/peering/vpc-b-vpc-c/id`,
   });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments must exist before the pack runs)
     applySuppressions(vpcAStack);
     applySuppressions(vpcCStack);
     applySuppressions(crossAccountPeeringStack);
     applySuppressions(vpcCRoutesStack);
     
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    // Run CDK Nag on each stack
+    findingsByStack = new Map([
+      [vpcAStack, nagFindings(vpcAStack)],
+      [vpcCStack, nagFindings(vpcCStack)],
+      [crossAccountPeeringStack, nagFindings(crossAccountPeeringStack)],
+      [vpcCRoutesStack, nagFindings(vpcCRoutesStack)],
+    ]);
 
 
   });
 
   describe("VpcAStack Compliance Tests", () => {
     test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(vpcAStack).findWarning(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      // Print detailed warning information for debugging
-      if (warnings.length > 0) {
-        console.log('\n=== CDK Nag Warnings ===');
-        warnings.forEach((warning, index) => {
-          console.log(`\nWarning ${index + 1}:`);
-          console.log(`  Path: ${warning.id}`);
-          console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-        });
-        console.log('======================\n');
-      }
-      expect(warnings).toHaveLength(0);
+      expect(findingsOf(vpcAStack, 'warning')).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(vpcAStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      // Print detailed error information for debugging
-      if (errors.length > 0) {
-        console.log('\n=== CDK Nag Errors ===');
-        errors.forEach((error, index) => {
-          console.log(`\nError ${index + 1}:`);
-          console.log(`  Path: ${error.id}`);
-          console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-        });
-        console.log('======================\n');
-      }
-      expect(errors).toHaveLength(0);
+      expect(findingsOf(vpcAStack, 'error')).toBe('');
     });
   });
   describe("vpcCStack Compliance Tests", () => {
     test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(vpcCStack).findWarning(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(warnings).toHaveLength(0);
+      expect(findingsOf(vpcCStack, 'warning')).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(vpcCStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(errors).toHaveLength(0);
+      expect(findingsOf(vpcCStack, 'error')).toBe('');
     });
   });
   describe("crossAccountPeeringStack Compliance Tests", () => {
     test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(crossAccountPeeringStack).findWarning(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(warnings).toHaveLength(0);
+      expect(findingsOf(crossAccountPeeringStack, 'warning')).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(crossAccountPeeringStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(errors).toHaveLength(0);
+      expect(findingsOf(crossAccountPeeringStack, 'error')).toBe('');
     });
   });
   describe("vpcCRoutesStack Compliance Tests", () => {
     test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(vpcCRoutesStack).findWarning(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(warnings).toHaveLength(0);
+      expect(findingsOf(vpcCRoutesStack, 'warning')).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(vpcCRoutesStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(errors).toHaveLength(0);
+      expect(findingsOf(vpcCRoutesStack, 'error')).toBe('');
     });
   });
 
@@ -210,13 +167,19 @@ function applySuppressionsVpcAStack(stack: VpcAStack): void {
     true,
   );
 
-  // Suppress validation failures for Security Groups using intrinsic functions
+  // Suppress validation failures for Security Groups using intrinsic functions.
+  // cdk-nag v3 reports a rule that cannot evaluate a value under the rule id itself
+  // (v2 used CdkNagValidationFailure): EC23 cannot read the CIDR, EC27 cannot read the description.
   NagSuppressions.addResourceSuppressionsByPath(
     stack,
     `${pathPrefix}/VpcABPeering/PeerVpcPeeringSecurityGroup/Resource`,
     [
       {
-        id: 'CdkNagValidationFailure',
+        id: 'AwsSolutions-EC23',
+        reason: 'Security Group uses intrinsic functions (Fn::GetAtt, Fn::Join) for dynamic CIDR blocks and descriptions, which cannot be validated at synthesis time. This is expected behavior for cross-VPC peering.',
+      },
+      {
+        id: 'AwsSolutions-EC27',
         reason: 'Security Group uses intrinsic functions (Fn::GetAtt, Fn::Join) for dynamic CIDR blocks and descriptions, which cannot be validated at synthesis time. This is expected behavior for cross-VPC peering.',
       },
     ],
@@ -227,13 +190,18 @@ function applySuppressionsVpcAStack(stack: VpcAStack): void {
     `${pathPrefix}/VpcABPeering/LocalVpcPeeringSecurityGroup/Resource`,
     [
       {
-        id: 'CdkNagValidationFailure',
+        id: 'AwsSolutions-EC23',
+        reason: 'Security Group uses intrinsic functions (Fn::GetAtt, Fn::Join) for dynamic CIDR blocks and descriptions, which cannot be validated at synthesis time. This is expected behavior for cross-VPC peering.',
+      },
+      {
+        id: 'AwsSolutions-EC27',
         reason: 'Security Group uses intrinsic functions (Fn::GetAtt, Fn::Join) for dynamic CIDR blocks and descriptions, which cannot be validated at synthesis time. This is expected behavior for cross-VPC peering.',
       },
     ],
   );
 
   // Suppress validation failures for test instance security groups using intrinsic functions
+  // (v3 reports them as AwsSolutions-EC23, the rule that cannot read the CIDR)
   const securityGroupPaths = [
     `${pathPrefix}/VpcATestInstance/SecurityGroup/Resource`,
     `${pathPrefix}/VpcBTestInstance/SecurityGroup/Resource`,
@@ -244,7 +212,7 @@ function applySuppressionsVpcAStack(stack: VpcAStack): void {
       path,
       [
         {
-          id: 'CdkNagValidationFailure',
+          id: 'AwsSolutions-EC23',
           reason: 'Security Group uses intrinsic functions (Fn::GetAtt) for VPC CIDR blocks which cannot be validated at synthesis time. This is expected for imported VPCs.',
         },
       ],
@@ -354,12 +322,13 @@ function applySuppressionsVpcCStack(stack: VpcCStack): void {
   );
 
   // Suppress validation failure for test instance security group
+  // (v3 reports it as AwsSolutions-EC23, the rule that cannot read the CIDR)
   NagSuppressions.addResourceSuppressionsByPath(
     stack,
     `${pathPrefix}/TestInstance/SecurityGroup/Resource`,
     [
       {
-        id: 'CdkNagValidationFailure',
+        id: 'AwsSolutions-EC23',
         reason: 'Security Group uses intrinsic functions (Fn::GetAtt) for VPC CIDR blocks which cannot be validated at synthesis time. This is expected for imported VPCs.',
       },
     ],

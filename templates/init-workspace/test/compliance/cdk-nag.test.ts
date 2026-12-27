@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 //import { YoutStackName } from 'lib/stacks/your-stack';
@@ -22,9 +21,9 @@ const envParams = params[envName];
 describe('CDK Nag AwsSolutions Pack', () => {
   let app: cdk.App;
   let stack: YoutStackName;
+  let findings: NagFinding[];
 
   beforeAll(() => {
-    // Execute CDK Nag checks
     app = new cdk.App();
 
     stack = new YoutStackName(app, `${projectName}-${envName}`, {
@@ -35,49 +34,20 @@ describe('CDK Nag AwsSolutions Pack', () => {
       env: defaultEnv,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Acknowledge accepted findings (cdk-nag v3: Validations.of(construct).acknowledge via the helper)
     applySuppressions(stack);
-    
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
-
+    // Run CDK Nag (AwsSolutions) over the construct tree. Call app.synth() first if the stack
+    // relies on constructs added during synthesis (CDK Pipelines, aspects).
+    findings = nagFindings(app);
   });
 
-  test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+  test('No unacknowledged Warnings', () => {
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
-  test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+  test('No unacknowledged Errors', () => {
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 
 });
@@ -89,6 +59,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
  * 1. Apply suppressions to specific resource paths whenever possible (addResourceSuppressionsByPath)
  * 2. Minimize stack-wide suppressions (addStackSuppressions)
  * 3. Use appliesTo when there are multiple specific issues with the same resource
+ *    (exact finding ids, e.g. 'Action::s3:*'; cdk-nag v3 does not support regular expressions)
  * 4. Provide clear and specific reasons
  */
 function applySuppressions(stack: YoutStackName): void {

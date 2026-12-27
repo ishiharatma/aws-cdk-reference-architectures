@@ -170,6 +170,7 @@ cdk-pipelines-self-mutating/
 | `AwsSolutions-IAM4` | CodeBuild/CodePipeline の既定ポリシーはコンストラクトが生成する |
 | `AwsSolutions-CB4` | ビルド出力は SSE-S3 のバケットにあるクラウドアセンブリのみで、CMK は不要 |
 | `AwsSolutions-S1` | 短命なアーティファクトバケットのアクセスログは、監査上の価値なしにバケットが増えるだけ |
+| `AwsSolutions-IAM4`(サンプルの `HelloFunction` のみ) | サンプル関数は AWS API を呼ばない。`AWSLambdaBasicExecutionRole` で許可されるのはログの書き込みだけ |
 
 ### 対象外(環境ごとに追加)
 

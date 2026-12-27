@@ -1,6 +1,10 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagPackSuppression, NagSuppressions } from 'cdk-nag';
+import {
+  NagPackSuppression,
+  NagSuppressions,
+  formatNagFindings,
+  nagFindings,
+} from '@common/helpers/cdk-nag';
 import {
   aptVerificationEnabled,
   buildStage,
@@ -90,7 +94,12 @@ describe('CDK Nag AwsSolutions Pack', () => {
         id: 'AwsSolutions-IAM5',
         reason:
           'CDK Provider framework: invoke permission on specific function versions (<arn>:*).',
-        appliesTo: [{ regex: '/^Resource::<WorkSpacesDirectory.+\\.Arn>:\\*$/g' }],
+        appliesTo: [
+          'Resource::<WorkSpacesDirectoryIsCompleteHandler99A4CF35.Arn>:*',
+          'Resource::<WorkSpacesDirectoryOnEventHandler5A3BB4F5.Arn>:*',
+          'Resource::<WorkSpacesDirectoryProviderframeworkisCompleteC23CBA3B.Arn>:*',
+          'Resource::<WorkSpacesDirectoryProviderframeworkonTimeoutD0CE09D8.Arn>:*',
+        ],
       },
       {
         id: 'AwsSolutions-L1',
@@ -139,7 +148,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
           'grantPut scoped to the reports/ prefix (s3:Abort* is part of the multipart upload grant).',
         appliesTo: [
           'Action::s3:Abort*',
-          { regex: '/^Resource::<UsageReportReportBucket.+\\.Arn>\\/reports\\/\\*$/g' },
+          'Resource::<UsageReportReportBucket72A2BA24.Arn>/reports/*',
         ],
       },
       {
@@ -160,7 +169,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
       id: 'AwsSolutions-IAM5',
       reason:
         'EventBridge Scheduler target role: invoke any version of the report function (<arn>:*).',
-      appliesTo: [{ regex: '/^Resource::<UsageReportFunction.+\\.Arn>:\\*$/g' }],
+      appliesTo: ['Resource::<UsageReportFunction81C7C719.Arn>:*'],
     },
   ]);
 
@@ -194,8 +203,8 @@ describe('CDK Nag AwsSolutions Pack', () => {
           'Action::s3:GetBucket*',
           'Action::s3:GetObject*',
           'Action::s3:List*',
-          { regex: '/^Resource::<AptMirrorRepositoryBucket.+\\.Arn>\\/\\*$/g' },
-          { regex: '/^Resource::<AptMirrorLogBucket.+\\.Arn>\\/sync-logs\\/\\*$/g' },
+          'Resource::<AptMirrorRepositoryBucket0BABE828.Arn>/*',
+          'Resource::<AptMirrorLogBucket53BD949E.Arn>/sync-logs/*',
         ],
       },
     ],
@@ -209,10 +218,10 @@ describe('CDK Nag AwsSolutions Pack', () => {
         'do not exist before the launch, and the AMI is resolved from the Canonical SSM parameter at launch. The launch ' +
         'template, subnet and security group are fixed, and iam:PassRole is limited to the sync role.',
       appliesTo: [
-        {
-          regex:
-            '/^Resource::arn:aws:ec2:ap-northeast-1:123456789012:(instance|volume|network-interface|spot-instances-request)\\/\\*$/g',
-        },
+        'Resource::arn:aws:ec2:ap-northeast-1:123456789012:instance/*',
+        'Resource::arn:aws:ec2:ap-northeast-1:123456789012:volume/*',
+        'Resource::arn:aws:ec2:ap-northeast-1:123456789012:network-interface/*',
+        'Resource::arn:aws:ec2:ap-northeast-1:123456789012:spot-instances-request/*',
         'Resource::arn:aws:ec2:ap-northeast-1::image/*',
       ],
     },
@@ -243,6 +252,15 @@ describe('CDK Nag AwsSolutions Pack', () => {
         'The root volume is encrypted in the launch template (Encrypted: true); the rule only inspects the instance resource.',
     },
   ]);
+  NagSuppressions.addResourceSuppressions([verification.natInstance, verification.linuxInstance], [
+    {
+      id: 'AwsSolutions-EC26',
+      reason:
+        'The root volume is encrypted in blockDevices (Encrypted: true). cdk-nag v3 EC26 throws for an instance ' +
+        'without a launch template when the stack also holds one (the Windows launch template), and reports the ' +
+        'throw as a finding.',
+    },
+  ]);
   NagSuppressions.addResourceSuppressions(
     [verification.instanceRole, verification.natRole],
     [
@@ -256,23 +274,10 @@ describe('CDK Nag AwsSolutions Pack', () => {
     true
   );
 
-  cdk.Aspects.of(stage).add(new AwsSolutionsChecks({ verbose: true }));
-
   test.each(stacks.map((stack) => [stack.node.id, stack] as const))(
-    '%s: no unsuppressed findings',
+    '%s: no unacknowledged findings',
     (_name, stack) => {
-      const findings = [
-        ...Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-        ...Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-      ];
-      if (findings.length > 0) {
-        console.log(
-          findings
-            .map((f) => `${f.id}: ${String(f.entry.data).split('\n')[0].slice(0, 120)}`)
-            .join('\n')
-        );
-      }
-      expect(findings).toHaveLength(0);
+      expect(formatNagFindings(nagFindings(stack))).toBe('');
     }
   );
 });

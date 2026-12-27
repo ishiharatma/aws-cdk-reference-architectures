@@ -128,7 +128,7 @@ Hosted rotation:       2 関数、ローテーションの各ステップで 1 �
 | ルール | 理由 |
 |---|---|
 | `AwsSolutions-RDS10` | 削除保護は環境依存(スタックを破棄できるよう dev/test では無効、本番では有効)。ユニットテストで両方を検証 |
-| `CdkNagValidationFailure`(EC23) | エンドポイントのルールの送信元が VPC の CIDR(CloudFormation のトークン)でルールが評価できない。許可するのは VPC 内からの 443 のみ |
+| `AwsSolutions-EC23`(Secrets Manager エンドポイントのセキュリティグループのみ) | エンドポイントのルールの送信元が VPC の CIDR(CloudFormation のトークン)でルールが評価できない(cdk-nag v3 ではルール自身の ID で報告される。v2 では `CdkNagValidationFailure`)。許可するのは VPC 内からの 443 のみ |
 | `AwsSolutions-IAM4` / `IAM5` / `L1` | ライブラリが生成するフローログ/ログ保持用のロールと hosted rotation のコンポーネントは CDK/AWS が管理 |
 | `AwsSolutions-RDS6` | IAM 認証は有効で、シークレットベースの経路が本パターンの要点 |
 

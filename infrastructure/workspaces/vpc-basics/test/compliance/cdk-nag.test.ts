@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { VpcCDKDefaultStack } from 'lib/stacks/vpc-cdkdefault-stack';
@@ -18,6 +17,11 @@ describe('CDK Nag AwsSolutions Pack', () => {
   let app: cdk.App;
   let vpcCDKDefaultStack: VpcCDKDefaultStack;
   let vpcBasicsStack: VpcBasicsStack;
+  let findingsByStack: Map<cdk.Stack, NagFinding[]>;
+
+  /** Unacknowledged findings of the given severity in one stack, formatted for the failure message. */
+  const findingsOf = (stack: cdk.Stack, severity: 'warning' | 'error'): string =>
+    formatNagFindings((findingsByStack.get(stack) ?? []).filter((f) => f.severity === severity));
 
   beforeAll(() => {
     // Execute CDK Nag checks
@@ -42,86 +46,31 @@ describe('CDK Nag AwsSolutions Pack', () => {
       env: defaultEnv,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments must exist before the pack runs)
     applySuppressionsCDKDefaultStack(vpcCDKDefaultStack);
     applySuppressionsVpcsBasicsStack(vpcBasicsStack);
     
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-
-
+    // Run CDK Nag on each stack
+    findingsByStack = new Map<cdk.Stack, NagFinding[]>([
+      [vpcCDKDefaultStack, nagFindings(vpcCDKDefaultStack)],
+      [vpcBasicsStack, nagFindings(vpcBasicsStack)],
+    ]);
   });
 
   test('No unsuppressed Warnings cdkDefaultStack', () => {
-    const warnings = Annotations.fromStack(vpcCDKDefaultStack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(findingsOf(vpcCDKDefaultStack, 'warning')).toBe('');
   });
 
   test('No unsuppressed Errors cdkDefaultStack', () => {
-    const errors = Annotations.fromStack(vpcCDKDefaultStack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(findingsOf(vpcCDKDefaultStack, 'error')).toBe('');
   });
 
   test('No unsuppressed Warnings vpcBasicsStack', () => {
-    const warnings = Annotations.fromStack(vpcBasicsStack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(findingsOf(vpcBasicsStack, 'warning')).toBe('');
   });
 
   test('No unsuppressed Errors vpcBasicsStack', () => {
-    const errors = Annotations.fromStack(vpcBasicsStack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(findingsOf(vpcBasicsStack, 'error')).toBe('');
   });
 
 });
@@ -178,7 +127,8 @@ function applySuppressionsVpcsBasicsStack(stack: VpcBasicsStack): void {
     `${pathPrefix}/CustomVPC/SSMEndpoint/SecurityGroup/Resource`,
     [
       {
-        id: 'CdkNagValidationFailure',
+        // cdk-nag v3 reports a rule that cannot evaluate a token under the rule id itself (v2: CdkNagValidationFailure).
+        id: 'AwsSolutions-EC23',
         reason: 'CdkNagValidationFailure for AwsSolutions-EC23 is expected when VPC CIDR block is referenced via intrinsic function. The security group configuration is valid.',
       },
     ]
@@ -189,7 +139,8 @@ function applySuppressionsVpcsBasicsStack(stack: VpcBasicsStack): void {
     `${pathPrefix}/CustomVPC/SSMMessagesEndpoint/SecurityGroup/Resource`,
     [
       {
-        id: 'CdkNagValidationFailure',
+        // cdk-nag v3 reports a rule that cannot evaluate a token under the rule id itself (v2: CdkNagValidationFailure).
+        id: 'AwsSolutions-EC23',
         reason: 'CdkNagValidationFailure for AwsSolutions-EC23 is expected when VPC CIDR block is referenced via intrinsic function. The security group configuration is valid.',
       },
     ]

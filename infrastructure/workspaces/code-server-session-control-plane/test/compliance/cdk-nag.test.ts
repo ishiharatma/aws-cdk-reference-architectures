@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStacks } from 'test/helpers';
 
 /**
@@ -36,14 +35,9 @@ describe('CDK Nag AwsSolutions Pack', () => {
   const stacks = buildStacks(app);
   const all = [stacks.microvm, stacks.ec2, stacks.controlPlane, stacks.browserAccess, stacks.codeCommit, stacks.privateNetwork, stacks.privateNetworkL2];
   all.forEach((stack) => NagSuppressions.addStackSuppressions(stack, suppressions, true));
-  cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
   app.synth();
 
   test.each(all.map((s) => [s.stackName, s] as const))('%s has no unsuppressed findings', (_name, stack) => {
-    const findings = [
-      ...Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-      ...Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*')),
-    ];
-    expect(findings.map((f) => `${f.id}: ${String(f.entry.data).slice(0, 120)}`)).toEqual([]);
+    expect(formatNagFindings(nagFindings(stack))).toBe('');
   });
 });

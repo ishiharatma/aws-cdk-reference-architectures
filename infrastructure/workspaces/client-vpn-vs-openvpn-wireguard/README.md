@@ -250,7 +250,7 @@ npm test -w workspaces/client-vpn-vs-openvpn-wireguard
 | --- | --- |
 | `test/unit/stage.test.ts` | CIDR/netmask helpers and the user data template renderer; target VPC without NAT, isolated server, IMDSv2/encryption, no own ingress, SSM outputs; Client VPN mutual TLS with the SSM-resolved ACM ARN for both server and client CA, endpoint settings, two associations, one authorization rule, handler name prefix and deny list, endpoint SG egress; per self-hosted server: single UDP port, EIP, source/dest check, target ingress from its own SG, secret access limited to its own secret; OpenVPN route/CRL/secret in user data; WireGuard address, peer parameter and MTU 1420; simulator VPC isolation and export permission; simulator toggle; stack dependencies |
 | `test/snapshot/snapshot.test.ts` | Full template and resource counts for each of the five stacks |
-| `test/compliance/cdk-nag.test.ts` | AwsSolutions pack on every stack (applied to the Stage — aspects on the App do not reach stages) |
+| `test/compliance/cdk-nag.test.ts` | AwsSolutions pack (cdk-nag v3) run on every stack of the Stage via `nagFindings` in `@common/helpers/cdk-nag`; accepted findings are acknowledged with `Validations.of(...).acknowledge` |
 
 ## ⚙️ Customization
 

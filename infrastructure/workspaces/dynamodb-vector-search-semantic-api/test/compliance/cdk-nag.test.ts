@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { DynamodbVectorSearchSemanticApiStack } from 'lib/stacks/dynamodb-vector-search-semantic-api-stack';
 import { params } from 'parameters/environments';
@@ -15,11 +14,11 @@ if (!envParams) {
 }
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let stack: DynamodbVectorSearchSemanticApiStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
-    stack = new DynamodbVectorSearchSemanticApiStack(app, `${projectName}-${envName}-dynamodb-vector-search-semantic-api`, {
+    const stack = new DynamodbVectorSearchSemanticApiStack(app, `${projectName}-${envName}-dynamodb-vector-search-semantic-api`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: true,
@@ -27,26 +26,17 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
     applySuppressions(stack);
 
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
   test('no unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (warnings.length > 0) {
-      console.log(JSON.stringify(warnings.map((w) => ({ id: w.id, entry: w.entry })), null, 2));
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('no unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) {
-      console.log(JSON.stringify(errors.map((e) => ({ id: e.id, entry: e.entry })), null, 2));
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 });
 

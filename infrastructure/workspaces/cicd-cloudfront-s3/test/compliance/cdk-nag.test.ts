@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { CicdCloudfrontS3Stack } from 'lib/stacks/cicd-cloudfront-s3-stack';
@@ -20,14 +19,13 @@ if (!params[envName]) {
 const envParams = params[envName];
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let app: cdk.App;
-  let stack: CicdCloudfrontS3Stack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     // Execute CDK Nag checks
-    app = new cdk.App();
+    const app = new cdk.App();
 
-    stack = new CicdCloudfrontS3Stack(app, `${projectName}-${envName}`, {
+    const stack = new CicdCloudfrontS3Stack(app, `${projectName}-${envName}`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: false,
@@ -36,51 +34,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
       envParams: envParams,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
     applySuppressions(stack);
-    
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
-
+    // Run CDK Nag on the stack
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
-
 });
 
 /**
@@ -153,8 +119,10 @@ function applySuppressions(stack: CicdCloudfrontS3Stack): void {
             'Action::s3:List*',
             'Action::s3:DeleteObject*',
             'Action::s3:Abort*',
-            { regex: '/^Resource::<ArtifactBucket[0-9A-Fa-f]{8}\\.Arn>\\/\\*$/g' },
-            { regex: '/^Resource::arn:aws:s3:::[^/]+\\/\\*$/g' },
+            // v2 matched these two with regular expressions; v3 acknowledges exact finding ids.
+            // The artifact bucket's logical id is fixed by its construct path (Stack/ArtifactBucket).
+            'Resource::<ArtifactBucket7410C9EF.Arn>/*',
+            `Resource::arn:aws:s3:::${envParams.deploymentTargetBucketName}/*`,
           ],
         },
       ],

@@ -1,24 +1,21 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStack } from 'test/helpers';
 
 describe('CDK Nag AwsSolutions Pack', () => {
     const app = new cdk.App();
     const stack = buildStack(undefined, app);
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    const findings = nagFindings(stack);
 
     test('no unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        warnings.forEach((w) => console.log(w.id, JSON.stringify(w.entry.data)));
-        expect(warnings).toHaveLength(0);
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
     test('no unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        errors.forEach((e) => console.log(e.id, JSON.stringify(e.entry.data)));
-        expect(errors).toHaveLength(0);
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
 
@@ -28,7 +25,8 @@ function applySuppressions(stack: cdk.Stack): void {
     for (const endpoint of ['SsmEndpoint', 'SsmMessagesEndpoint', 'Ec2MessagesEndpoint', 'LogsEndpoint']) {
         NagSuppressions.addResourceSuppressionsByPath(stack, `${root}/BatchServer/Vpc/${endpoint}/SecurityGroup/Resource`, [
             {
-                id: 'CdkNagValidationFailure',
+                // cdk-nag v3 reports a rule that cannot evaluate a token under the rule id itself (v2: CdkNagValidationFailure).
+                id: 'AwsSolutions-EC23',
                 reason: 'EC23 cannot evaluate the VPC CIDR token; the endpoint security groups only allow HTTPS from the VPC CIDR.',
             },
         ]);

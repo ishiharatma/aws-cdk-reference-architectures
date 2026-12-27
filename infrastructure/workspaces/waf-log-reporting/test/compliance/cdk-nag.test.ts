@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { WafLogReportingSampleWafStack } from 'lib/stacks/waf-log-reporting-sample-waf-stack';
 import { WafLogReportingCwLogsReportStack } from 'lib/stacks/waf-log-reporting-cwlogs-report-stack';
@@ -23,31 +22,19 @@ const envParams = params[envName];
 const SAMPLE_LOG_GROUP_NAME = `aws-waf-logs-${projectName}-${envName}`;
 
 function assertNoUnsuppressedFindings(getStack: () => cdk.Stack) {
-    let app: cdk.App;
-    let stack: cdk.Stack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
-        app = new cdk.App();
-        stack = getStack();
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        // Run the pack on the stack built (with its acknowledgments) by getStack.
+        findings = nagFindings(getStack());
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings ===');
-            warnings.forEach((w, i) => console.log(`\n${i + 1}. ${w.id}\n${JSON.stringify(w.entry, null, 2)}`));
-        }
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors ===');
-            errors.forEach((e, i) => console.log(`\n${i + 1}. ${e.id}\n${JSON.stringify(e.entry, null, 2)}`));
-        }
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 }
 
@@ -104,6 +91,17 @@ describe('CDK Nag – WafLogReportingCwLogsReportStack', () => {
             ],
             true,
         );
+        // Surfaced by the cdk-nag v3 migration: the v2 test added the Aspect to an App that did not
+        // contain this stack, so no finding was ever reported.
+        NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.node.path}/CwLogsReportFunction/Resource`, [
+            {
+                id: 'AwsSolutions-L1',
+                reason:
+                    'The report function is pinned to Python 3.14 (lambda.Runtime.PYTHON_3_14) deliberately. '
+                    + 'aws-cdk-lib 2.276.0 added PYTHON_3_15, which makes this rule flag 3.14; the runtime is bumped '
+                    + 'on purpose after the handler is verified on it, not by a library upgrade.',
+            },
+        ]);
         return stack;
     });
 });
@@ -144,6 +142,17 @@ describe('CDK Nag – WafLogReportingAthenaReportStack', () => {
             ],
             true,
         );
+        // Surfaced by the cdk-nag v3 migration: the v2 test added the Aspect to an App that did not
+        // contain this stack, so no finding was ever reported.
+        NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.node.path}/AthenaReportFunction/Resource`, [
+            {
+                id: 'AwsSolutions-L1',
+                reason:
+                    'The report function is pinned to Python 3.14 (lambda.Runtime.PYTHON_3_14) deliberately. '
+                    + 'aws-cdk-lib 2.276.0 added PYTHON_3_15, which makes this rule flag 3.14; the runtime is bumped '
+                    + 'on purpose after the handler is verified on it, not by a library upgrade.',
+            },
+        ]);
         return stack;
     });
 });

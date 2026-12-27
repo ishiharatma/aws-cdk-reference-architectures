@@ -147,7 +147,7 @@ Amazon ECS は、従来の **AWS CodeDeploy** 経由に加えて、ブルー/グ
 | AwsSolutions-ELB2 | 運用者に限定した短期間の ALB で、アクセスログにはこの範囲外のバケットが要る |
 | AwsSolutions-EC23 | 許可するのは運用者の IP で、`0.0.0.0/0` ではない。ルールがパラメータの CIDR を読めない |
 | AwsSolutions-ECS2 / ECS4 | 環境変数はバージョンのラベルとフラグだけ。Container Insights はメトリクス単位の課金 |
-| AwsSolutions-VPC7、L1、CdkNagValidationFailure | 短期間の比較なので通信ログなし、作成時点の最新の Node.js、ルールが評価できない参照 |
+| AwsSolutions-VPC7、L1 | 短期間の比較なので通信ログなし、作成時点の最新の Node.js |
 
 ### スコープ外(環境ごとに追加)
 

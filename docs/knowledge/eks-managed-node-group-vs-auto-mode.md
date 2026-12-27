@@ -23,16 +23,16 @@ Sources:
   to carry over by habit. The failure comes after `AWS::EKS::Cluster` is created (~9–10 min), and
   the rollback deletes the cluster again (measured 3.5 min for Auto Mode, 13 min for the node group cluster) — 13–23 minutes lost per attempt.
 
-## cdk-nag aspects on the App do not reach stacks in a Stage
+## cdk-nag aspects on the App did not reach stacks in a Stage (cdk-nag v2)
 
-- `cdk.Aspects.of(app).add(new AwsSolutionsChecks())` + `Annotations.fromStack(stageStack)` found
-  zero findings for stacks created inside a `cdk.Stage`; with the aspect on the stage
+- With cdk-nag v2, `cdk.Aspects.of(app).add(new AwsSolutionsChecks())` + `Annotations.fromStack(stageStack)`
+  found zero findings for stacks created inside a `cdk.Stage`; with the aspect on the stage
   (`Aspects.of(stage)`) the same stacks reported IAM4/IAM5/L1 findings. A compliance test written
-  the App way passes vacuously.
-- Guard: attach the pack to the Stage, enable `logIgnores: true`, and assert that at least one
-  suppressed finding was logged (`findInfo('*', /AwsSolutions-.../)`).
-- Workspaces whose tests build a Stage and add the aspect to the App should be re-checked
-  (found: `multi-region-dr-strategies`).
+  the App way passed vacuously.
+- Since the cdk-nag v3 migration (Issue #37) the compliance tests call the pack directly on the stack
+  or stage (`nagFindings(scope)` in `common/helpers/cdk-nag.ts`, which uses `validateScope`), so the
+  Stage boundary no longer matters. A test can still guard against an empty check by asserting that
+  the same stage without acknowledgments does report findings (done in this workspace).
 
 ## aws-eks-v2 construct facts
 

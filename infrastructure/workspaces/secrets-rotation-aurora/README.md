@@ -128,7 +128,7 @@ Levers: Aurora Serverless v2 supports scaling to 0 ACU with auto-pause (adds res
 | Rule | Why |
 |---|---|
 | `AwsSolutions-RDS10` | deletion protection is environment-dependent (off in dev/test so the stack can be destroyed, on in production); a unit test asserts both |
-| `CdkNagValidationFailure` (EC23) | the endpoint rule's source is the VPC CIDR, a CloudFormation token the rule cannot evaluate; only 443 from inside the VPC is allowed |
+| `AwsSolutions-EC23` (Secrets Manager endpoint security group only) | the endpoint rule's source is the VPC CIDR, a CloudFormation token the rule cannot evaluate (cdk-nag v3 reports this under the rule's own id; v2 used `CdkNagValidationFailure`); only 443 from inside the VPC is allowed |
 | `AwsSolutions-IAM4` / `IAM5` / `L1` | library-generated flow-log/log-retention roles and hosted rotation components are managed by CDK/AWS |
 | `AwsSolutions-RDS6` | IAM authentication is on; the secrets-based path is the point of this pattern |
 

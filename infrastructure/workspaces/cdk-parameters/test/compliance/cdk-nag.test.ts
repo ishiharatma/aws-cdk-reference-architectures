@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { CdkTSParametersStack } from "lib/stacks/cdk-ts-parameters-stack";
 import { CdkJsonParametersStack } from "lib/stacks/cdk-json-parameters-stack";
 import { Environment } from 'lib/types/common';
@@ -79,84 +78,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
       env: defaultEnv,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments must exist before the pack runs)
     applySuppressions(cdkParametersStack);
     applySuppressions(cdkJsonParametersStack);
-    
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
   });
 
   test('CdkParametersStack passes CDK Nag AwsSolutions checks', () => {
-    const warnings = Annotations.fromStack(cdkParametersStack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    const errors = Annotations.fromStack(cdkParametersStack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log(`\n=== CDK Nag Warnings in stack ${cdkParametersStack.stackName} ===`);
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log(`\n=== CDK Nag Errors in stack ${cdkParametersStack.stackName} ===`);
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-
-    expect(warnings).toHaveLength(0);
-    expect(errors).toHaveLength(0);
+    // Warnings and errors alike
+    expect(formatNagFindings(nagFindings(cdkParametersStack))).toBe('');
   });
 
   test('CdkJsonParametersStack passes CDK Nag AwsSolutions checks', () => {
-    const warnings = Annotations.fromStack(cdkJsonParametersStack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    const errors = Annotations.fromStack(cdkJsonParametersStack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log(`\n=== CDK Nag Warnings in stack ${cdkJsonParametersStack.stackName} ===`);
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log(`\n=== CDK Nag Errors in stack ${cdkJsonParametersStack.stackName} ===`);
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-
-    expect(warnings).toHaveLength(0);
-    expect(errors).toHaveLength(0);
+    // Warnings and errors alike
+    expect(formatNagFindings(nagFindings(cdkJsonParametersStack))).toBe('');
   });
 
 });

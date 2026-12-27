@@ -284,7 +284,7 @@ On `g4dn.2xlarge` the instance line is 730 h x $1.015 x 1.0975 = $813.18 (total 
 | IAM4 | Capacity provider operator role | `AWSLambdaManagedEC2ResourceOperator` is the AWS managed policy the service requires |
 | IAM4 | Function role, S3 notification handler | `AWSLambdaBasicExecutionRole` (logs only) |
 | IAM5 | Function policy | `grants.read(fn, 'input/*')` read actions scoped to one bucket and prefix |
-| CdkNagValidationFailure (EC23) | Logs endpoint security group | The rule cannot evaluate the VPC CIDR token; ingress is HTTPS from the VPC CIDR only |
+| EC23 | Logs endpoint security group | The rule cannot evaluate the VPC CIDR token (cdk-nag v2 reported this as `CdkNagValidationFailure`); ingress is HTTPS from the VPC CIDR only |
 
 ## 📋 Prerequisites
 

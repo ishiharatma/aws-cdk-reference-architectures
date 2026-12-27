@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { ApigwLambdaWebAdapterStack } from 'lib/stacks/apigw-lambda-web-adapter-stack';
 import { params } from 'parameters/environments';
@@ -16,6 +15,7 @@ if (!envParams) {
 
 describe('CDK Nag AwsSolutions Pack', () => {
   let stack: ApigwLambdaWebAdapterStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
@@ -29,23 +29,17 @@ describe('CDK Nag AwsSolutions Pack', () => {
 
     applySuppressions(stack);
 
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
   test('no unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (warnings.length > 0) {
-      console.log(JSON.stringify(warnings.map((w) => ({ id: w.id, entry: w.entry })), null, 2));
-    }
-    expect(warnings).toHaveLength(0);
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    expect(formatNagFindings(warnings)).toBe('');
   });
 
   test('no unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) {
-      console.log(JSON.stringify(errors.map((e) => ({ id: e.id, entry: e.entry })), null, 2));
-    }
-    expect(errors).toHaveLength(0);
+    const errors = findings.filter((f) => f.severity === 'error');
+    expect(formatNagFindings(errors)).toBe('');
   });
 });
 

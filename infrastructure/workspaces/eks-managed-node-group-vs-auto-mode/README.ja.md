@@ -248,8 +248,9 @@ Auto Mode の `general-purpose` NodePool は、`consolidationPolicy: WhenEmptyOr
   - クラスターができた後でスタック全体がロールバックするので、クラスター 1 つにつき約 9 分を失います。
   - `aws iam get-role` が返す、`aws-reserved/sso.amazonaws.com/<region>/` を含む ARN を指定してください。パスを除くのは、旧来の `aws-auth` ConfigMap を使う場合のルールです。
 - **Stage に対する cdk-nag:**
-  - `Aspects.of(app).add(new AwsSolutionsChecks())` は、`cdk.Stage` 配下のスタックには届きません。コンプライアンステストは、1 件も検査しないまま成功していました。
-  - テストではパックを Stage に付け、抑制した指摘が実際に記録されたことも確認しています。
+  - cdk-nag v2 では、`Aspects.of(app).add(new AwsSolutionsChecks())` が `cdk.Stage` 配下のスタックに届きませんでした。コンプライアンステストは、1 件も検査しないまま成功していました。
+  - cdk-nag v3 では、テストがスタックごとにパックを直接実行します（`@common/helpers/cdk-nag` の `nagFindings(stack)`。内部で `validateScope` を呼びます）。指摘の承認は `Validations.of(construct).acknowledge(...)`（ヘルパーの `NagSuppressions` 経由）で行います。
+  - さらに、承認を付けずに組み立てた同じ Stage では指摘が実際に出ることも確認しているので、検査なしで成功することはありません。
 
 ## 🏛️ Well-Architected との対応
 

@@ -284,7 +284,7 @@ NAT ゲートウェイは、東京リージョンで 1 AZ あたり $0.062/h に
 | IAM4 | capacity provider のオペレーターロール | `AWSLambdaManagedEC2ResourceOperator` はサービスが求める AWS 管理ポリシー |
 | IAM4 | 関数ロール、S3 通知ハンドラー | `AWSLambdaBasicExecutionRole`（ログのみ） |
 | IAM5 | 関数のポリシー | `grants.read(fn, 'input/*')` による読み取りで、1 バケットの 1 プレフィックスに限定 |
-| CdkNagValidationFailure（EC23） | Logs エンドポイントのセキュリティグループ | ルールが VPC CIDR のトークンを評価できない。インバウンドは VPC CIDR からの HTTPS のみ |
+| EC23 | Logs エンドポイントのセキュリティグループ | ルールが VPC CIDR のトークンを評価できない（cdk-nag v2 では `CdkNagValidationFailure` として報告されていた）。インバウンドは VPC CIDR からの HTTPS のみ |
 
 ## 📋 前提条件
 

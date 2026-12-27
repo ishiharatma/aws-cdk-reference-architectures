@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { Ec2DualEniStack } from 'lib/stacks/ec2-dual-eni-stack';
 import { params } from 'parameters/environments';
@@ -35,13 +34,12 @@ function applySuppressions(stack: cdk.Stack) {
 }
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let app: cdk.App;
-  let stack: Ec2DualEniStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
-    app = new cdk.App();
+    const app = new cdk.App();
 
-    stack = new Ec2DualEniStack(app, `${projectName}-${envName}`, {
+    const stack = new Ec2DualEniStack(app, `${projectName}-${envName}`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: false,
@@ -54,15 +52,14 @@ describe('CDK Nag AwsSolutions Pack', () => {
 
     applySuppressions(stack);
 
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-    app.synth();
+    findings = nagFindings(stack);
+  });
+
+  test('no unsuppressed warnings', () => {
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('no unsuppressed errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) {
-      console.log('CDK Nag errors:', JSON.stringify(errors, null, 2));
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 });

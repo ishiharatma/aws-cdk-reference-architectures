@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { TransitGatewayStack } from 'lib/stacks/transit-gateway-stack';
 import { EnvParams } from 'lib/types/transit-gateway-params';
@@ -19,11 +18,11 @@ const envParams: EnvParams = loaded;
 const VPC_NAMES = ['VpcA', 'VpcB', 'VpcC'] as const;
 
 describe('CDK Nag AwsSolutions Pack', () => {
-    let stack: TransitGatewayStack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
         const app = new cdk.App();
-        stack = new TransitGatewayStack(app, 'TransitGateway', {
+        const stack = new TransitGatewayStack(app, 'TransitGateway', {
             project: projectName,
             environment: envName,
             env: defaultEnv,
@@ -35,29 +34,17 @@ describe('CDK Nag AwsSolutions Pack', () => {
         });
 
         applySuppressions(stack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(stack);
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log(JSON.stringify(warnings, null, 2));
-        }
-        expect(warnings).toHaveLength(0);
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log(JSON.stringify(errors, null, 2));
-        }
-        expect(errors).toHaveLength(0);
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
 
@@ -82,7 +69,9 @@ function applySuppressions(stack: TransitGatewayStack): void {
     for (const name of VPC_NAMES) {
         NagSuppressions.addResourceSuppressionsByPath(stack, `${pathPrefix}/${name}TestInstance/SecurityGroup/Resource`, [
             {
-                id: 'CdkNagValidationFailure',
+                // cdk-nag v3 reports a rule that cannot evaluate an intrinsic under the rule's own id
+                // (v2 used CdkNagValidationFailure). The only ingress rule is the VPC's own CIDR.
+                id: 'AwsSolutions-EC23',
                 reason: 'The TestInstance security group references the VPC CIDR via an intrinsic function (Fn::GetAtt), which cdk-nag cannot evaluate at synth time.',
             },
         ]);

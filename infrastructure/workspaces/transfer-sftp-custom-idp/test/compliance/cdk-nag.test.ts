@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { TransferSftpCustomIdpStack } from 'lib/stacks/transfer-sftp-custom-idp-stack';
@@ -32,6 +31,7 @@ const lifecycles: EnvParams['serverLifecycle'][] = [
 
 describe.each(lifecycles)('CDK Nag AwsSolutions Pack ($mode)', (lifecycle) => {
   let stack: TransferSftpCustomIdpStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
@@ -43,25 +43,19 @@ describe.each(lifecycles)('CDK Nag AwsSolutions Pack ($mode)', (lifecycle) => {
       envParams: { ...baseParams, serverLifecycle: lifecycle },
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments must exist before the pack runs)
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (warnings.length > 0) {
-      console.log(JSON.stringify(warnings.map((w) => ({ path: w.id, msg: w.entry.data })), null, 2));
-    }
-    expect(warnings).toHaveLength(0);
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    expect(formatNagFindings(warnings)).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) {
-      console.log(JSON.stringify(errors.map((e) => ({ path: e.id, msg: e.entry.data })), null, 2));
-    }
-    expect(errors).toHaveLength(0);
+    const errors = findings.filter((f) => f.severity === 'error');
+    expect(formatNagFindings(errors)).toBe('');
   });
 });
 

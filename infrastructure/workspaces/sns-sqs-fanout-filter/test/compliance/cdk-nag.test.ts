@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStack, fifoParams, newApp, testParams } from 'test/helpers';
 
 /**
@@ -17,15 +16,10 @@ describe.each([
             { id: 'AwsSolutions-SQS3', reason: 'This queue is itself a dead-letter queue; a DLQ of the DLQ adds nothing.' },
         ]);
     }
-    if (envParams.fanout.consumer.enabled) {
-        NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/ConsumerRole/DefaultPolicy/Resource`, [
-            {
-                id: 'AwsSolutions-IAM5',
-                reason: 'logs:CreateLogStream/PutLogEvents on the function log group ARN; the trailing :* covers its log streams.',
-                appliesTo: [{ regex: '/^Resource::<ConsumerLogGroup.*\\.Arn>:\\*$/g' }],
-            },
-        ]);
-    }
+    // ConsumerRole/DefaultPolicy needs no acknowledgment: logGroup.grants.write() puts the plain log group ARN
+    // (Fn::GetAtt <ConsumerLogGroup>.Arn) in the policy, which contains no wildcard, so AwsSolutions-IAM5 reports
+    // nothing for it. (The v2 test had a regex appliesTo for `Resource::<ConsumerLogGroup...Arn>:*`, which matched
+    // no finding.)
     NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/PublisherPolicy/Resource`, [
         {
             id: 'AwsSolutions-IAM5',
@@ -33,17 +27,13 @@ describe.each([
             appliesTo: ['Action::kms:GenerateDataKey*'],
         },
     ]);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    const findings = nagFindings(stack);
 
     test('no unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        warnings.forEach((w) => console.log(w.id, JSON.stringify(w.entry.data)));
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('no unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        errors.forEach((e) => console.log(e.id, JSON.stringify(e.entry.data)));
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });

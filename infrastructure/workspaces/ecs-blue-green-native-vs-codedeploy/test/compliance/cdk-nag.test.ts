@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { EcsBlueGreenNativeVsCodedeployStack } from 'lib/stacks/ecs-blue-green-native-vs-codedeploy-stack';
@@ -20,14 +19,13 @@ if (!params[envName]) {
 const envParams = params[envName];
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let app: cdk.App;
-  let stack: EcsBlueGreenNativeVsCodedeployStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     // Execute CDK Nag checks
-    app = new cdk.App();
+    const app = new cdk.App();
 
-    stack = new EcsBlueGreenNativeVsCodedeployStack(app, `${projectName}-${envName}`, {
+    const stack = new EcsBlueGreenNativeVsCodedeployStack(app, `${projectName}-${envName}`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: false,
@@ -37,49 +35,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
       allowedIps: ['203.0.113.10'],
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments) before running CDK Nag
     applySuppressions(stack);
     
     // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-
-
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 
 });
@@ -107,7 +75,8 @@ function applySuppressions(stack: EcsBlueGreenNativeVsCodedeployStack): void {
       { id: 'AwsSolutions-ECS2', reason: 'The container environment holds only a version label and a flag used by the comparison.' },
       { id: 'AwsSolutions-VPC7', reason: 'The VPC has public subnets for a short-lived comparison; load balancer traffic is not recorded.' },
       { id: 'AwsSolutions-L1', reason: 'Runtime is the latest supported Node.js version at authoring time.' },
-      { id: 'CdkNagValidationFailure', reason: 'A rule could not evaluate a parameter that is an intrinsic reference.' },
+      // v2 also acknowledged CdkNagValidationFailure here. cdk-nag v3 has no such id (a rule that throws is reported under
+      // its own id), and no rule throws for this stack under v3, so nothing replaces it.
     ],
     true,
   );

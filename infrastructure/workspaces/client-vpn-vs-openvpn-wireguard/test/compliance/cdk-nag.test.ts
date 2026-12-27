@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagPackSuppression, NagSuppressions } from 'cdk-nag';
+import { NagPackSuppression, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStage } from '../helpers/stage';
 
 const instanceSuppressions: NagPackSuppression[] = [
@@ -75,17 +74,10 @@ describe('CDK Nag AwsSolutions Pack', () => {
   ]);
 
   const stacks = [stage.target, stage.clientVpn, stage.openVpn, stage.wireGuard, simulator];
-  // Aspects added to the App do not reach into a nested Stage; add them to the stage itself.
-  cdk.Aspects.of(stage).add(new AwsSolutionsChecks({ verbose: true }));
   app.synth();
 
+  // Each stack is checked on its own (the stacks live in a nested Stage, not directly in the App).
   test.each(stacks.map((s) => [s.stackName, s] as const))('%s has no unsuppressed findings', (_name, stack) => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    const findings = [...warnings, ...errors];
-    if (findings.length > 0) {
-      console.log(JSON.stringify(findings.map((f) => ({ id: f.id, entry: String(f.entry.data).slice(0, 120) })), null, 2));
-    }
-    expect(findings).toHaveLength(0);
+    expect(formatNagFindings(nagFindings(stack))).toBe('');
   });
 });
