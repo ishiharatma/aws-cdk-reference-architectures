@@ -1,6 +1,7 @@
-# Lints every workspace, one ESLint process each (see scripts/lint-workspaces.mjs).
-# Findings are reported as a warning because existing ones are still being cleaned up (issue #81);
-# the job fails only when ESLint itself crashes, for example out of memory.
+# Lints workspaces, one ESLint process each (see scripts/lint-workspaces.mjs), and common/.
+# Every workspace is linted when the ESLint setup or common/ changes; otherwise only the workspaces the
+# pull request changes. Errors and warnings both fail the job (--max-warnings 0); the existing findings
+# were cleared in issue #81.
 name: Lint all workspaces
 
 on:
@@ -11,6 +12,11 @@ on:
       - "scripts/lint-workspaces.mjs"
       - "infrastructure/eslint.config.mjs"
       - ".github/workflows/lint-all-workspaces.yml"
+      - "infrastructure/package.json"
+      - "infrastructure/package-lock.json"
+      - "infrastructure/tsconfig*.json"
+      - "infrastructure/common/**"
+      - "infrastructure/workspaces/**"
 
 concurrency:
   group: lint-all-${{ github.ref }}
@@ -25,6 +31,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -35,15 +43,32 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: infrastructure
 
-      - name: Lint
+      - name: Choose what to lint
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "args=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          base=$(git merge-base "origin/$BASE_REF" HEAD)
+          if git diff --name-only "$base" HEAD | grep -qE '^(infrastructure/(eslint\.config\.mjs|package(-lock)?\.json|tsconfig[^/]*\.json|common/)|scripts/lint-workspaces\.mjs|\.github/workflows/lint-all-workspaces\.yml)'; then
+            # The ESLint setup, dependencies or common/ changed: lint everything.
+            echo "args=" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=--changed origin/$BASE_REF" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lint common/
+        working-directory: infrastructure
+        run: npx eslint common --max-warnings 0
+
+      - name: Lint workspaces
         run: |
           set +e
-          node scripts/lint-workspaces.mjs > lint.log 2>&1
+          node scripts/lint-workspaces.mjs ${{ steps.scope.outputs.args }} > lint.log 2>&1
           code=$?
           cat lint.log
           { echo '```'; tail -n 4 lint.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$code" -eq 1 ]; then
-            echo "::warning::ESLint reported findings. See the log."
-            exit 0
-          fi
           exit "$code"
