@@ -10,6 +10,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```
                          ┌──────────────────────────────── SNS topic (CMK: TopicKey) ─────────────────────┐
   producer ── Publish ──▶│ <project>-<env>-fanout   (or ...-fanout.fifo)                                  │
