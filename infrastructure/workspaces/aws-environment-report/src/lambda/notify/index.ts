@@ -5,12 +5,14 @@ import { ReportSummary, slackPayload, teamsPayload } from './payload';
 
 const secrets = new SecretsManagerClient({});
 
+/** Result of the notify step: how many webhooks were sent, failed or skipped (and why). */
 export interface NotifyOutput {
   readonly sent: number;
   readonly failed: number;
   readonly skipped: string[];
 }
 
+/** Posts the summary to one webhook in the format of its service; throws on a non-2xx response. */
 async function post(target: WebhookTarget, summary: ReportSummary): Promise<void> {
   const body = target.type === 'slack' ? slackPayload(summary) : teamsPayload(summary);
   const res = await fetch(target.url, {

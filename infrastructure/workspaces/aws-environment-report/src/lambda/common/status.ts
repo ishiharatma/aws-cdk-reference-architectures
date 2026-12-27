@@ -15,6 +15,7 @@ const DISABLED_NAMES = new Set([
   'NoSuchConfigurationRecorderException',
 ]);
 
+/** Status and message derived from an AWS SDK error. */
 export interface ClassifiedError {
   readonly status: SourceStatus;
   readonly message: string;

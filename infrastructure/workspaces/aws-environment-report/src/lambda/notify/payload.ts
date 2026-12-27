@@ -20,6 +20,7 @@ export interface ReportSummary {
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
+/** Formats an amount with two decimals ($ prefix for USD). */
 function money(n: number, currency: string): string {
   return `${currency === 'USD' ? '$' : ''}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

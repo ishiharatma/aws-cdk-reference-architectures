@@ -22,6 +22,7 @@ const SKIPPED_TYPES = new Set([
 const EXPRESSION =
   'SELECT resourceId, resourceName, resourceType, arn, awsRegion, availabilityZone, configuration, tags';
 
+/** One resource as returned by the AWS Config advanced query. */
 export interface ConfigItem {
   resourceId: string;
   resourceName?: string;
@@ -33,6 +34,10 @@ export interface ConfigItem {
   tags?: { key: string; value: string }[];
 }
 
+/**
+ * Collects the recorded resources of one region, with the region status
+ * (DISABLED when no configuration recorder is running).
+ */
 async function collectRegion(
   region: string
 ): Promise<{ result: RegionResult; items: ConfigItem[] }> {
