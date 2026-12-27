@@ -5,6 +5,7 @@ import { pascalCase } from "change-case-commonjs";
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link SqsLambdaFirehoseStage}. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -18,6 +19,7 @@ export interface StageProps extends cdk.StageProps {
  * 
  */
 export class SqsLambdaFirehoseStage extends cdk.Stage {
+  /** Creates the SqsLambdaFirehose stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

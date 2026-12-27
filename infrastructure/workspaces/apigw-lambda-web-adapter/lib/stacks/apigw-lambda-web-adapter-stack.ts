@@ -8,6 +8,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link ApigwLambdaWebAdapterStack}. */
 interface StackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,9 @@ interface StackProps extends cdk.StackProps {
  * unchanged on Lambda, Fargate, or a local `node` process.
  */
 export class ApigwLambdaWebAdapterStack extends cdk.Stack {
+  /**
+   * Creates the DynamoDB table, the Express Lambda with the Web Adapter layer, and the REST API in front of it.
+   */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -87,7 +91,7 @@ export class ApigwLambdaWebAdapterStack extends cdk.Stack {
         READINESS_CHECK_PATH: '/health',
       },
     });
-    todosTable.grantReadWriteData(webAdapterHandler);
+    todosTable.grants.readWriteData(webAdapterHandler);
 
     const accessLogGroup = new logs.LogGroup(this, 'TodosApiAccessLogs', {
       retention: logs.RetentionDays.ONE_WEEK,

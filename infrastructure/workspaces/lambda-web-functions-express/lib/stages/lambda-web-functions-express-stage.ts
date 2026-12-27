@@ -24,6 +24,7 @@ export interface StageProps extends cdk.StageProps {
  * share the Web ACL.
  */
 export class LambdaWebFunctionsExpressStage extends cdk.Stage {
+  /** Creates the WAF stack and the L1 and L2 main stacks that share its Web ACL. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

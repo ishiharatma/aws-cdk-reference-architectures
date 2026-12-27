@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { EventbridgeCustomBusStack } from 'lib/stacks/eventbridge-custom-bus-stack';
 
+/** Properties for {@link EventbridgeCustomBusStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Stage that deploys the {@link EventbridgeCustomBusStack} for one environment. */
 export class EventbridgeCustomBusStage extends cdk.Stage {
+  /** Creates the EventbridgeCustomBus stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

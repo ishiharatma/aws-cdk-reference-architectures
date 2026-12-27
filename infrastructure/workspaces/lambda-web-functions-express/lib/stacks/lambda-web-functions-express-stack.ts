@@ -35,6 +35,10 @@ export class LambdaWebFunctionsExpressStack extends cdk.Stack {
   public readonly webFunction: WebFunction;
   public readonly distribution: cloudfront.IDistribution;
 
+  /**
+   * Creates the DynamoDB table, optional VPC egress, the Web Function, and the CloudFront
+   * distribution (OAC + WAF) with the resource policy that lets it invoke the endpoint.
+   */
   constructor(scope: Construct, id: string, props: LambdaWebFunctionsExpressStackProps) {
     super(scope, id, props);
 

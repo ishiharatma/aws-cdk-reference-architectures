@@ -30,6 +30,9 @@ export class WebFunctionVpcEgress extends Construct {
   /** Version-qualified connector ARN to pass to `serviceConfig.egressNetworkConnectorArn`. */
   public readonly connectorVersionArn: string;
 
+  /**
+   * Creates the egress VPC, the connector security group and operator role, and the network connector.
+   */
   constructor(scope: Construct, id: string, props: WebFunctionVpcEgressProps) {
     super(scope, id);
 

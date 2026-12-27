@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFormation template snapshot 1`] = `
 {
@@ -1100,7 +1100,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::IAM::Policy",
     },
-    "SqsFirehoseFunctionFailureSqsEventSourceSqsLambdaFirehoseStackSqsFirehoseQueueFailureF5279CB2A7F28449": {
+    "SqsFirehoseFunctionFailureSqsEventSourceSqsLambdaFirehoseSqsFirehoseQueueFailureBEAD16A5300C74DD": {
       "Properties": {
         "BatchSize": 5,
         "Enabled": true,
@@ -1212,7 +1212,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
       },
       "Type": "AWS::IAM::Policy",
     },
-    "SqsFirehoseFunctionSqsEventSourceSqsLambdaFirehoseStackSqsFirehoseQueue43C633D16A125D57": {
+    "SqsFirehoseFunctionSqsEventSourceSqsLambdaFirehoseSqsFirehoseQueueB5D1BDFE6E5C5997": {
       "Properties": {
         "BatchSize": 5,
         "Enabled": true,

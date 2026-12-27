@@ -47,6 +47,9 @@ export class LambdaWebFunctionsExpressL2Stack extends cdk.Stack {
   public readonly networkConnector?: lambda.INetworkConnector;
 
   /**
+   * Creates the same architecture as the L1 stack from the L2 `lambda.WebFunction` and
+   * (optional) `NetworkConnector` constructs.
+   *
    * @param scope - Parent construct (the stage)
    * @param id - Construct ID
    * @param props - Stack properties

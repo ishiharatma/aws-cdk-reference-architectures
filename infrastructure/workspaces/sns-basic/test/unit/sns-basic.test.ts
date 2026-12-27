@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { Environment } from '@common/parameters/environments';
@@ -24,7 +23,7 @@ describe("SnsBasicStack", () => {
 
   beforeAll(() => {
     const app = new cdk.App();
-    const stack = new SnsBasicStack(app, "SnsBasicStack", {
+    const stack = new SnsBasicStack(app, "SnsBasic", {
       project: projectName,
       environment: envName,
       env: defaultEnv,

@@ -42,7 +42,7 @@ describe("Stack Snapshot Tests", () => {
   const context = {...baseContext, "aws:cdk:bundling-stacks": [],};
   const app = new cdk.App({ context });
 
-  const stack = new SqsLambdaFirehoseStack(app, "SqsLambdaFirehoseStack", {
+  const stack = new SqsLambdaFirehoseStack(app, "SqsLambdaFirehose", {
     project: projectName,
     environment: envName,
     env: defaultEnv,

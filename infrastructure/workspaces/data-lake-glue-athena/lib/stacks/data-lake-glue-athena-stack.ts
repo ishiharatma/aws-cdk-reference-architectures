@@ -9,6 +9,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link DataLakeGlueAthenaStack}. */
 export interface DataLakeGlueAthenaStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,10 @@ export interface DataLakeGlueAthenaStackProps extends cdk.StackProps {
  *     --crawler--> Data Catalog (curated_orders) --> Athena workgroup (scan limit, enforced encrypted results)
  */
 export class DataLakeGlueAthenaStack extends cdk.Stack {
+  /**
+   * Creates the zone buckets, the Data Catalog database, the crawlers, the ETL job and
+   * workflow, and the Athena workgroup.
+   */
   constructor(scope: Construct, id: string, props: DataLakeGlueAthenaStackProps) {
     super(scope, id, props);
 
@@ -59,8 +64,8 @@ export class DataLakeGlueAthenaStack extends cdk.Stack {
       assumedBy: new iam.ServicePrincipal('glue.amazonaws.com'),
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSGlueServiceRole')],
     });
-    rawBucket.grantRead(glueRole);
-    curatedBucket.grantReadWrite(glueRole);
+    rawBucket.grants.read(glueRole);
+    curatedBucket.grants.readWrite(glueRole);
 
     // ---------------------------------------------------------------------------------------------
     // Crawlers: discover the schema and the dt=... / order_date=... partitions

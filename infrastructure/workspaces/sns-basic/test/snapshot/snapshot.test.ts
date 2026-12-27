@@ -37,7 +37,7 @@ const envParams = params[envName];
 describe("Stack Snapshot Tests", () => {
   const app = new cdk.App();
 
-  const stack = new SnsBasicStack(app, "SnsBasicStack", {
+  const stack = new SnsBasicStack(app, "SnsBasic", {
     project: projectName,
     environment: envName,
     env: defaultEnv,

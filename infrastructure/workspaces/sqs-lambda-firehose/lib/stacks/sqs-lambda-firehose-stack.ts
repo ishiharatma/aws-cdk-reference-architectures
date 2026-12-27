@@ -15,6 +15,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as cloudwatchActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import * as cw from 'aws-cdk-lib/aws-cloudwatch';
 
+/** Properties for {@link SqsLambdaFirehoseStack}. */
 export interface SqsLambdaFirehoseStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -22,7 +23,11 @@ export interface SqsLambdaFirehoseStackProps extends cdk.StackProps {
   readonly params: EnvParams;
 }
 
+/** SQS -> Lambda -> Amazon Data Firehose -> S3 pipeline, with a failure queue and alarms. */
 export class SqsLambdaFirehoseStack extends cdk.Stack {
+  /**
+   * Creates the queues, the processing Lambda functions, the Firehose stream with its bucket, and the alarms.
+   */
   constructor(scope: Construct, id: string, props: SqsLambdaFirehoseStackProps) {
     super(scope, id, props);
 
@@ -217,7 +222,7 @@ export class SqsLambdaFirehoseStack extends cdk.Stack {
       maxEventAge: lambdaFunctionParams.maxEventAge,
     });
     // Grant the Lambda function permissions to read from the SQS queue
-    queue.grantConsumeMessages(lambdaFunction);
+    queue.grants.consumeMessages(lambdaFunction);
     // Set the Lambda function to be triggered by messages in the SQS queue
     lambdaFunction.addEventSource(new lambdaEventSources.SqsEventSource(queue,{
       batchSize: sqsLambdaIntegrationParams.eventSourceParams.batchSize || defaultLambdaEventSourceConfig.batchSize,
@@ -227,7 +232,7 @@ export class SqsLambdaFirehoseStack extends cdk.Stack {
       maxConcurrency: sqsLambdaIntegrationParams.eventSourceParams.maxConcurrency || defaultLambdaEventSourceConfig.maxConcurrency,
     }));
     // Grant the Lambda function permissions to put records into the Firehose delivery stream
-    firehoseDeliveryStream.grantPutRecords(lambdaFunction);
+    firehoseDeliveryStream.grants.putRecords(lambdaFunction);
 
     // Create a Lambda function for failures
     const lambdaFunctionFailure = new pytonLambda.PythonFunction(this, 'SqsFirehoseFunctionFailure', {
@@ -261,7 +266,7 @@ export class SqsLambdaFirehoseStack extends cdk.Stack {
       deadLetterQueue: lambdaFunctionParams.deadLetterQueue,
       maxEventAge: lambdaFunctionParams.maxEventAge,
     });
-    queueFailure.grantSendMessages(lambdaFunctionFailure);
+    queueFailure.grants.sendMessages(lambdaFunctionFailure);
     // Set the Lambda function to be triggered by messages in the SQS queue
     lambdaFunctionFailure.addEventSource(new lambdaEventSources.SqsEventSource(queueFailure,{
       batchSize: sqsLambdaIntegrationParams.eventSourceParams.batchSize || defaultLambdaEventSourceConfig.batchSize,

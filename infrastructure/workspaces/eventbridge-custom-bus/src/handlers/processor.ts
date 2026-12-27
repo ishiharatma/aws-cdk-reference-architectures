@@ -4,6 +4,7 @@ import type { EventBridgeEvent } from 'aws-lambda';
 const ddb = new DynamoDBClient({});
 const TABLE_NAME = process.env.TABLE_NAME ?? '';
 
+/** `detail` of an `OrderPlaced` event published on the orders bus. */
 interface OrderDetail {
   orderId: string;
   amount: number;
