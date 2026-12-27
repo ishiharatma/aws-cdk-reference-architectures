@@ -6,6 +6,7 @@ import { EnvParams } from "parameters/environments";
 
 import { EcrConstruct } from '@common/constructs/ecr';
 
+/** Properties for the ECR stack. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -14,9 +15,14 @@ export interface StackProps extends cdk.StackProps {
     readonly isBootstrapMode: boolean;
     readonly commitHash: string;
 }
+/** ECR stack: one repository per container in the ECR configuration. */
 export class EcrStack extends cdk.Stack {
   public readonly repositories: Record<string, EcrConstruct> = {}
 
+  /**
+   * Checks that every ECR key has a matching container definition, then creates the repositories
+   * (building and pushing the images in bootstrap mode).
+   */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -35,7 +41,7 @@ export class EcrStack extends cdk.Stack {
     // Validate all container definitions exist
     taskDefinitions.forEach((taskDef) => {
       ecrKeys.forEach((key) => {
-        if (!taskDef.containerDefinitions.hasOwnProperty(key)) {
+        if (!Object.hasOwn(taskDef.containerDefinitions, key)) {
           throw new Error(
             `Container definition for ECR key '${key}' not found in task definition. ` +
             `Available containers: ${Object.keys(taskDef.containerDefinitions).join(', ')}`
