@@ -4,16 +4,18 @@ import * as autoscaling from 'aws-cdk-lib/aws-autoscaling';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for the application stack. The VPC and Aurora resources come from the base stack. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly isAutoDeleteObject: boolean;
     readonly vpc: ec2.IVpc;
-    readonly auroraCluster: rds.DatabaseCluster;
-    readonly auroraSecret: rds.DatabaseSecret;
+    readonly auroraCluster: rds.IDatabaseCluster;
+    readonly auroraSecret: secretsmanager.ISecret;
 }
 
 /**
@@ -35,10 +37,11 @@ export interface AppStackProps extends cdk.StackProps {
  * without hard-coding instance IDs or ASG names.
  */
 export class AppStack extends cdk.Stack {
-    public readonly asg: autoscaling.AutoScalingGroup;
-    public readonly nlb: elbv2.NetworkLoadBalancer;
+    public readonly asg: autoscaling.IAutoScalingGroup;
+    public readonly nlb: elbv2.INetworkLoadBalancer;
     public readonly targetGroup: elbv2.NetworkTargetGroup;
 
+    /** Creates the EC2 security group, the Auto Scaling group, the Network Load Balancer and its target group. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
@@ -102,7 +105,7 @@ export class AppStack extends cdk.Stack {
 
         // --- Auto Scaling Group (2 AZs) ---
 
-        this.asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
+        const asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
             vpc: props.vpc,
             instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL),
             machineImage: ec2.MachineImage.latestAmazonLinux2023(),
@@ -130,6 +133,7 @@ export class AppStack extends cdk.Stack {
                 },
             ],
         });
+        this.asg = asg;
 
         // Tag instances for FIS targeting (G-4)
         cdk.Tags.of(this.asg).add('fis-target', 'app-instance');
@@ -178,7 +182,7 @@ export class AppStack extends cdk.Stack {
             defaultTargetGroups: [this.targetGroup],
         });
 
-        this.asg.attachToNetworkTargetGroup(this.targetGroup);
+        asg.attachToNetworkTargetGroup(this.targetGroup);
 
         // --- Outputs ---
 

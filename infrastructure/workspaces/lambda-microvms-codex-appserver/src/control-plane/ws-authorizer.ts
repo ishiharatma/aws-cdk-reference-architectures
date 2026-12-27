@@ -11,6 +11,7 @@ const verifier = CognitoJwtVerifier.create({
   clientId: process.env.USER_POOL_CLIENT_ID ?? '',
 });
 
+/** Builds the IAM policy the WebSocket authorizer returns for the $connect route. */
 function policy(principalId: string, effect: 'Allow' | 'Deny', resource: string, context?: Record<string, string>): APIGatewayAuthorizerResult {
   return {
     principalId,

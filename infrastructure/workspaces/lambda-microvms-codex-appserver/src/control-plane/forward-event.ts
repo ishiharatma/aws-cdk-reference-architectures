@@ -5,6 +5,7 @@ import { deleteConnection, listConnectionsForSession } from './lib/connections-s
 
 const managementClient = new ApiGatewayManagementApiClient({ endpoint: process.env.WEBSOCKET_CALLBACK_URL });
 
+/** One row of the EventsTable, as read from a DynamoDB Streams NewImage. */
 interface EventItem {
   readonly sessionId: string;
   readonly sequence: number;
@@ -12,6 +13,10 @@ interface EventItem {
   readonly event: unknown;
 }
 
+/**
+ * Pushes a newly inserted event to every WebSocket connection watching its session.
+ * Connections API Gateway reports as gone are deleted.
+ */
 async function forwardRecord(record: DynamoDBRecord): Promise<void> {
   if (record.eventName !== 'INSERT' || !record.dynamodb?.NewImage) return;
 

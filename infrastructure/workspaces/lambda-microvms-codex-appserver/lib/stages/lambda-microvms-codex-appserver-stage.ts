@@ -5,6 +5,7 @@ import { pascalCase } from 'change-case-commonjs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for the Codex App Server stage, passed on to both stacks. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,12 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/**
+ * Codex App Server stage: deploys the stack twice, once with the L1 egress connector
+ * and once with the NetworkConnector L2, side by side for comparison.
+ */
 export class LambdaMicrovmsCodexAppserverStage extends cdk.Stage {
+  /** Creates the L1 and L2 variants of the Codex App Server stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

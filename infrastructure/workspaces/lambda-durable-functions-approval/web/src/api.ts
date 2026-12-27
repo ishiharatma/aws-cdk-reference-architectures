@@ -22,6 +22,7 @@ export interface RequestView {
   readonly fulfillmentId?: string;
 }
 
+/** HTTP status and parsed body (or raw text when not JSON) of an API call. */
 export interface ApiResult<T = unknown> {
   readonly status: number;
   readonly body: T;
@@ -37,6 +38,7 @@ export class ApprovalApi {
   private cached?: CognitoIdentityCredentials;
   private readonly base: URL;
 
+  /** Sets up the Cognito identity pool credential provider and the SigV4 signer for the API. */
   constructor(config: AppConfig, session: Session) {
     this.base = new URL(config.apiUrl);
     this.provider = fromCognitoIdentityPool({
@@ -71,6 +73,7 @@ export class ApprovalApi {
     return (await this.credentials()).identityId;
   }
 
+  /** Sends a SigV4-signed request to the API and returns its status and body. */
   async send<T = unknown>(
     method: 'GET' | 'POST',
     path: string,

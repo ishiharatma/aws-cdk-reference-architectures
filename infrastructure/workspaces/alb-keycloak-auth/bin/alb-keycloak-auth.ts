@@ -21,11 +21,10 @@ const defaultEnv = {
   region: process.env.CDK_DEFAULT_REGION,
 };
 
-if (!params[envName]) {
+const envParams = params[envName];
+if (!envParams) {
   throw new Error(`No parameters found for environment: ${envName}`);
 }
-
-const envParams = params[envName]!;
 
 validateDeployment(pjName, envName, envParams.accountId);
 

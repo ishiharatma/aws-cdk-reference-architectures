@@ -34,6 +34,10 @@ export class PlatformStack extends cdk.Stack {
   /** Cluster associations; services must be created after them and deleted before them. */
   readonly associations: cdk.CfnResource[];
 
+  /**
+   * Creates the VPC, the cluster, the gateway infrastructure role, the Web ACL and access log
+   * bucket of the public gateway, both gateways and their cluster associations.
+   */
   constructor(scope: Construct, id: string, props: PlatformStackProps) {
     super(scope, id, props);
     const { params } = props;

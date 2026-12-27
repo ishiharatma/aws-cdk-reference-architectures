@@ -5,6 +5,7 @@ import type {
 } from '@aws-sdk/client-bedrock-agent-runtime';
 import { RetrieveAndGenerateCommand, RetrieveCommand } from '@aws-sdk/client-bedrock-agent-runtime';
 
+/** Knowledge base and retrieval settings, read from the Lambda environment variables. */
 export interface RagConfig {
   readonly knowledgeBaseId: string;
   /** ARN of the generation model or inference profile. */
@@ -14,6 +15,7 @@ export interface RagConfig {
   readonly filterAttribute: string;
 }
 
+/** A validated question request. */
 export interface AskRequest {
   readonly question: string;
   /** Value of the filter attribute; only chunks of documents with this value are retrieved. */
@@ -23,6 +25,7 @@ export interface AskRequest {
   readonly maxResults?: number;
 }
 
+/** One retrieved chunk returned with an answer: its source document, text, score and metadata. */
 export interface Citation {
   readonly source: string;
   readonly text: string;
@@ -30,6 +33,7 @@ export interface Citation {
   readonly metadata: Record<string, unknown>;
 }
 
+/** The generated answer, the session ID to continue the conversation, and the citations. */
 export interface AskResponse {
   readonly answer: string;
   readonly sessionId?: string;
@@ -80,6 +84,7 @@ const toCitation = (r: KnowledgeBaseRetrievalResult): Citation => ({
 
 /** Question answering and plain retrieval over a knowledge base. The client is injected so tests can fake it. */
 export class Rag {
+  /** Takes the Bedrock Agent Runtime client (or a fake) and the knowledge base settings. */
   constructor(private readonly client: Pick<BedrockAgentRuntimeClient, 'send'>, private readonly config: RagConfig) {}
 
   /** Retrieve the best chunks and let the model answer from them, with the chunks returned as citations. */

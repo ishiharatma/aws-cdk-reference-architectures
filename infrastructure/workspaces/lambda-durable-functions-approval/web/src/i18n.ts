@@ -1,3 +1,4 @@
+/** UI languages. */
 export type Lang = 'en' | 'ja';
 
 const LANG_KEY = 'ldf-demo-lang';
@@ -113,6 +114,7 @@ const messages: Record<Lang, Record<string, string>> = {
   },
 };
 
+/** The saved language, or the browser language when none is saved. */
 function currentLang(): Lang {
   try {
     const saved = localStorage.getItem(LANG_KEY);
@@ -133,6 +135,7 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
 }
 
+/** Save the other language as the UI language (applied on the next page load). */
 export function toggleLanguage(): void {
   try {
     localStorage.setItem(LANG_KEY, lang === 'ja' ? 'en' : 'ja');

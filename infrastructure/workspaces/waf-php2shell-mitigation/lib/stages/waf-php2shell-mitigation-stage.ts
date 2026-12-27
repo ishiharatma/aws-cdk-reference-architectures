@@ -19,6 +19,7 @@ export interface StageProps extends cdk.StageProps {
 
 /** Deploys the CloudFront WAF stack (us-east-1) and the main stack. */
 export class WafPhp2ShellMitigationStage extends cdk.Stage {
+  /** Creates the CloudFront WAF stack in us-east-1 and the main stack that uses its Web ACL. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

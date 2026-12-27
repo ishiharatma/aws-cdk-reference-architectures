@@ -1455,7 +1455,7 @@ exports[`Stack Snapshot Tests Complete CloudFormation template snapshot 1`] = `
         ],
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-123456789012-ap-northeast-1",
-          "S3Key": "aa8742b450c26779301a2e77b918fbffdc6f6021b315d4df14442e4b4ad9c081.zip",
+          "S3Key": "c342ece26750b19e29951dcb7bfd4158300d0008adeafad4f683891594548f95.zip",
         },
         "Description": "Remediates Security Hub findings: S3 public access, open SSH/RDP, compromised EC2 instances",
         "Environment": {

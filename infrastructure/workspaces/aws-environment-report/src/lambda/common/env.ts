@@ -1,3 +1,4 @@
+/** Returns the environment variable, or throws when it is unset or empty. */
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (value === undefined || value === '') {
@@ -6,6 +7,7 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+/** Regions to collect from, read from the comma-separated TARGET_REGIONS variable. */
 export function targetRegions(): string[] {
   return requireEnv('TARGET_REGIONS')
     .split(',')
@@ -25,6 +27,7 @@ export function curLocation(): { bucket: string; prefix: string; exportName: str
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** Returns the value when it is a YYYY-MM month string, otherwise throws. */
 export function assertMonth(month: unknown): string {
   if (typeof month !== 'string' || !MONTH_PATTERN.test(month)) {
     throw new Error(`targetMonth must be YYYY-MM, got ${JSON.stringify(month)}`);

@@ -11,6 +11,7 @@ import { AlbConstruct } from '@common/constructs/alb';
 import { EcrConstruct } from '@common/constructs/ecr';
 import { EcsFargateConstruct } from '@common/constructs/ecs/ecs-fargate';
 
+/** Properties for the ECS Fargate + ALB stack. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -26,10 +27,12 @@ export interface StackProps extends cdk.StackProps {
     readonly hostedZoneId?: string;
     readonly domainName?: string;
 }
+/** Application stack: the ALB and the ECS Fargate services behind it. */
 export class EcsFargateAlbStack extends cdk.Stack {
   public readonly loadBalancer: elbv2.IApplicationLoadBalancer;
   public readonly ecsServices: ecs.IFargateService[] = [];
 
+  /** Creates the ACM certificate (when a domain is given), the ALB and the ECS Fargate services. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

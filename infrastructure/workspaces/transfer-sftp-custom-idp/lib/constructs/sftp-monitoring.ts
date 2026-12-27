@@ -9,6 +9,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { MonitoringParams } from 'parameters/environments';
 
+/** Properties for the SFTP monitoring construct. */
 export interface SftpMonitoringProps {
   readonly alarmPrefix: string;
   readonly params: MonitoringParams;
@@ -29,6 +30,7 @@ export class SftpMonitoring extends Construct {
   public readonly namespace: string;
   private readonly props: SftpMonitoringProps;
 
+  /** Creates the encrypted SNS topic with its email subscriptions and the log based alarms. */
   constructor(scope: Construct, id: string, props: SftpMonitoringProps) {
     super(scope, id);
     this.props = props;
@@ -122,6 +124,10 @@ export class SftpMonitoring extends Construct {
     alarm.addAlarmAction(new cwActions.SnsAction(this.topic));
   }
 
+  /**
+   * Creates a metric filter that counts log events matching `pattern`, and an alarm on its
+   * sum per period that notifies the topic.
+   */
   private logAlarm(
     id: string, logGroup: logs.ILogGroup, pattern: string, metricName: string,
     threshold: number, period: cdk.Duration, description: string,

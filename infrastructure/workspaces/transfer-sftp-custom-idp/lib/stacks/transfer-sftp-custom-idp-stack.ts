@@ -13,6 +13,7 @@ import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'parameters/environments';
 import { SftpMonitoring } from 'lib/constructs/sftp-monitoring';
 
+/** Properties for the Transfer Family SFTP custom IdP stack. */
 export interface TransferSftpCustomIdpStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -23,8 +24,13 @@ export interface TransferSftpCustomIdpStackProps extends cdk.StackProps {
 /** Sort-key value of the user items. Matches the provider name used by the AWS custom IdP solution. */
 export const IDENTITY_PROVIDER_KEY = 'publickeys';
 
+/** Transfer Family SFTP server with a Lambda custom identity provider backed by a DynamoDB user table. */
 export class TransferSftpCustomIdpStack extends cdk.Stack {
 
+  /**
+   * Creates the user table, data bucket, IdP Lambda, logging, monitoring, the server (or the
+   * controller that creates it on demand), the shared access role and the admin policy.
+   */
   constructor(scope: Construct, id: string, props: TransferSftpCustomIdpStackProps) {
     super(scope, id, props);
 

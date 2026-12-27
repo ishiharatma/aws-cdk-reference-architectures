@@ -5,6 +5,7 @@ import { VpcConfig } from '@common/types';
 
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for the base stack: VPC settings and the IPs allowed to reach the ALB. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -14,11 +15,16 @@ export interface StackProps extends cdk.StackProps {
     readonly allowedIpsforAlb?: string[];
     readonly ports?: number[];
 }
+/** Base stack: the VPC and the security groups of the ALB and the ECS tasks. */
 export class BaseStack extends cdk.Stack {
   public readonly vpc: VpcConstruct;
-  public readonly ecsSecurityGroup: cdk.aws_ec2.SecurityGroup;
-  public readonly albSecurityGroup: cdk.aws_ec2.SecurityGroup;
+  public readonly ecsSecurityGroup: cdk.aws_ec2.ISecurityGroup;
+  public readonly albSecurityGroup: cdk.aws_ec2.ISecurityGroup;
 
+  /**
+   * Creates the VPC, the ALB security group (HTTPS when a hosted zone is given, else HTTP)
+   * and the ECS security group that accepts traffic from the ALB.
+   */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     // Create VPC

@@ -16,15 +16,18 @@ const defaultEnv = {
 const projectName = 'fis-chaos';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) {
+const testParams = params[envName];
+if (!testParams) {
     throw new Error(`No parameters found for environment: ${envName}`);
 }
-const envParams = params[envName]!;
+// Narrowed to EnvParams, so the helper functions below can use it directly.
+const envParams = testParams;
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Builds the base, application and FIS stacks in a new app, with stack ids prefixed by `appId`. */
 function makeStacks(appId: string) {
     const app = new cdk.App();
 
@@ -69,6 +72,7 @@ function makeStacks(appId: string) {
 // Suppression helpers
 // ---------------------------------------------------------------------------
 
+/** cdk-nag suppressions for the base stack. */
 function suppressBaseStack(stack: BaseStack): void {
     const p = `/${stack.stackName}`;
 
@@ -148,6 +152,7 @@ function suppressBaseStack(stack: BaseStack): void {
     );
 }
 
+/** cdk-nag suppressions for the application stack. */
 function suppressAppStack(stack: AppStack): void {
     const p = `/${stack.stackName}`;
 
@@ -273,6 +278,7 @@ function suppressAppStack(stack: AppStack): void {
     );
 }
 
+/** cdk-nag suppressions for the FIS stack. */
 function suppressFisStack(stack: FisStack): void {
     // FIS log delivery requires broad CloudWatch Logs management permissions.
     // ECS/ALB monitoring actions (DescribeServices, DescribeClusters, etc.) cannot be scoped to a resource.

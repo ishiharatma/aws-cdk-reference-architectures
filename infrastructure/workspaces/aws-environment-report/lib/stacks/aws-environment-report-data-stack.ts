@@ -7,6 +7,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { DEFAULT_WEBHOOK_SECRET } from 'src/lambda/common/webhook-config';
 
+/** Properties for the data stack. */
 export interface AwsEnvironmentReportDataStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -33,6 +34,7 @@ export class AwsEnvironmentReportDataStack extends cdk.Stack {
   public readonly key: kms.IKey;
   public readonly webhookSecret: secretsmanager.ISecret;
 
+  /** Creates the KMS key, the report bucket with its lifecycle rules and the webhook secret. */
   constructor(scope: Construct, id: string, props: AwsEnvironmentReportDataStackProps) {
     super(scope, id, props);
 

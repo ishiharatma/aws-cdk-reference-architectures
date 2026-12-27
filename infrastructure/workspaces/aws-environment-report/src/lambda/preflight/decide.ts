@@ -1,6 +1,8 @@
+/** State of the CUR data for the target month, as found by the preflight check. */
 export type CurState =
   'UNCHECKED' | 'NOT_CONFIGURED' | 'NO_DATA' | 'NOT_FINALIZED' | 'FINALIZED' | 'ERROR';
 
+/** Facts the run/skip decision is based on. */
 export interface DecisionInput {
   readonly alreadyBuilt: boolean;
   readonly force: boolean;
@@ -9,6 +11,7 @@ export interface DecisionInput {
   readonly finalizeDeadlineDay: number;
 }
 
+/** Whether to build the report now, and whether its cost figures are provisional. */
 export interface Decision {
   readonly action: 'RUN' | 'SKIP';
   readonly provisional: boolean;

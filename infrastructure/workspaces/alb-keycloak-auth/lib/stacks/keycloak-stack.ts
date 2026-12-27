@@ -11,6 +11,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { KeycloakEcsConfig } from 'parameters/environments';
 
+/** Properties for the Keycloak stack: network, database connection and Keycloak settings. */
 export interface KeycloakStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -18,8 +19,8 @@ export interface KeycloakStackProps extends cdk.StackProps {
   readonly vpc: ec2.IVpc;
   readonly albSg: ec2.ISecurityGroup;
   readonly keycloakEcsSg: ec2.ISecurityGroup;
-  readonly auroraCluster: rds.DatabaseCluster;
-  readonly auroraSecret: rds.DatabaseSecret;
+  readonly auroraCluster: rds.IDatabaseCluster;
+  readonly auroraSecret: secretsmanager.ISecret;
   /** Database name inside the Aurora cluster (the L2 construct doesn't expose this back as a property). */
   readonly databaseName: string;
   readonly keycloakConfig: KeycloakEcsConfig;
@@ -42,12 +43,13 @@ export interface KeycloakStackProps extends cdk.StackProps {
  *   3. (Optional) Configure SAML IdP via scripts/saml-setup.sh
  */
 export class KeycloakStack extends cdk.Stack {
-  public readonly alb: elbv2.ApplicationLoadBalancer;
+  public readonly alb: elbv2.IApplicationLoadBalancer;
   /** Base URL for Keycloak (http or https depending on cert availability). */
   public readonly keycloakBaseUrl: string;
   /** Keycloak admin credentials secret (auto-generated). */
-  public readonly adminSecret: secretsmanager.Secret;
+  public readonly adminSecret: secretsmanager.ISecret;
 
+  /** Creates the admin credentials secret, the Keycloak ALB and the Keycloak service on ECS Fargate. */
   constructor(scope: Construct, id: string, props: KeycloakStackProps) {
     super(scope, id, props);
 

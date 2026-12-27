@@ -22,6 +22,7 @@ import { defaultControlPlaneConfig, defaultMicrovmImageConfig } from 'lib/types'
 /** Which construct level builds the MicroVM egress network connector. */
 export type NetworkConnectorImpl = 'l1' | 'l2';
 
+/** Properties for the Codex App Server stack. */
 interface StackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -63,6 +64,10 @@ interface StackProps extends cdk.StackProps {
  * traffic.
  */
 export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
+  /**
+   * Creates the MicroVM image, the egress network connector, the DynamoDB tables, the
+   * HTTP and WebSocket control plane APIs and their Lambda functions.
+   */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -243,7 +248,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
     openAiApiKeySecret.grantRead(executionRole);
     // The in-VM Event Handler writes every codex app-server output line
     // here directly using this role's injected credentials.
-    eventsTable.grantWriteData(executionRole);
+    eventsTable.grants.writeData(executionRole);
 
     const microvmImageLogGroup = new logs.LogGroup(this, 'MicrovmImageLogGroup', {
       logGroupName: `/lambda-microvms/${namePrefix}-image`,
@@ -254,7 +259,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
     // confirmed by a real deploy: the image build failed ("did not
     // stabilize") and the configured log group had no log streams at all,
     // because buildRole was never granted permission to write to it.
-    microvmImageLogGroup.grantWrite(buildRole);
+    microvmImageLogGroup.grants.write(buildRole);
 
     const microvmImage = new lambda.CfnMicrovmImage(this, 'CodexAppServerImage', {
       name: microvmImageParams.name
@@ -413,7 +418,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
           removalPolicy,
         }),
       });
-      sessionsTable.grantReadWriteData(fn);
+      sessionsTable.grants.readWriteData(fn);
       fn.addToRolePolicy(microvmDataPlanePolicy);
       controlPlaneFunctions.push(fn);
       return fn;
@@ -422,7 +427,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
     const createSessionFn = makeControlPlaneFunction('CreateSessionFunction', 'create-session.ts');
     // RunMicrovmRequest.executionRoleArn requires the caller to be able to
     // pass that role to the Lambda MicroVMs service.
-    executionRole.grantPassRole(createSessionFn.grantPrincipal);
+    executionRole.grants.passRole(createSessionFn.grantPrincipal);
     // RunMicrovmRequest.egressNetworkConnectors requires an analogous
     // "pass" grant for the network connector itself -- confirmed by a real
     // AccessDeniedException naming lambda:PassNetworkConnector as the
@@ -452,7 +457,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
     // Handler) instead of calling the MicroVM data plane, so it keeps
     // working after a session's MicroVM is SUSPENDED or terminated.
     const getEventsFn = makeControlPlaneFunction('GetEventsFunction', 'get-events.ts');
-    eventsTable.grantReadData(getEventsFn);
+    eventsTable.grants.readData(getEventsFn);
 
     const authorizer = new apigwv2Authorizers.HttpUserPoolAuthorizer('SessionsAuthorizer', userPool, {
       userPoolClients: [userPoolClient],
@@ -548,8 +553,8 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
         removalPolicy,
       }),
     });
-    sessionsTable.grantReadData(wsConnectFn);
-    connectionsTable.grantWriteData(wsConnectFn);
+    sessionsTable.grants.readData(wsConnectFn);
+    connectionsTable.grants.writeData(wsConnectFn);
 
     const wsDisconnectFn = new lambdaNodejs.NodejsFunction(this, 'WsDisconnectFunction', {
       runtime: lambda.Runtime.NODEJS_22_X,
@@ -566,7 +571,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
         removalPolicy,
       }),
     });
-    connectionsTable.grantReadWriteData(wsDisconnectFn);
+    connectionsTable.grants.readWriteData(wsDisconnectFn);
 
     const webSocketApi = new apigwv2.WebSocketApi(this, 'WebSocketApi', {
       apiName: `${namePrefix}-events-ws`,
@@ -607,7 +612,7 @@ export class LambdaMicrovmsCodexAppserverStack extends cdk.Stack {
         removalPolicy,
       }),
     });
-    connectionsTable.grantReadWriteData(forwardEventFn);
+    connectionsTable.grants.readWriteData(forwardEventFn);
     webSocketStage.grantManagementApiAccess(forwardEventFn);
     forwardEventFn.addEventSource(
       new lambdaEventSources.DynamoEventSource(eventsTable, {

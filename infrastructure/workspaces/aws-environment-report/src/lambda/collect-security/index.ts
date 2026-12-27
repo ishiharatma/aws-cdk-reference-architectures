@@ -34,7 +34,9 @@ import {
   labelSeverity,
 } from './normalize';
 
+/** Security source names, as used for the keys of the raw output. */
 type Source = NormalizedFinding['source'];
+/** Collects at most `max` normalized findings of one source in one region. */
 type RegionCollector = (
   region: string,
   max: number
@@ -241,6 +243,10 @@ const COLLECTORS: Record<Source, RegionCollector> = {
   inspector,
 };
 
+/**
+ * Runs one source in every region in parallel; a failed region becomes a status entry
+ * instead of failing the whole source.
+ */
 async function runSource(source: Source, regions: string[], max: number) {
   const perRegion = await Promise.all(
     regions.map(async (region) => {

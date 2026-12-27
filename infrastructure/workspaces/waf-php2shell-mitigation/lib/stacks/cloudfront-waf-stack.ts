@@ -22,6 +22,7 @@ export interface CloudfrontWafStackProps extends cdk.StackProps {
 export class CloudfrontWafStack extends cdk.Stack {
   public readonly webAclArn: string;
 
+  /** Creates the CLOUDFRONT-scoped PHP2Shell Web ACL. */
   constructor(scope: Construct, id: string, props: CloudfrontWafStackProps) {
     super(scope, id, props);
 

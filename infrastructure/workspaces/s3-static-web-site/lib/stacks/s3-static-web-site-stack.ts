@@ -6,6 +6,7 @@ import { EnvParams } from 'parameters/environments';
 import { createAccountRegionalBucket, createAccountRegionalBucketWebSite } from '@common/constructs/s3';
 import * as s3Deployment from 'aws-cdk-lib/aws-s3-deployment';
 
+/** Properties for the S3 static website stack. */
 interface S3StaticWebSiteStackProps extends StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -28,7 +29,9 @@ interface S3StaticWebSiteStackProps extends StackProps {
     readonly allowedIpv6s?: string[];
 }
 
+/** S3 static website stack: a website bucket with optional IP allow lists, and an access log bucket. */
 export class S3StaticWebSiteStack extends cdk.Stack {
+  /** Creates the access log bucket and the website bucket, and uploads the content when a path is given. */
   constructor(scope: Construct, id: string, props: S3StaticWebSiteStackProps) {
     super(scope, id, props);
 

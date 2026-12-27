@@ -8,6 +8,7 @@ import { DatabaseStack } from 'lib/stacks/database-stack';
 import { KeycloakStack } from 'lib/stacks/keycloak-stack';
 import { AppStack } from 'lib/stacks/app-stack';
 
+/** Properties for the ALB + Keycloak stage. */
 export interface AlbKeycloakAuthStageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -36,6 +37,7 @@ export interface AlbKeycloakAuthStageProps extends cdk.StageProps {
  *              Aurora Serverless V2
  */
 export class AlbKeycloakAuthStage extends cdk.Stage {
+  /** Creates the base, database, Keycloak and application stacks and wires their resources together. */
   constructor(scope: Construct, id: string, props: AlbKeycloakAuthStageProps) {
     super(scope, id, props);
 

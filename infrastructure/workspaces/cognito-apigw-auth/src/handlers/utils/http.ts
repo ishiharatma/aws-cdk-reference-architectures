@@ -1,9 +1,11 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 
+/** Builds a Lambda proxy response with a JSON body. */
 export function json(statusCode: number, body: unknown): APIGatewayProxyResult {
   return { statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
+/** JWT claims as API Gateway passes them to the Lambda (all values are strings). */
 export type Claims = Record<string, string | undefined>;
 
 /**

@@ -20,10 +20,10 @@ const defaultEnv = {
     region: process.env.CDK_DEFAULT_REGION,
 };
 
-if (!params[envName]) {
+const envParams = params[envName];
+if (!envParams) {
     throw new Error(`No parameters found for environment: ${envName}`);
 }
-const envParams = params[envName]!;
 
 // Always allow deletion for this chaos-test workspace — it is meant to be
 // provisioned for a test window then torn down, never kept long-running.

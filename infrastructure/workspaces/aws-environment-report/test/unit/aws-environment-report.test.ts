@@ -6,6 +6,7 @@ import { buildStacks, envName, projectName, testParams } from 'test/helpers/stac
 
 const envParams = testParams();
 
+/** Builds both stacks with the given parameters and returns their templates. */
 function synth(p: EnvParams = envParams) {
   const { data, application } = buildStacks({ params: p });
   return { data: Template.fromStack(data), application: Template.fromStack(application) };

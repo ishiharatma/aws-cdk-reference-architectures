@@ -1,11 +1,13 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { AuroraKeycloakConfig } from 'parameters/environments';
 
+/** Properties for the database stack. */
 export interface DatabaseStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -22,9 +24,10 @@ export interface DatabaseStackProps extends cdk.StackProps {
  * the Keycloak ECS task at runtime via ecs.Secret.
  */
 export class DatabaseStack extends cdk.Stack {
-  public readonly cluster: rds.DatabaseCluster;
-  public readonly secret: rds.DatabaseSecret;
+  public readonly cluster: rds.IDatabaseCluster;
+  public readonly secret: secretsmanager.ISecret;
 
+  /** Creates the database credentials secret and the Aurora Serverless v2 cluster. */
   constructor(scope: Construct, id: string, props: DatabaseStackProps) {
     super(scope, id, props);
 

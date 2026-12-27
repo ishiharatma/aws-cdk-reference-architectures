@@ -2,6 +2,7 @@ import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { CurAggregate, CurRow, addRows, emptyAggregate } from './cur-aggregate';
 import { getBytes, s3 } from './s3io';
 
+/** Where the CUR 2.0 data export writes its files. */
 export interface CurLocation {
   readonly bucket: string;
   readonly prefix: string;
@@ -47,6 +48,7 @@ export async function listCurFiles(loc: CurLocation, month: string): Promise<str
   return keys.sort();
 }
 
+/** Reads the given columns of one parquet file into CUR rows. */
 async function readParquetRows(bytes: Uint8Array, columns: string[]): Promise<CurRow[]> {
   // hyparquet is ESM-only; a dynamic import keeps this CommonJS module loadable.
   const { parquetReadObjects } = await import('hyparquet');

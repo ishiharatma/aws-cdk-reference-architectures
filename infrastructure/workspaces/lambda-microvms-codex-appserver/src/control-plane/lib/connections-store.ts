@@ -5,12 +5,14 @@ const ddbClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE_NAME = process.env.CONNECTIONS_TABLE_NAME ?? '';
 const CONNECTION_TTL_HOURS = 24;
 
+/** One WebSocket connection watching a session, keyed by (sessionId, connectionId). */
 export interface ConnectionRecord {
   readonly sessionId: string;
   readonly connectionId: string;
   readonly ownerId: string;
 }
 
+/** Registers a connection, with a TTL so a connection whose $disconnect never arrived expires. */
 export async function putConnection(record: ConnectionRecord): Promise<void> {
   await ddbClient.send(
     new PutCommand({
@@ -54,6 +56,7 @@ export async function findConnectionById(connectionId: string): Promise<Connecti
   return (result.Items ?? [])[0] as ConnectionRecord | undefined;
 }
 
+/** Removes a connection from the ConnectionsTable. */
 export async function deleteConnection(sessionId: string, connectionId: string): Promise<void> {
   await ddbClient.send(
     new DeleteCommand({

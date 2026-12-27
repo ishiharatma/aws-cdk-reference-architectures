@@ -10,6 +10,7 @@ export interface AppConfig {
   readonly approvalTimeoutMinutes: number;
 }
 
+/** Fetch the runtime settings from /config.json. */
 export async function loadConfig(): Promise<AppConfig> {
   const res = await fetch('/config.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(`config.json: HTTP ${res.status}`);
