@@ -1,11 +1,9 @@
 import { Environment, EnvironmentConfig } from "@common/parameters/environments";
 
-/**
- * Environment parameters type
- */
 /** How the Transfer Family server is run. A stopped server is still billed, so "off" means deleted. */
 export type ServerMode = 'always' | 'scheduled' | 'manual';
 
+/** How and when the Transfer Family server runs. */
 export interface ServerLifecycle {
     /**
      * always:    the server is a CloudFormation resource and always runs.
@@ -25,6 +23,7 @@ export interface ServerLifecycle {
     readonly hostKeySecretArn?: string;
 }
 
+/** Alarm and notification settings. */
 export interface MonitoringParams {
     /** Create the alarms and the SNS topic. */
     readonly enabled: boolean;
@@ -41,6 +40,7 @@ export interface MonitoringParams {
     readonly bytesOutThresholdMb: number;
 }
 
+/** Per-environment parameters of the SFTP custom IdP pattern. */
 export interface EnvParams extends EnvironmentConfig {
     /** Transfer Family security policy name (cryptographic algorithm set). */
     readonly securityPolicyName: string;

@@ -7,6 +7,7 @@ import '../parameters';
 
 const envParams = params[Environment.TEST] as EnvParams;
 
+/** Synthesizes the stack with the test parameters, optionally overridden, and returns its template. */
 function build(overrides: Partial<typeof envParams> = {}): Template {
   const app = new cdk.App();
   const stack = new TransferSftpCustomIdpStack(app, 'TestSftp', {
