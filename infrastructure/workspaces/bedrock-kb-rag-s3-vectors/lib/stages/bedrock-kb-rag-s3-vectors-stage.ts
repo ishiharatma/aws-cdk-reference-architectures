@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { BedrockKbRagS3VectorsStack } from 'lib/stacks/bedrock-kb-rag-s3-vectors-stack';
 
+/** Properties for the Bedrock Knowledge Bases RAG stage. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Bedrock Knowledge Bases RAG stage: holds the single RAG stack. */
 export class BedrockKbRagS3VectorsStage extends cdk.Stage {
+  /** Creates the RAG stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
