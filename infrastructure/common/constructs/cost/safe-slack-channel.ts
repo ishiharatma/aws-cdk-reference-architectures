@@ -2,6 +2,10 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as chatbot from 'aws-cdk-lib/aws-chatbot';
 import { Construct } from 'constructs';
 
+/**
+ * Properties for {@link SafeSlackChannelConfiguration}: the standard Slack channel
+ * props with read-only guardrail policies applied by default.
+ */
 export interface SafeSlackChannelConfigurationProps extends Omit<chatbot.SlackChannelConfigurationProps, 'guardrailPolicies'> {
     /**
      * IAM managed policies applied as channel guardrails.
@@ -23,6 +27,7 @@ export interface SafeSlackChannelConfigurationProps extends Omit<chatbot.SlackCh
  * `SlackChannelConfiguration` directly for any notification-only channel.
  */
 export class SafeSlackChannelConfiguration extends chatbot.SlackChannelConfiguration {
+    /** Creates the Slack channel configuration with the guardrail policies applied. */
     constructor(scope: Construct, id: string, props: SafeSlackChannelConfigurationProps) {
         super(scope, id, {
             slackChannelConfigurationName: props.slackChannelConfigurationName,

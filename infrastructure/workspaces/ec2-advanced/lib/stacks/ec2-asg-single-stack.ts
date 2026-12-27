@@ -94,8 +94,6 @@ export class Ec2AsgSingleStack extends cdk.Stack {
 
       // ALB
       this.alb = new AlbConstruct(this, "Alb", {
-        project: props.project,
-        environment: props.environment,
         vpc: props.vpc.vpc,
         securityGroup: albSecurityGroup,
         isALBOpen: false,

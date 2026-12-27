@@ -28,7 +28,7 @@ export interface BudgetsCostAnomalyDetectionBudgetStackProps extends cdk.StackPr
  *   CfnBudget (x2) → SNS Topic → Email subscription(s)
  */
 export class BudgetsCostAnomalyDetectionBudgetStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionBudgetStackProps) {
         super(scope, id, props);

@@ -105,7 +105,7 @@ function buildCostDigestDescriptionExpression(locale: 'ja' | 'en', periodDays: n
  * principal — so no cross-service SNS topic policy is required here.
  */
 export class BudgetsCostAnomalyDetectionCostDigestStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionCostDigestStackProps) {
         super(scope, id, props);

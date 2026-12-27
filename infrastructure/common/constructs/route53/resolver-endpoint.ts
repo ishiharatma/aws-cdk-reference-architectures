@@ -88,13 +88,16 @@ export class ResolverEndpointConstruct extends Construct {
     /** The underlying Resolver endpoint. */
     public readonly endpoint: route53resolver.CfnResolverEndpoint;
     /** Security group attached to the endpoint's network interfaces. */
-    public readonly securityGroup: ec2.SecurityGroup;
+    public readonly securityGroup: ec2.ISecurityGroup;
     /**
      * Static IP addresses assigned to the endpoint, index-aligned with the `subnets` prop.
      * Only populated when `useStaticIps` is true.
      */
     public readonly ipAddresses: string[];
 
+    /**
+     * Creates the endpoint security group (DNS from the allowed CIDRs) and the Resolver endpoint.
+     */
     constructor(scope: Construct, id: string, props: ResolverEndpointConstructProps) {
         super(scope, id);
 

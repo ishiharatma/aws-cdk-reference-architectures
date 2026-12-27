@@ -11,6 +11,7 @@ import { CostAlertTopic } from './cost-alert-topic';
 import { SafeSlackChannelConfiguration } from './safe-slack-channel';
 import { SafeMicrosoftTeamsChannelConfiguration } from './safe-teams-channel';
 
+/** Slack channel (already authorized in AWS Chatbot) that receives the digest. */
 export interface CostDigestSlackParams {
     /** Slack workspace ID authorized in AWS Chatbot */
     readonly workspaceId: string;
@@ -18,6 +19,7 @@ export interface CostDigestSlackParams {
     readonly channelId: string;
 }
 
+/** Microsoft Teams channel (already authorized in AWS Chatbot) that receives the digest. */
 export interface CostDigestTeamsParams {
     /** Microsoft Teams team ID authorized in AWS Chatbot */
     readonly teamId: string;
@@ -27,6 +29,7 @@ export interface CostDigestTeamsParams {
     readonly channelId: string;
 }
 
+/** Properties for {@link CostDigest}. */
 export interface CostDigestProps {
     /** Used to name every resource this construct creates, e.g. `${project}-${environment}-cost-digest` */
     readonly project: string;
@@ -154,9 +157,10 @@ function buildCostDigestDescriptionExpression(locale: 'ja' | 'en', periodDays: n
  * it does not need `CostAlertTopic`'s `allow*Publish` flags.
  */
 export class CostDigest extends Construct {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
     public readonly stateMachine: sfn.IStateMachine;
 
+    /** Creates the topic, chat channel configuration(s), state machine and schedule. */
     constructor(scope: Construct, id: string, props: CostDigestProps) {
         super(scope, id);
 
@@ -270,7 +274,7 @@ export class CostDigest extends Construct {
                 resources: ['*'],
             }),
         );
-        this.topic.grantPublish(stateMachine.role);
+        sns.TopicGrants.fromTopic(this.topic).publish(stateMachine.role);
 
         // -----------------------------------------------------------------------
         // EventBridge Scheduler: triggers the state machine on a cron schedule

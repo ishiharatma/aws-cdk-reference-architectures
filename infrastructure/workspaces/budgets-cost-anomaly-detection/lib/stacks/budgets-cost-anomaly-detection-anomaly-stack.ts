@@ -34,7 +34,7 @@ export interface BudgetsCostAnomalyDetectionAnomalyStackProps extends cdk.StackP
  * conflicting SERVICE monitor of its own.
  */
 export class BudgetsCostAnomalyDetectionAnomalyStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
     public readonly monitorArn: string;
 
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionAnomalyStackProps) {

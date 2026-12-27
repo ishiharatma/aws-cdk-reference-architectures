@@ -10,7 +10,18 @@ export default tseslint.config(
     files: ["**/*.ts"],
   },
   {
-    ignores: ["**/node_modules/**/*", "**/cdk.out/**/*", "**/*.js", "**/*.d.ts", "eslint.config.mjs"],
+    ignores: [
+      "**/node_modules/**/*",
+      "**/cdk.out/**/*",
+      "**/*.js",
+      "**/*.d.ts",
+      "eslint.config.mjs",
+      // Plain ESM scripts and container-image sources (not compiled by any tsconfig)
+      "**/*.mjs",
+      // Temporary / test output directories (gitignored)
+      "**/.tmp/**/*",
+      "**/.cdk-test-out/**/*",
+    ],
   },
   {
     languageOptions: {

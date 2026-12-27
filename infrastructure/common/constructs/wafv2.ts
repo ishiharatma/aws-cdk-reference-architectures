@@ -5,6 +5,7 @@ import { Construct } from 'constructs';
 import { Environment } from "../parameters/environments";
 import { C_RESOURCE } from '../constants';
 
+/** Properties for {@link Wafv2}. */
 interface Wafv2Props {
     readonly project: string;
     readonly environment: Environment;
@@ -12,9 +13,11 @@ interface Wafv2Props {
     readonly snsAlarmTopic?: sns.ITopic;
 }
 
+/** WAFv2 Web ACL with optional logging to S3. */
 export class Wafv2 extends Construct {
     public readonly waf: wafv2.CfnWebACL;
     
+    /** Creates the Web ACL and, when a bucket is given, its logging configuration. */
     constructor(scope: Construct, id: string, props: Wafv2Props) {
         super(scope, id);
         // see: https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_wafregional.CfnWebACL.html

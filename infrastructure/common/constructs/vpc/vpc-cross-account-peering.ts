@@ -4,11 +4,17 @@ import * as cdk from "aws-cdk-lib";
 import * as cr from 'aws-cdk-lib/custom-resources';
 import * as iam from 'aws-cdk-lib/aws-iam';
 
-export interface VpcPeeringProps extends cdk.StackProps {
+/** Properties for {@link CrossAccountVpcPeering}. */
+export interface VpcPeeringProps {
     readonly project: string;
     readonly environment: string;
+    /**
+     * Environment of the requester VPC; its region is used for the peering-connection
+     * API calls made by the custom resource.
+     * @default - the stack's region
+     */
+    readonly env?: cdk.Environment;
     readonly requesterVpc: ec2.IVpc;
-    readonly requesterAccountId: string;
 
     readonly peeringAccountId: string;
     readonly peeringRegion: string;
@@ -21,12 +27,17 @@ export interface VpcPeeringProps extends cdk.StackProps {
     readonly localSecurityGroup?: ec2.ISecurityGroup;
 }
  
+/**
+ * Requester side of a cross-account VPC peering: reads the accepter VPC ID from the
+ * accepter account's SSM parameter, creates the peering connection and its routes.
+ */
 export class CrossAccountVpcPeering extends Construct {
     public readonly vpcPeeringConnection: ec2.CfnVPCPeeringConnection;
     public readonly vpcpeeringConnectionId: string;
     public readonly securityGroup: ec2.ISecurityGroup;
     public readonly peeringSecurityGroup: ec2.ISecurityGroup;
 
+    /** Creates the VPC ID lookup, the peering connection, routes and security groups. */
     constructor(scope: Construct, id: string, props: VpcPeeringProps) {
         super(scope, id);
 

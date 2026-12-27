@@ -55,8 +55,6 @@ export class EcsFargateAlbStack extends cdk.Stack {
     }
     // Create ALB Construct
     const alb = new AlbConstruct(this, 'Alb', {
-      project: props.project,
-      environment: props.environment,
       vpc: props.vpc,
       securityGroup: props.albSecurityGroup,
       isALBOpen: props.isALBOpen,

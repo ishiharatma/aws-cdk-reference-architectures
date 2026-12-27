@@ -51,7 +51,7 @@ export interface BudgetsCostAnomalyDetectionUnifiedStackProps extends cdk.StackP
  *   CfnAnomalySubscription (attached to Stack 2's monitor) ─┘  └─→ AWS Chatbot → Slack (optional)
  */
 export class BudgetsCostAnomalyDetectionUnifiedStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionUnifiedStackProps) {
         super(scope, id, props);

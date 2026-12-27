@@ -1,5 +1,6 @@
 // Common tag definitions
 import * as cdk from 'aws-cdk-lib';
+/** Tags applied to every resource of a workspace. */
 export interface CommonTags {
     Environment: string;
     Project: string;
@@ -9,6 +10,7 @@ export interface CommonTags {
 }
 
 // Log level
+/** Application log levels. */
 export enum LogLevel {
     DEBUG = 'debug',
     INFO = 'info',
@@ -31,9 +33,12 @@ export const allowedAllIpV4AddressRanges = [
 export const allowedCountryCodesJP = [
     "JP",
 ];
+/** A path that starts with `/`, e.g. an SSM parameter name prefix. */
 export type pathPrefix = `/${string}`;
 
+/** An EventBridge six-field cron expression, e.g. `cron(0 0 * * ? *)`. */
 export type cronExpression = `cron(${string} ${string} ${string} ${string} ${string} ${string})`;
+/** Schedule for automatically starting and stopping a resource (EC2, RDS, and so on). */
 export interface startstopSchedulerConfig {
     /**
      * Cron expression for start schedule

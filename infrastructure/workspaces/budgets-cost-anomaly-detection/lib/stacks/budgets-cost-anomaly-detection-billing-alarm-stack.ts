@@ -33,7 +33,7 @@ export interface BudgetsCostAnomalyDetectionBillingAlarmStackProps extends cdk.S
  *   CloudWatch Alarm (AWS/Billing EstimatedCharges) → SNS Topic → Email
  */
 export class BudgetsCostAnomalyDetectionBillingAlarmStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionBillingAlarmStackProps) {
         super(scope, id, props);

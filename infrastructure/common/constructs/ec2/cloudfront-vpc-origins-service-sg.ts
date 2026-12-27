@@ -3,6 +3,7 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct, IDependable } from 'constructs';
 
+/** Properties for looking up the AWS-managed CloudFront VPC origins service security group. */
 export interface CloudFrontVpcOriginsServiceSecurityGroupProps {
     /** The VPC that the VPC origin (and the AWS-managed service SG) was created in */
     readonly vpc: ec2.IVpc;

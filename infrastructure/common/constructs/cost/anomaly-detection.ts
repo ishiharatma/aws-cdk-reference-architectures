@@ -2,6 +2,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as ce from 'aws-cdk-lib/aws-ce';
 import { Construct } from 'constructs';
 
+/** Properties for {@link CostAnomalyDetection}. */
 export interface CostAnomalyDetectionProps {
     /** Prefix used to name the monitor and subscription */
     readonly namePrefix: string;
@@ -58,6 +59,7 @@ export class CostAnomalyDetection extends Construct {
     public readonly monitorArn: string;
     public readonly subscription: ce.CfnAnomalySubscription;
 
+    /** Creates (or reuses) the anomaly monitor and an IMMEDIATE SNS subscription to it. */
     constructor(scope: Construct, id: string, props: CostAnomalyDetectionProps) {
         super(scope, id);
 

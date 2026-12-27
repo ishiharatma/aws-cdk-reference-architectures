@@ -4,6 +4,7 @@ import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cw_actions from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { Construct } from 'constructs';
 
+/** Properties for {@link BillingAlarm}. */
 export interface BillingAlarmProps {
     /** Prefix used to name the alarm */
     readonly alarmNamePrefix: string;
@@ -35,6 +36,7 @@ export interface BillingAlarmProps {
 export class BillingAlarm extends Construct {
     public readonly alarm: cloudwatch.IAlarm;
 
+    /** Creates the EstimatedCharges alarm and wires it to the SNS topic. */
     constructor(scope: Construct, id: string, props: BillingAlarmProps) {
         super(scope, id);
 

@@ -7,6 +7,10 @@
 const ASSET_HASH_PATTERN = /[0-9a-f]{64}(?=\.(?:zip|json))/g;
 const ASSET_HASH_PLACEHOLDER = '0'.repeat(64);
 
+/**
+ * Replaces every asset hash in a synthesized template with a fixed placeholder,
+ * so snapshot tests do not break when only asset contents change.
+ */
 export function normalizeAssetHashes<T>(template: T): T {
   const json = JSON.stringify(template);
   const normalized = json.replace(ASSET_HASH_PATTERN, ASSET_HASH_PLACEHOLDER);

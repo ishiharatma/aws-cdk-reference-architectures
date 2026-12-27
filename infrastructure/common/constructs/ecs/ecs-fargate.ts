@@ -58,7 +58,8 @@ export class EcsFargateConstruct extends Construct {
     public readonly services: ecs.IFargateService[] = [];
 
     /**
-     *
+     * Creates the cluster and, when `createConfig` is given, a task definition and
+     * Fargate service (with optional sidecars, auto scaling and alarms) for each entry.
      */
     constructor(scope: Construct, id: string, props: EcsFargateConstructProps) {
         super(scope, id);
@@ -254,9 +255,14 @@ export class EcsFargateConstruct extends Construct {
                 });
 
                 // Create SSM Parameter for ECS Service (for ecspresso)
+                // The execution role exists because every container pulls from ECR and uses awslogs.
+                const executionRole = taskDef.executionRole;
+                if (!executionRole) {
+                    throw new Error(`Task definition ${serviceId} has no execution role`);
+                }
                 this._createSSMParameter(  
                     props.project, props.environment, props.securityGroups[0], 
-                    taskDef.executionRole!, taskDef.taskRole, service.serviceName,
+                    executionRole, taskDef.taskRole, service.serviceName,
                     props.enableSsmParameterOutput
                 );
 
@@ -538,7 +544,8 @@ export class EcsFargateConstruct extends Construct {
         });
         alarms.push(cpuUtilizationAlarm);
         // Service Available CPU Utilization Alarm
-        const availableCpuUtilizationAlarm = new cw.Alarm(this, 'AvailableCpuUtilizationAlarm', {
+        // Not added to `alarms`, so it has no alarm action (assign it and push it to `alarms` to notify on it).
+        new cw.Alarm(this, 'AvailableCpuUtilizationAlarm', {
             alarmDescription: 'Alarm if Available CPU utilization is less than 0.01% for 5 minutes',
             metric: service.metric('AvailableCpu', {
                 period: cdk.Duration.minutes(5),
@@ -550,7 +557,6 @@ export class EcsFargateConstruct extends Construct {
             comparisonOperator: cw.ComparisonOperator.LESS_THAN_THRESHOLD,
             treatMissingData: cw.TreatMissingData.NOT_BREACHING,
         });
-        //alarms.push(availableCpuUtilizationAlarm);
 
         // Memory Utilization Alarm
         const memoryUtilizationAlarm = new cw.Alarm(this, 'MemoryUtilizationAlarm', {

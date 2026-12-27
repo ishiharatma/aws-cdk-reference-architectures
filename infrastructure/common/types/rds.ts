@@ -3,6 +3,7 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import { startstopSchedulerConfig } from './common';
 
+/** Database settings: an RDS instance and/or an Aurora cluster to create. */
 export interface DatabaseConfig {
     /** Existing RDS instance identifier (if not creating a new one) */
 //    readonly existingInstanceIdentifier?: string;
@@ -16,6 +17,7 @@ export interface DatabaseConfig {
 //    readonly auroraCluster?: AuroraCreateConfig;
 //}
 
+/** Settings shared by RDS instances and Aurora clusters. */
 export interface databaseCommonConfig {
     /**
      * Snapshot identifier for restoration
@@ -63,6 +65,7 @@ export interface databaseCommonConfig {
     readonly tags?: Record<string, string>;
 }
 
+/** Settings used when creating an RDS DB instance. */
 export interface RDSCreateConfig extends databaseCommonConfig {
     /** DB instance class */
     readonly instanceType: ec2.InstanceType;
@@ -90,6 +93,7 @@ export interface RDSCreateConfig extends databaseCommonConfig {
     readonly eventSchedulerConfig?: startstopSchedulerConfig;
 }
 
+/** Settings used when creating an Aurora cluster (provisioned or Serverless v2). */
 export interface AuroraCreateConfig extends databaseCommonConfig {
 
     readonly provisionedConfig?: AuroraProvisionedConfig;
@@ -110,6 +114,7 @@ export interface AuroraCreateConfig extends databaseCommonConfig {
     readonly enableDataApi?: boolean;
 }
 
+/** Settings for provisioned Aurora instances. */
 export interface AuroraProvisionedConfig {
     readonly insttanceType: ec2.InstanceType;
     /**
@@ -121,6 +126,7 @@ export interface AuroraProvisionedConfig {
 export const C_DEFAULT_MIN_CAPACITY = 0; // Default minimum capacity for Aurora Serverless v2
 export const C_DEFAULT_MAX_CAPACITY = 8; // Default maximum capacity for Aurora Serverless v2
 
+/** Capacity settings for Aurora Serverless v2. */
 export interface AuroraServerlessV2Config {
     /**
      * Minimum capacity

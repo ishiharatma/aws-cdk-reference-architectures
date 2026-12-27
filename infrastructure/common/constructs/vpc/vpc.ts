@@ -72,6 +72,9 @@ export class VpcConstruct extends Construct {
     public readonly outboundEips: ec2.CfnEIP[];
     public readonly privateSubnets: ec2.ISubnet[];
 
+    /**
+     * Creates the VPC (or imports an existing one) with its subnets, NAT, endpoints and outputs.
+     */
     constructor(scope: Construct, id: string, props: VpcConstructProps) {
         super(scope, id);
 
@@ -302,7 +305,7 @@ export class VpcConstruct extends Construct {
      * @param environment 
      * @param enableSsmParameterOutput  - Whether to output SSM Parameters (default: false)
      */
-    private _outputSsmParameter(project: string, environment: string, enableSsmParameterOutput: boolean = false) {
+    private _outputSsmParameter(project: string, environment: string, enableSsmParameterOutput = false) {
         if (!enableSsmParameterOutput) {
             return;
         }

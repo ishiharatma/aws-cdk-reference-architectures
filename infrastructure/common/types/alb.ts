@@ -1,5 +1,6 @@
 
 // ALB configuration
+/** ALB settings: either an existing ALB ARN or a configuration to create one. */
 export interface AlbConfig {
     /** Existing ALB ARN (if not creating a new one) */
     readonly existingAlbArn?: string;
@@ -8,6 +9,7 @@ export interface AlbConfig {
 }
 
 
+/** Settings used when creating a new ALB. */
 export interface AlbCreateConfig {
     readonly albName: string;
     /**
