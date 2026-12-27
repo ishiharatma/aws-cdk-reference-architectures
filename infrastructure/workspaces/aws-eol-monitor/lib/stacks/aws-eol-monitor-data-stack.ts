@@ -3,6 +3,7 @@ import { Construct } from 'constructs';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link AwsEolMonitorDataStack}. */
 export interface AwsEolMonitorDataStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -22,6 +23,7 @@ export interface AwsEolMonitorDataStackProps extends cdk.StackProps {
 export class AwsEolMonitorDataStack extends cdk.Stack {
   public readonly table: dynamodb.ITable;
 
+  /** Creates the DynamoDB state table. */
   constructor(scope: Construct, id: string, props: AwsEolMonitorDataStackProps) {
     super(scope, id, props);
 

@@ -6,6 +6,7 @@ import { EnvParams } from 'parameters/environments';
 import { AwsEolMonitorDataStack } from 'lib/stacks/aws-eol-monitor-data-stack';
 import { AwsEolMonitorApplicationStack } from 'lib/stacks/aws-eol-monitor-application-stack';
 
+/** Properties for {@link AwsEolMonitorStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -21,6 +22,7 @@ export interface StageProps extends cdk.StageProps {
  * Lambda + Step Functions + EventBridge Scheduler + SNS pipeline).
  */
 export class AwsEolMonitorStage extends cdk.Stage {
+  /** Creates the data stack and the application stack that reads its table. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
