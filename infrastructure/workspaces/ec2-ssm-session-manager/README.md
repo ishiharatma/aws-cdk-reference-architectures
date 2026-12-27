@@ -22,6 +22,8 @@ You will learn:
 
 ## Architecture Overview
 
+![Architecture](./overview.png)
+
 ```
   Operator (AWS CLI + Session Manager plugin / console)
       │  HTTPS (IAM auth, ssm:StartSession)
