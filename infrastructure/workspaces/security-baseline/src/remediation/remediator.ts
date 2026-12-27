@@ -27,9 +27,12 @@ export interface AsffFinding {
   readonly Resources?: readonly { readonly Type?: string; readonly Id?: string }[];
 }
 
+/** The remediations this Lambda can apply. */
 export type RemediationKind = 'block-s3-public-access' | 'revoke-open-admin-ports' | 'quarantine-instance';
+/** What happened to a finding: changed, only recorded (dry-run), or left alone. */
 export type Outcome = 'remediated' | 'dry-run' | 'skipped';
 
+/** Result of one remediation, reported back to the finding and the SNS topic. */
 export interface RemediationResult {
   readonly kind: RemediationKind;
   readonly resource: string;
@@ -37,6 +40,7 @@ export interface RemediationResult {
   readonly detail: string;
 }
 
+/** Settings of the remediator, read from the Lambda environment variables. */
 export interface RemediatorConfig {
   /** `dry-run` records what would be done and changes nothing; `enforce` applies the change. */
   readonly mode: 'dry-run' | 'enforce';
@@ -57,6 +61,7 @@ export interface RemediatorConfig {
   readonly topicArn?: string;
 }
 
+/** AWS SDK clients the remediator uses; only `send` is needed, so tests can pass stubs. */
 export interface Clients {
   readonly s3: Pick<S3Client, 'send'>;
   readonly ec2: Pick<EC2Client, 'send'>;
