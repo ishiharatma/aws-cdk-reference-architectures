@@ -19,6 +19,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
                       SigV4 署名付き HTTPS（IAM 認証）
   呼び出し元 ─────────────────────────────────────────>  Function URL（qualifier: live）
