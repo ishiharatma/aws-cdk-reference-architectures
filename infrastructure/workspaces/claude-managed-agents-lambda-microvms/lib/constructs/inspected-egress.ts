@@ -6,6 +6,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as nfw from 'aws-cdk-lib/aws-networkfirewall';
 import { Construct, IConstruct } from 'constructs';
 
+/** Properties for {@link InspectedEgress}. */
 export interface InspectedEgressProps {
   readonly prefix: string;
   readonly vpcCidr: string;
@@ -43,6 +44,7 @@ export class InspectedEgress extends Construct {
   public readonly flowLogGroup: logs.ILogGroup;
   public readonly firewall: nfw.CfnFirewall;
 
+  /** Creates the VPC, Network Firewall, NAT gateway, routes and the Lambda network connector. */
   constructor(scope: Construct, id: string, props: InspectedEgressProps) {
     super(scope, id);
     const { prefix } = props;
