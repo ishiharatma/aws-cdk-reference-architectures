@@ -11,6 +11,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for the Cognito + API Gateway authentication stack. */
 export interface CognitoApigwAuthStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -32,6 +33,10 @@ export interface CognitoApigwAuthStackProps extends cdk.StackProps {
  *   GET  /admin   group `admin`                 ID token
  */
 export class CognitoApigwAuthStack extends cdk.Stack {
+  /**
+   * Creates the user pool with its groups, resource server and app clients, the notes table,
+   * the Lambda functions and the REST API with its Cognito authorizer.
+   */
   constructor(scope: Construct, id: string, props: CognitoApigwAuthStackProps) {
     super(scope, id, props);
 

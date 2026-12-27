@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { CognitoApigwAuthStack } from 'lib/stacks/cognito-apigw-auth-stack';
 
+/** Properties for the Cognito + API Gateway authentication stage. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Cognito + API Gateway authentication stage: holds the single stack. */
 export class CognitoApigwAuthStage extends cdk.Stage {
+  /** Creates the Cognito + API Gateway authentication stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
