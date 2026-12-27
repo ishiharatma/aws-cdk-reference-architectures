@@ -14,6 +14,7 @@ import { EnvParams } from 'parameters/environments';
 import { OrdersApp } from 'lib/constructs/orders-app';
 import { orderTableName, STRATEGIES } from 'lib/types';
 
+/** Properties for {@link DrPrimaryStack}. */
 export interface DrPrimaryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -45,6 +46,7 @@ exports.handler = async (event) => {
  *   active-active       global table; API in both regions; DNS weighted 50/50 with health checks
  */
 export class DrPrimaryStack extends cdk.Stack {
+  /** Creates the tables, APIs, backup plan and DNS routing of all four strategies in the primary region. */
   constructor(scope: Construct, id: string, props: DrPrimaryStackProps) {
     super(scope, id, props);
 
