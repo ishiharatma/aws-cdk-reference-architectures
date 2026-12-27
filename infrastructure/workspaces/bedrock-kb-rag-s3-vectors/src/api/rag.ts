@@ -84,6 +84,7 @@ const toCitation = (r: KnowledgeBaseRetrievalResult): Citation => ({
 
 /** Question answering and plain retrieval over a knowledge base. The client is injected so tests can fake it. */
 export class Rag {
+  /** Takes the Bedrock Agent Runtime client (or a fake) and the knowledge base settings. */
   constructor(private readonly client: Pick<BedrockAgentRuntimeClient, 'send'>, private readonly config: RagConfig) {}
 
   /** Retrieve the best chunks and let the model answer from them, with the chunks returned as citations. */
