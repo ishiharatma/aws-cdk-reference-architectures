@@ -4,6 +4,7 @@ import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
 const ddbClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE_NAME = process.env.EVENTS_TABLE_NAME ?? '';
 
+/** One line codex app-server emitted, as stored in the EventsTable. */
 export interface EventRecord {
   readonly sessionId: string;
   readonly sequence: number;
