@@ -30,6 +30,7 @@ export interface GatewayConnectedServiceProps {
 export class GatewayConnectedService extends Construct {
   readonly service: ecs.IBaseService;
 
+  /** Creates the task definition, the task security group and the Fargate service with its gateway connector. */
   constructor(scope: Construct, id: string, props: GatewayConnectedServiceProps) {
     super(scope, id);
     const { service } = props;

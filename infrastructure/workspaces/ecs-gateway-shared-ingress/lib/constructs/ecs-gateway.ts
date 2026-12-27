@@ -39,6 +39,10 @@ export class EcsGateway extends Construct {
   readonly gatewayName: string;
   readonly accessType: GatewayAccessType;
 
+  /**
+   * Creates the `AWS::ECS::Gateway` resource from the given access type, security group,
+   * Web ACL, access log and test traffic header settings.
+   */
   constructor(scope: Construct, id: string, props: EcsGatewayProps) {
     super(scope, id);
 
