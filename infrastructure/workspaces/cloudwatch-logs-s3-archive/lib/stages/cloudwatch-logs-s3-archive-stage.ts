@@ -9,6 +9,9 @@ import { CloudwatchLogsS3ArchiveExistingStack } from 'lib/stacks/cloudwatch-logs
 import { CloudwatchLogsS3ArchiveExportStack } from 'lib/stacks/cloudwatch-logs-s3-archive-export-stack';
 import { CloudwatchLogsS3ArchiveLambdaStack } from 'lib/stacks/cloudwatch-logs-s3-archive-lambda-stack';
 
+/**
+ * Properties for the CloudWatch Logs → S3 archive stage, passed on to every stack in it.
+ */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -29,6 +32,9 @@ export interface StageProps extends cdk.StageProps {
  *   Stack 5 (Lambda)    – Pattern C: Subscription filter → Lambda → S3 direct write
  */
 export class CloudwatchLogsS3ArchiveStage extends cdk.Stage {
+    /**
+     * Creates the five archive pattern stacks with shared project, environment and parameter settings.
+     */
     constructor(scope: Construct, id: string, props: StageProps) {
         super(scope, id, props);
 

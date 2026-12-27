@@ -14,6 +14,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as logs_destinations from 'aws-cdk-lib/aws-logs-destinations';
 
+/**
+ * Properties for the existing log group archive stack (Stack 3).
+ */
 export interface CloudwatchLogsS3ArchiveExistingStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -40,9 +43,12 @@ export interface CloudwatchLogsS3ArchiveExistingStackProps extends cdk.StackProp
  * fail. Remove the existing filter first.
  */
 export class CloudwatchLogsS3ArchiveExistingStack extends cdk.Stack {
-    public readonly archiveBucket: s3.Bucket;
-    public readonly deliveryStream: firehose.DeliveryStream;
+    public readonly archiveBucket: s3.IBucket;
+    public readonly deliveryStream: firehose.IDeliveryStream;
 
+    /**
+     * Imports the existing log group and creates the archive bucket, the Firehose delivery stream and the subscription filter.
+     */
     constructor(scope: Construct, id: string, props: CloudwatchLogsS3ArchiveExistingStackProps) {
         super(scope, id, props);
 
@@ -61,7 +67,7 @@ export class CloudwatchLogsS3ArchiveExistingStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         // S3 Archive Bucket
         // -----------------------------------------------------------------------
-        this.archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
+        const archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
             removalPolicy: props.isAutoDeleteObject
                 ? cdk.RemovalPolicy.DESTROY
                 : cdk.RemovalPolicy.RETAIN,
@@ -71,16 +77,17 @@ export class CloudwatchLogsS3ArchiveExistingStack extends cdk.Stack {
             encryption: s3.BucketEncryption.S3_MANAGED,
             blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         });
+        this.archiveBucket = archiveBucket;
 
         // Abort incomplete multipart uploads
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'AbortIncompleteMultipartUploadsAfter7Days',
             enabled: true,
             abortIncompleteMultipartUploadAfter: cdk.Duration.days(7),
         });
 
         // Expire non-current versions
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'ExpireNonCurrentVersionsAfter90Days',
             enabled: true,
             noncurrentVersionExpiration: cdk.Duration.days(90),

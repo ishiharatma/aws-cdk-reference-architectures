@@ -12,6 +12,9 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as logDestinations from 'aws-cdk-lib/aws-logs-destinations';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 
+/**
+ * Properties for the Lambda direct write stack (Stack 5).
+ */
 export interface CloudwatchLogsS3ArchiveLambdaStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -40,10 +43,13 @@ export interface CloudwatchLogsS3ArchiveLambdaStackProps extends cdk.StackProps 
  *   - Must manage Lambda concurrency to avoid throttling
  */
 export class CloudwatchLogsS3ArchiveLambdaStack extends cdk.Stack {
-    public readonly logGroup: logs.LogGroup;
-    public readonly archiveBucket: s3.Bucket;
-    public readonly archiveFunction: lambda.Function;
+    public readonly logGroup: logs.ILogGroup;
+    public readonly archiveBucket: s3.IBucket;
+    public readonly archiveFunction: lambda.IFunction;
 
+    /**
+     * Creates the log group, the archive bucket, the archive Lambda function and the subscription filter.
+     */
     constructor(scope: Construct, id: string, props: CloudwatchLogsS3ArchiveLambdaStackProps) {
         super(scope, id, props);
 
@@ -71,7 +77,7 @@ export class CloudwatchLogsS3ArchiveLambdaStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         // S3 Archive Bucket
         // -----------------------------------------------------------------------
-        this.archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
+        const archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
             removalPolicy: props.isAutoDeleteObject
                 ? cdk.RemovalPolicy.DESTROY
                 : cdk.RemovalPolicy.RETAIN,
@@ -81,13 +87,14 @@ export class CloudwatchLogsS3ArchiveLambdaStack extends cdk.Stack {
             encryption: s3.BucketEncryption.S3_MANAGED,
             blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         });
+        this.archiveBucket = archiveBucket;
 
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'AbortIncompleteMultipartUploadsAfter7Days',
             enabled: true,
             abortIncompleteMultipartUploadAfter: cdk.Duration.days(7),
         });
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'ExpireNonCurrentVersionsAfter90Days',
             enabled: true,
             noncurrentVersionExpiration: cdk.Duration.days(90),
@@ -120,7 +127,7 @@ export class CloudwatchLogsS3ArchiveLambdaStack extends cdk.Stack {
         });
 
         // Grant Lambda write access to the archive bucket
-        this.archiveBucket.grantWrite(this.archiveFunction);
+        archiveBucket.grants.write(this.archiveFunction);
 
         // -----------------------------------------------------------------------
         // Subscription Filter – CloudWatch Logs → Lambda

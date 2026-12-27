@@ -16,6 +16,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as logs_destinations from 'aws-cdk-lib/aws-logs-destinations';
 
+/**
+ * Properties for the tiered lifecycle archive stack (Stack 2).
+ */
 export interface CloudwatchLogsS3ArchiveLifecycleStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -42,10 +45,13 @@ export interface CloudwatchLogsS3ArchiveLifecycleStackProps extends cdk.StackPro
  *         → Expire (2555d / 7 years)
  */
 export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
-    public readonly logGroup: logs.LogGroup;
-    public readonly archiveBucket: s3.Bucket;
-    public readonly deliveryStream: firehose.DeliveryStream;
+    public readonly logGroup: logs.ILogGroup;
+    public readonly archiveBucket: s3.IBucket;
+    public readonly deliveryStream: firehose.IDeliveryStream;
 
+    /**
+     * Creates the log group, the archive bucket with tiered lifecycle rules, the Firehose delivery stream and the subscription filter.
+     */
     constructor(scope: Construct, id: string, props: CloudwatchLogsS3ArchiveLifecycleStackProps) {
         super(scope, id, props);
 
@@ -84,7 +90,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         // S3 Archive Bucket with Tiered Lifecycle Rules
         // -----------------------------------------------------------------------
-        this.archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
+        const archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
             removalPolicy: props.isAutoDeleteObject
                 ? cdk.RemovalPolicy.DESTROY
                 : cdk.RemovalPolicy.RETAIN,
@@ -94,9 +100,10 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
             encryption: s3.BucketEncryption.S3_MANAGED,
             blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         });
+        this.archiveBucket = archiveBucket;
 
         // Standard → Standard-IA
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: `MoveToIAAfter${moveToIaAfterDays}Days`,
             enabled: true,
             transitions: [
@@ -108,7 +115,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         });
 
         // Standard-IA → Glacier Instant Retrieval
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: `MoveToGlacierAfter${moveToGlacierAfterDays}Days`,
             enabled: true,
             transitions: [
@@ -120,7 +127,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         });
 
         // Glacier Instant Retrieval → Deep Archive
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: `MoveToDeepArchiveAfter${moveToDeepArchiveAfterDays}Days`,
             enabled: true,
             transitions: [
@@ -133,7 +140,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
 
         // Expire current objects after the configured retention period
         if (expireAfterDays > 0) {
-            this.archiveBucket.addLifecycleRule({
+            archiveBucket.addLifecycleRule({
                 id: `ExpireCurrentObjectsAfter${expireAfterDays}Days`,
                 enabled: true,
                 expiration: cdk.Duration.days(expireAfterDays),
@@ -141,7 +148,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         }
 
         // Non-current version transition to IA after 30 days
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'NoncurrentVersionTransitionToIAAfter30Days',
             enabled: true,
             noncurrentVersionTransitions: [
@@ -153,7 +160,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         });
 
         // Expire non-current versions
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: `ExpireNonCurrentVersionsAfter${noncurrentVersionExpirationDays}Days`,
             enabled: true,
             noncurrentVersionExpiration: cdk.Duration.days(noncurrentVersionExpirationDays),
@@ -161,7 +168,7 @@ export class CloudwatchLogsS3ArchiveLifecycleStack extends cdk.Stack {
         });
 
         // Abort incomplete multipart uploads to avoid orphaned storage costs
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'AbortIncompleteMultipartUploadsAfter7Days',
             enabled: true,
             abortIncompleteMultipartUploadAfter: cdk.Duration.days(7),

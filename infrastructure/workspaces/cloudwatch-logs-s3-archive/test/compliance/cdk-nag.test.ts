@@ -26,6 +26,10 @@ const envParams = params[envName];
 const cdkJsonPath = path.resolve(__dirname, '../../cdk.json');
 const baseContext = loadCdkContext(cdkJsonPath);
 
+/**
+ * Defines a cdk-nag AwsSolutions test suite for one stack: builds the stack,
+ * applies its suppressions and asserts there are no unsuppressed errors.
+ */
 function nagTestSuite(
     suiteName: string,
     buildStack: (app: cdk.App) => cdk.Stack,
@@ -159,6 +163,9 @@ nagTestSuite(
 // ============================================================================
 // Stack 4: Export Task (Pattern B)
 // ============================================================================
+/**
+ * cdk-nag suppressions for the export task stack (Stack 4).
+ */
 function applyExportSuppressions(stack: cdk.Stack): void {
     const stackName = stack.stackName;
     const pathPrefix = `/${stackName}`;
@@ -252,6 +259,9 @@ nagTestSuite(
 // ============================================================================
 // Stack 5: Lambda Direct Write (Pattern C)
 // ============================================================================
+/**
+ * cdk-nag suppressions for the Lambda direct write stack (Stack 5).
+ */
 function applyLambdaSuppressions(stack: cdk.Stack): void {
     const stackName = stack.stackName;
     const pathPrefix = `/${stackName}`;

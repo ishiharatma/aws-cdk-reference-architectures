@@ -14,6 +14,9 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as logs_destinations from 'aws-cdk-lib/aws-logs-destinations';
 
+/**
+ * Properties for the basic archive stack (Stack 1).
+ */
 export interface CloudwatchLogsS3ArchiveBasicStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -36,10 +39,13 @@ export interface CloudwatchLogsS3ArchiveBasicStackProps extends cdk.StackProps {
  *     → S3 Bucket (SSE-S3, versioning enabled)
  */
 export class CloudwatchLogsS3ArchiveBasicStack extends cdk.Stack {
-    public readonly logGroups: logs.LogGroup[] = [];
-    public readonly archiveBucket: s3.Bucket;
-    public readonly deliveryStream: firehose.DeliveryStream;
+    public readonly logGroups: logs.ILogGroup[] = [];
+    public readonly archiveBucket: s3.IBucket;
+    public readonly deliveryStream: firehose.IDeliveryStream;
 
+    /**
+     * Creates the log groups, the archive bucket, the Firehose delivery stream and the subscription filters.
+     */
     constructor(scope: Construct, id: string, props: CloudwatchLogsS3ArchiveBasicStackProps) {
         super(scope, id, props);
 
@@ -49,7 +55,7 @@ export class CloudwatchLogsS3ArchiveBasicStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         // CloudWatch Log Group
         // -----------------------------------------------------------------------
-        const createLogGroups:number = 5;
+        const createLogGroups = 5;
         for (let i = 1; i <= createLogGroups; i++) {
             const logGroup = new logs.LogGroup(this, `LogGroup${i}`, {
                 logGroupName: logGroupParams.logGroupNameSuffix
@@ -66,7 +72,7 @@ export class CloudwatchLogsS3ArchiveBasicStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         // S3 Archive Bucket
         // -----------------------------------------------------------------------
-        this.archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
+        const archiveBucket = new s3.Bucket(this, 'ArchiveBucket', {
             removalPolicy: props.isAutoDeleteObject
                 ? cdk.RemovalPolicy.DESTROY
                 : cdk.RemovalPolicy.RETAIN,
@@ -76,16 +82,17 @@ export class CloudwatchLogsS3ArchiveBasicStack extends cdk.Stack {
             encryption: s3.BucketEncryption.S3_MANAGED,
             blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
         });
+        this.archiveBucket = archiveBucket;
 
         // Abort incomplete multipart uploads to avoid orphaned storage costs
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'AbortIncompleteMultipartUploadsAfter7Days',
             enabled: true,
             abortIncompleteMultipartUploadAfter: cdk.Duration.days(7),
         });
 
         // Keep only 3 non-current versions to limit version accumulation
-        this.archiveBucket.addLifecycleRule({
+        archiveBucket.addLifecycleRule({
             id: 'ExpireNonCurrentVersionsAfter90Days',
             enabled: true,
             noncurrentVersionExpiration: cdk.Duration.days(90),
