@@ -7,6 +7,7 @@ import { BaseStack } from 'lib/stacks/base-stack';
 import { AppStack } from 'lib/stacks/app-stack';
 import { FisStack } from 'lib/stacks/fis-stack';
 
+/** Properties for {@link FisChaosStage}. */
 export interface FisChaosStageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -32,6 +33,7 @@ export interface FisChaosStageProps extends cdk.StageProps {
  * outcome.
  */
 export class FisChaosStage extends cdk.Stage {
+    /** Creates the base, app and FIS stacks. */
     constructor(scope: Construct, id: string, props: FisChaosStageProps) {
         super(scope, id, props);
 

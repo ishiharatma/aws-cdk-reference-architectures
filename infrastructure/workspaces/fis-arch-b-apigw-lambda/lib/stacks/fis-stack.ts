@@ -12,10 +12,11 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { FIS_CONFIG_PREFIX } from 'lib/stacks/app-stack';
 
+/** Properties for {@link FisStack}. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
-    readonly apiFunction: lambda.Function;
+    readonly apiFunction: lambda.IFunction;
     /** Shared bucket that distributes the active Lambda fault configuration. */
     readonly fisConfigBucket: s3.IBucket;
     readonly alarmEmail?: string;
@@ -61,6 +62,7 @@ export interface FisStackProps extends cdk.StackProps {
  * threshold.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the FIS role, stop-condition alarm and the four Lambda fault-injection experiment templates. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

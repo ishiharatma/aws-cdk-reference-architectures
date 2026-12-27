@@ -25,6 +25,7 @@ export const FIS_CONFIG_PREFIX = 'FisConfigs';
 export const FIS_EXTENSION_LAYER_SSM_PARAM =
     '/aws/service/fis/lambda-extension/AWS-FIS-extension-x86_64/1.x.x';
 
+/** Properties for {@link AppStack}. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -65,15 +66,16 @@ export interface AppStackProps extends cdk.StackProps {
  * family Architecture B uses. See `lib/stacks/fis-stack.ts`.
  */
 export class AppStack extends cdk.Stack {
-    public readonly reserveInventoryFn: lambda.Function;
-    public readonly processPaymentFn: lambda.Function;
-    public readonly confirmOrderFn: lambda.Function;
-    public readonly releaseInventoryFn: lambda.Function;
-    public readonly refundPaymentFn: lambda.Function;
-    public readonly stateMachine: sfn.StateMachine;
+    public readonly reserveInventoryFn: lambda.IFunction;
+    public readonly processPaymentFn: lambda.IFunction;
+    public readonly confirmOrderFn: lambda.IFunction;
+    public readonly releaseInventoryFn: lambda.IFunction;
+    public readonly refundPaymentFn: lambda.IFunction;
+    public readonly stateMachine: sfn.IStateMachine;
     /** S3 bucket used to distribute AWS FIS Lambda fault configurations. */
     public readonly fisConfigBucket: s3.IBucket;
 
+    /** Creates the Saga step Lambdas and the Step Functions state machine that orchestrates them. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
