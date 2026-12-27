@@ -22,6 +22,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
 StartExecution（CLI / コンソール / EventBridge / API Gateway など）
   │

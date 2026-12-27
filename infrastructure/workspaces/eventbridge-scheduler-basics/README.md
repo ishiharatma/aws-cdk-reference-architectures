@@ -21,6 +21,8 @@ This pattern shows how to run scheduled work with **Amazon EventBridge Scheduler
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
                        Schedule group: <project>-<env>-schedules
  ┌──────────────────────────────────────────────────────────────────────────────────────┐
