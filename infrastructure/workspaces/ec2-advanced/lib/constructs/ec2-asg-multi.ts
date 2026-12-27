@@ -77,9 +77,10 @@ export interface Ec2AsgMultiProps {
  * Suitable for production workloads requiring AZ-level redundancy.
  */
 export class Ec2AsgMulti extends Construct {
-  public readonly asg: autoscaling.AutoScalingGroup;
+  public readonly asg: autoscaling.IAutoScalingGroup;
   public readonly targetGroup: elbv2.ApplicationTargetGroup;
 
+  /** Creates the multi-AZ ASG and its ALB target group. */
   constructor(scope: Construct, id: string, props: Ec2AsgMultiProps) {
     super(scope, id);
 

@@ -14,11 +14,13 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const envParamsOrUndefined = params[envName];
+if (!envParamsOrUndefined) throw new Error(`No parameters found for environment: ${envName}`);
+const envParams = envParamsOrUndefined;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
+/** Registers a cdk-nag test suite that fails on any unsuppressed warning or error in the stack. */
 function nagTest(stackName: string, stack: cdk.Stack) {
   describe(`CDK Nag AwsSolutions — ${stackName}`, () => {
     let findings: NagFinding[];
@@ -41,6 +43,7 @@ function nagTest(stackName: string, stack: cdk.Stack) {
 
 // ─── suppression helper ───────────────────────────────────────────────────────
 
+/** Adds the cdk-nag suppressions that every stack in this workspace shares. */
 function applyCommonSuppressions(stack: cdk.Stack, _stackName: string): void {
   NagSuppressions.addStackSuppressions(stack, [
     {
@@ -78,7 +81,7 @@ function applyCommonSuppressions(stack: cdk.Stack, _stackName: string): void {
 
 const app = new cdk.App();
 
-const base = new BaseStack(app, 'BaseStack', {
+const base = new BaseStack(app, 'Base', {
   project: projectName,
   environment: envName,
   env: defaultEnv,
@@ -86,7 +89,7 @@ const base = new BaseStack(app, 'BaseStack', {
   config: envParams.vpcConfig,
 });
 
-nagTest('Ec2SingleStack', new Ec2SingleStack(app, 'Ec2SingleStack', {
+nagTest('Ec2SingleStack', new Ec2SingleStack(app, 'Ec2Single', {
   project: projectName,
   environment: envName,
   env: defaultEnv,
@@ -94,7 +97,7 @@ nagTest('Ec2SingleStack', new Ec2SingleStack(app, 'Ec2SingleStack', {
   ec2Config: envParams.ec2Config,
 }));
 
-nagTest('Ec2AutoRecoveryStack', new Ec2AutoRecoveryStack(app, 'Ec2AutoRecoveryStack', {
+nagTest('Ec2AutoRecoveryStack', new Ec2AutoRecoveryStack(app, 'Ec2AutoRecovery', {
   project: projectName,
   environment: envName,
   env: defaultEnv,
@@ -102,17 +105,7 @@ nagTest('Ec2AutoRecoveryStack', new Ec2AutoRecoveryStack(app, 'Ec2AutoRecoverySt
   ec2Config: envParams.ec2Config,
 }));
 
-nagTest('Ec2AsgSingleStack', new Ec2AsgSingleStack(app, 'Ec2AsgSingleStack', {
-  project: projectName,
-  environment: envName,
-  env: defaultEnv,
-  vpc: base.vpc,
-  ec2Config: envParams.ec2Config,
-  ports: envParams.ports,
-  allowedIpsforAlb: ['203.0.113.0/24'],
-}));
-
-nagTest('Ec2AsgMultiStack', new Ec2AsgMultiStack(app, 'Ec2AsgMultiStack', {
+nagTest('Ec2AsgSingleStack', new Ec2AsgSingleStack(app, 'Ec2AsgSingle', {
   project: projectName,
   environment: envName,
   env: defaultEnv,
@@ -122,7 +115,17 @@ nagTest('Ec2AsgMultiStack', new Ec2AsgMultiStack(app, 'Ec2AsgMultiStack', {
   allowedIpsforAlb: ['203.0.113.0/24'],
 }));
 
-nagTest('Ec2AsgMultiWarmStack', new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarmStack', {
+nagTest('Ec2AsgMultiStack', new Ec2AsgMultiStack(app, 'Ec2AsgMulti', {
+  project: projectName,
+  environment: envName,
+  env: defaultEnv,
+  vpc: base.vpc,
+  ec2Config: envParams.ec2Config,
+  ports: envParams.ports,
+  allowedIpsforAlb: ['203.0.113.0/24'],
+}));
+
+nagTest('Ec2AsgMultiWarmStack', new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarm', {
   project: projectName,
   environment: envName,
   env: defaultEnv,

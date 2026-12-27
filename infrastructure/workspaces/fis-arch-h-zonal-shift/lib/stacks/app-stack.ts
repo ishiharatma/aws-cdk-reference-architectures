@@ -4,16 +4,18 @@ import * as autoscaling from 'aws-cdk-lib/aws-autoscaling';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link AppStack}. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly isAutoDeleteObject: boolean;
     readonly vpc: ec2.IVpc;
-    readonly auroraCluster: rds.DatabaseCluster;
-    readonly auroraSecret: rds.DatabaseSecret;
+    readonly auroraCluster: rds.IDatabaseCluster;
+    readonly auroraSecret: secretsmanager.ISecret;
     /** ASG `AvailabilityZoneImpairmentPolicy.ImpairedZoneHealthCheckBehavior`. Defaults to `ReplaceUnhealthy`. */
     readonly impairedZoneHealthCheckBehavior?: 'ReplaceUnhealthy' | 'IgnoreUnhealthy';
 }
@@ -45,10 +47,11 @@ export interface AppStackProps extends cdk.StackProps {
  * G's G-2 scenario uses.
  */
 export class AppStack extends cdk.Stack {
-    public readonly asg: autoscaling.AutoScalingGroup;
-    public readonly nlb: elbv2.NetworkLoadBalancer;
+    public readonly asg: autoscaling.IAutoScalingGroup;
+    public readonly nlb: elbv2.INetworkLoadBalancer;
     public readonly targetGroup: elbv2.NetworkTargetGroup;
 
+    /** Creates the NLB, the zonal-shift-enabled ASG and their security groups. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
@@ -112,7 +115,7 @@ export class AppStack extends cdk.Stack {
 
         // --- Auto Scaling Group (2 AZs) ---
 
-        this.asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
+        const asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
             vpc: props.vpc,
             instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL),
             machineImage: ec2.MachineImage.latestAmazonLinux2023(),
@@ -146,10 +149,11 @@ export class AppStack extends cdk.Stack {
                 },
             ],
         });
+        this.asg = asg;
 
         // Tag instances (kept for consistency with Architecture G's naming; H-1 targets the
         // subnet directly, not this tag).
-        cdk.Tags.of(this.asg).add('fis-target', 'app-instance');
+        cdk.Tags.of(asg).add('fis-target', 'app-instance');
 
         // --- ARC zonal shift integration ---
         // `AvailabilityZoneImpairmentPolicy` is not yet exposed on the L2 AutoScalingGroup
@@ -158,7 +162,7 @@ export class AppStack extends cdk.Stack {
         // `aws arc-zonal-shift list-managed-resources`); ImpairedZoneHealthCheckBehavior
         // controls what happens to already-running instances in an AZ with an *active*
         // zonal shift — see the README for the full behavior table.
-        const cfnAsg = this.asg.node.defaultChild as autoscaling.CfnAutoScalingGroup;
+        const cfnAsg = asg.node.defaultChild as autoscaling.CfnAutoScalingGroup;
         cfnAsg.availabilityZoneImpairmentPolicy = {
             zonalShiftEnabled: true,
             impairedZoneHealthCheckBehavior: props.impairedZoneHealthCheckBehavior ?? 'ReplaceUnhealthy',
@@ -208,7 +212,7 @@ export class AppStack extends cdk.Stack {
             defaultTargetGroups: [this.targetGroup],
         });
 
-        this.asg.attachToNetworkTargetGroup(this.targetGroup);
+        asg.attachToNetworkTargetGroup(this.targetGroup);
 
         // --- Outputs ---
 
@@ -217,11 +221,11 @@ export class AppStack extends cdk.Stack {
             description: 'Internet-facing NLB DNS name',
         });
         new cdk.CfnOutput(this, 'AsgName', {
-            value: this.asg.autoScalingGroupName,
+            value: asg.autoScalingGroupName,
             description: 'Auto Scaling Group name',
         });
         new cdk.CfnOutput(this, 'AsgArn', {
-            value: this.asg.autoScalingGroupArn,
+            value: asg.autoScalingGroupArn,
             description: 'Auto Scaling Group ARN — resource-identifier for `aws arc-zonal-shift start-zonal-shift`',
         });
         new cdk.CfnOutput(this, 'TargetGroupArn', {

@@ -1,12 +1,14 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { VpcConfig } from '@common/types';
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for {@link BaseStack}. */
 export interface BaseStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -22,10 +24,11 @@ export interface BaseStackProps extends cdk.StackProps {
  */
 export class BaseStack extends cdk.Stack {
     public readonly vpc: ec2.IVpc;
-    public readonly dbSecurityGroup: ec2.SecurityGroup;
-    public readonly auroraCluster: rds.DatabaseCluster;
-    public readonly auroraSecret: rds.DatabaseSecret;
+    public readonly dbSecurityGroup: ec2.ISecurityGroup;
+    public readonly auroraCluster: rds.IDatabaseCluster;
+    public readonly auroraSecret: secretsmanager.ISecret;
 
+    /** Creates the VPC and the Aurora PostgreSQL cluster (writer + reader). */
     constructor(scope: Construct, id: string, props: BaseStackProps) {
         super(scope, id, props);
 

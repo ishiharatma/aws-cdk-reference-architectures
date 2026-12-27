@@ -29,7 +29,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots AppStack Complete CloudFormation t
     },
     "ExportsOutputFnGetAttAsgTg59DBBA51TargetGroupFullName42D66FCD": {
       "Export": {
-        "Name": "TestAppStack:ExportsOutputFnGetAttAsgTg59DBBA51TargetGroupFullName42D66FCD",
+        "Name": "TestApp:ExportsOutputFnGetAttAsgTg59DBBA51TargetGroupFullName42D66FCD",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -40,7 +40,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots AppStack Complete CloudFormation t
     },
     "ExportsOutputRefNlbTcpListener202BE55FE2ED956A": {
       "Export": {
-        "Name": "TestAppStack:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
+        "Name": "TestApp:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
       },
       "Value": {
         "Ref": "NlbTcpListener202BE55F",
@@ -106,7 +106,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots AppStack Complete CloudFormation t
           {
             "Key": "Name",
             "PropagateAtLaunch": true,
-            "Value": "TestAppStack/AppAsg",
+            "Value": "TestApp/AppAsg",
           },
           {
             "Key": "Project",
@@ -121,10 +121,10 @@ exports[`FIS Chaos Scenario H Stack Snapshots AppStack Complete CloudFormation t
         ],
         "VPCZoneIdentifier": [
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
       },
@@ -234,7 +234,7 @@ systemctl enable nginx",
         "TargetType": "instance",
         "UnhealthyThresholdCount": 2,
         "VpcId": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
@@ -292,7 +292,7 @@ systemctl enable nginx",
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "TestBaseStack:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
+                "Fn::ImportValue": "TestBase:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
               },
             },
           ],
@@ -321,7 +321,7 @@ systemctl enable nginx",
         "SecurityGroupIngress": [
           {
             "CidrIp": {
-              "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttVpc49347EA9CidrBlock8675BAD8",
+              "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttVpc49347EA9CidrBlock8675BAD8",
             },
             "Description": "NLB health check and HTTP traffic (source-NAT terminated at VPC CIDR)",
             "FromPort": 80,
@@ -340,7 +340,7 @@ systemctl enable nginx",
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -360,10 +360,10 @@ systemctl enable nginx",
         "Scheme": "internet-facing",
         "Subnets": [
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
           },
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
           },
         ],
         "Tags": [
@@ -521,7 +521,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputFnGetAttVpc49347EA9CidrBlock8675BAD8": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputFnGetAttVpc49347EA9CidrBlock8675BAD8",
+        "Name": "TestBase:ExportsOutputFnGetAttVpc49347EA9CidrBlock8675BAD8",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -532,7 +532,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefAuroraSecret41E6E877B1EAA24F": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
+        "Name": "TestBase:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
       },
       "Value": {
         "Ref": "AuroraSecret41E6E877",
@@ -540,7 +540,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpc49347EA926D099AB": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+        "Name": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
       },
       "Value": {
         "Ref": "Vpc49347EA9",
@@ -548,7 +548,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+        "Name": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
       },
       "Value": {
         "Ref": "VpcPrivateSubnet1Subnet7BECC33A",
@@ -556,7 +556,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+        "Name": "TestBase:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
       },
       "Value": {
         "Ref": "VpcPrivateSubnet2Subnet55040997",
@@ -564,7 +564,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
+        "Name": "TestBase:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
       },
       "Value": {
         "Ref": "VpcPublicSubnet1Subnet4D933E0A",
@@ -572,7 +572,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
+        "Name": "TestBase:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
       },
       "Value": {
         "Ref": "VpcPublicSubnet2Subnet5691B95A",
@@ -1082,7 +1082,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet1",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet1",
           },
           {
             "Key": "Project",
@@ -1115,7 +1115,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet1",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet1",
           },
           {
             "Key": "Project",
@@ -1137,7 +1137,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet2",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet2",
           },
           {
             "Key": "Project",
@@ -1181,7 +1181,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet2",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet2",
           },
           {
             "Key": "Project",
@@ -1236,7 +1236,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet1",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet1",
           },
           {
             "Key": "Project",
@@ -1280,7 +1280,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet1",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet1",
           },
           {
             "Key": "Project",
@@ -1314,7 +1314,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet2",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet2",
           },
           {
             "Key": "Project",
@@ -1358,7 +1358,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet2",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet2",
           },
           {
             "Key": "Project",
@@ -1408,7 +1408,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -1427,7 +1427,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -1471,7 +1471,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -1508,7 +1508,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet2",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet2",
           },
           {
             "Key": "Project",
@@ -1552,7 +1552,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet2",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet2",
           },
           {
             "Key": "Project",
@@ -1860,7 +1860,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots FisStack Complete CloudFormation t
                         "Fn::Split": [
                           "/",
                           {
-                            "Fn::ImportValue": "TestAppStack:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
+                            "Fn::ImportValue": "TestApp:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
                           },
                         ],
                       },
@@ -1874,7 +1874,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots FisStack Complete CloudFormation t
                         "Fn::Split": [
                           "/",
                           {
-                            "Fn::ImportValue": "TestAppStack:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
+                            "Fn::ImportValue": "TestApp:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
                           },
                         ],
                       },
@@ -1888,7 +1888,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots FisStack Complete CloudFormation t
                         "Fn::Split": [
                           "/",
                           {
-                            "Fn::ImportValue": "TestAppStack:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
+                            "Fn::ImportValue": "TestApp:ExportsOutputRefNlbTcpListener202BE55FE2ED956A",
                           },
                         ],
                       },
@@ -1901,7 +1901,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots FisStack Complete CloudFormation t
           {
             "Name": "TargetGroup",
             "Value": {
-              "Fn::ImportValue": "TestAppStack:ExportsOutputFnGetAttAsgTg59DBBA51TargetGroupFullName42D66FCD",
+              "Fn::ImportValue": "TestApp:ExportsOutputFnGetAttAsgTg59DBBA51TargetGroupFullName42D66FCD",
             },
           },
         ],
@@ -1988,7 +1988,7 @@ exports[`FIS Chaos Scenario H Stack Snapshots FisStack Complete CloudFormation t
                     },
                     ":ec2:ap-northeast-1:123456789012:subnet/",
                     {
-                      "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+                      "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
                     },
                   ],
                 ],

@@ -15,6 +15,7 @@ import * as scheduler_targets from 'aws-cdk-lib/aws-scheduler-targets';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link AwsEolMonitorApplicationStack}. */
 export interface AwsEolMonitorApplicationStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -40,6 +41,7 @@ export interface AwsEolMonitorApplicationStackProps extends cdk.StackProps {
  *      budgets-cost-anomaly-detection workspace does, if needed)
  */
 export class AwsEolMonitorApplicationStack extends cdk.Stack {
+  /** Creates the SNS topic, both Lambdas, the state machine and its schedule. */
   constructor(scope: Construct, id: string, props: AwsEolMonitorApplicationStackProps) {
     super(scope, id, props);
 
@@ -169,7 +171,7 @@ export class AwsEolMonitorApplicationStack extends cdk.Stack {
         includeExecutionData: true,
       },
     });
-    topic.grantPublish(stateMachine.role);
+    topic.grants.publish(stateMachine.role);
 
     // -----------------------------------------------------------------------
     // EventBridge Scheduler: triggers the state machine on a cron schedule

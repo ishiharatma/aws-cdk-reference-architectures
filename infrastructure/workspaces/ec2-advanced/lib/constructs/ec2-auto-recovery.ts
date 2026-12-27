@@ -60,8 +60,9 @@ export interface Ec2AutoRecoveryProps {
  */
 export class Ec2AutoRecovery extends Construct {
   public readonly instance: ec2.IInstance;
-  public readonly recoveryAlarm: cloudwatch.Alarm;
+  public readonly recoveryAlarm: cloudwatch.IAlarm;
 
+  /** Creates the instance and the CloudWatch alarm that triggers EC2 auto-recovery. */
   constructor(scope: Construct, id: string, props: Ec2AutoRecoveryProps) {
     super(scope, id);
 

@@ -24,6 +24,7 @@ export class EcrCrrTokyoStack extends cdk.Stack {
     public readonly repository: EcrConstruct;
     public readonly replicationConfiguration: ecr.CfnReplicationConfiguration;
 
+    /** Creates the source repository and the replication configuration that targets Osaka. */
     constructor(scope: Construct, id: string, props: EcrCrrTokyoStackProps) {
         super(scope, id, props);
 

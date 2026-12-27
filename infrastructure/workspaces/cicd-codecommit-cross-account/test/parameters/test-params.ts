@@ -39,6 +39,7 @@ export const testSharedParams: SharedParams = {
   codecommitAccountId: '111111111111',
 };
 
+/** Returns the test parameters for `env`, or throws if none are defined. */
 export function getTestEnvParams(env: Environment): EnvParams {
   const envParams = testEnvParamsMap[env];
   if (!envParams) {

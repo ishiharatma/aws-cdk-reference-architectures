@@ -11,8 +11,10 @@ export const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 export const projectName = 'fis-chaos-i';
 export const envName: Environment = Environment.TEST;
 
+/** Builds the base, probe and FIS stacks in a new app for tests; `appId` prefixes the stack ids. */
 export function makeStacks(appId = 'Test') {
-    const envParams = params[envName]!;
+    const envParams = params[envName];
+    if (!envParams) throw new Error(`No parameters found for environment: ${envName}`);
     const app = new cdk.App();
 
     const baseStack = new BaseStack(app, `${appId}Base`, {

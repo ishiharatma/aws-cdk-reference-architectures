@@ -27,6 +27,7 @@ export const FIS_CONFIG_PREFIX = 'FisConfigs';
 export const FIS_EXTENSION_LAYER_SSM_PARAM =
     '/aws/service/fis/lambda-extension/AWS-FIS-extension-x86_64/1.x.x';
 
+/** Properties for {@link AppStack}. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -47,12 +48,13 @@ export interface AppStackProps extends cdk.StackProps {
  * exchange the active fault configuration through `fisConfigBucket`.
  */
 export class AppStack extends cdk.Stack {
-    public readonly apiFunction: lambda.Function;
-    public readonly httpApi: apigwv2.HttpApi;
-    public readonly distribution: cloudfront.Distribution;
+    public readonly apiFunction: lambda.IFunction;
+    public readonly httpApi: apigwv2.IHttpApi;
+    public readonly distribution: cloudfront.IDistribution;
     /** S3 bucket used to distribute AWS FIS Lambda fault configurations. */
     public readonly fisConfigBucket: s3.IBucket;
 
+    /** Creates the API Lambda (with the FIS extension layer), the HTTP API and the CloudFront distribution. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
@@ -148,15 +150,16 @@ export class AppStack extends cdk.Stack {
             this.apiFunction,
         );
 
-        this.httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
+        const httpApi = new apigwv2.HttpApi(this, 'HttpApi', {
             apiName: `${props.project}-${props.environment}-http-api`,
             description: `FIS chaos B — API Gateway HTTP API for ${props.project} ${props.environment}`,
             defaultIntegration: integration,
             disableExecuteApiEndpoint: false,
         });
+        this.httpApi = httpApi;
 
         // Enable access logging
-        const defaultStage = this.httpApi.defaultStage?.node.defaultChild as apigwv2.CfnStage;
+        const defaultStage = httpApi.defaultStage?.node.defaultChild as apigwv2.CfnStage;
         if (defaultStage) {
             defaultStage.accessLogSettings = {
                 destinationArn: apiLogGroup.logGroupArn,
@@ -175,7 +178,7 @@ export class AppStack extends cdk.Stack {
 
         // --- CloudFront Distribution ---
 
-        const apiEndpoint = `${this.httpApi.apiId}.execute-api.${this.region}.amazonaws.com`;
+        const apiEndpoint = `${httpApi.apiId}.execute-api.${this.region}.amazonaws.com`;
 
         this.distribution = new cloudfront.Distribution(this, 'Distribution', {
             comment: `${props.project}-${props.environment} API CloudFront distribution`,
@@ -203,7 +206,7 @@ export class AppStack extends cdk.Stack {
             description: 'Lambda function ARN',
         });
         new cdk.CfnOutput(this, 'HttpApiEndpoint', {
-            value: this.httpApi.url ?? '',
+            value: httpApi.url ?? '',
             description: 'API Gateway HTTP API endpoint URL',
         });
         new cdk.CfnOutput(this, 'CloudFrontDomain', {

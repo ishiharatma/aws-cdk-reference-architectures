@@ -6,6 +6,7 @@ import { VpcConstruct } from "@common/constructs/vpc/vpc";
 import { Ec2Config } from "parameters/environments";
 import { Ec2AutoRecovery } from "lib/constructs/ec2-auto-recovery";
 
+/** Properties for {@link Ec2AutoRecoveryStack}. */
 export interface Ec2AutoRecoveryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -26,6 +27,7 @@ export interface Ec2AutoRecoveryStackProps extends cdk.StackProps {
 export class Ec2AutoRecoveryStack extends cdk.Stack {
   public readonly ec2: Ec2AutoRecovery;
 
+  /** Creates the EC2 instance with its auto-recovery alarm. */
   constructor(scope: Construct, id: string, props: Ec2AutoRecoveryStackProps) {
     super(scope, id, props);
 

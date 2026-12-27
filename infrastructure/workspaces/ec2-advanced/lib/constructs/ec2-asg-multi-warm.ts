@@ -120,9 +120,10 @@ export interface Ec2AsgMultiWarmProps {
  *   - @see https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernation-enabled-AMI.html
  */
 export class Ec2AsgMultiWarm extends Construct {
-  public readonly asg: autoscaling.AutoScalingGroup;
+  public readonly asg: autoscaling.IAutoScalingGroup;
   public readonly targetGroup: elbv2.ApplicationTargetGroup;
 
+  /** Creates the ASG with a warm pool behind a new ALB target group. */
   constructor(scope: Construct, id: string, props: Ec2AsgMultiWarmProps) {
     super(scope, id);
 

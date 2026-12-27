@@ -6,6 +6,7 @@ import { EnvParams, SharedParams } from 'lib/types';
 import { RepositoryStack } from 'lib/stacks/repository-stack';
 import { PipelineStack } from 'lib/stacks/pipeline-stack';
 
+/** Properties for {@link CicdCodecommitCrossAccountStage}. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   /** Environment this deployment run targets (dev/stg/prd) — decided by the ENV env var / --context env */
@@ -29,6 +30,7 @@ export interface StageProps extends cdk.StageProps {
  * the dev account's CodeCommit repository across accounts.
  */
 export class CicdCodecommitCrossAccountStage extends cdk.Stage {
+  /** Creates this environment's pipeline stack and, for dev only, the repository stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

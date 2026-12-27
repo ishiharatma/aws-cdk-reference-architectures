@@ -1,4 +1,4 @@
-// Common tag definitions
+/** Common tags applied to resources. */
 export interface CommonTags {
     Environment: string;
     Project: string;
@@ -6,7 +6,7 @@ export interface CommonTags {
     CostCenter?: string;
     Application?: string;
 }
-// Environment enumeration
+/** Deployment environment identifiers. */
 export enum Environment {
     LOCAL = 'local',
     SANDBOX = 'sandbox',

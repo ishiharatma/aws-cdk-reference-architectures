@@ -44,6 +44,7 @@ describe('CDK Nag AwsSolutions Pack', () => {
   });
 });
 
+/** Adds the cdk-nag suppressions for this stack, each with its reason. */
 function applySuppressions(stack: S3AmplifyStaticWebsiteStack): void {
   const stackName = stack.stackName;
 

@@ -47,7 +47,7 @@ const testJsonContext = {
     }
   }
 }
-const testContext: Record<string, any> = {
+const testContext: Record<string, unknown> = {
   ...baseContext,
   ...testJsonContext,
 };
@@ -107,7 +107,6 @@ describe('CDK Nag AwsSolutions Pack', () => {
 function applySuppressions(stack: CdkJsonParametersStack | CdkTSParametersStack): void {
   const stackName = stack.stackName;
   console.log(`Applying CDK Nag suppressions to stack: ${stackName}`);
-  const pathPrefix = `/${stackName}`;
 
   // Apply stack-wide suppressions for example buckets that don't require logging
   NagSuppressions.addStackSuppressions(

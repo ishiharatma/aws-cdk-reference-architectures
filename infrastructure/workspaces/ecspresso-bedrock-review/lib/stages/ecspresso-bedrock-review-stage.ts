@@ -18,6 +18,7 @@ export interface StageProps extends cdk.StageProps {
 
 /** Deploys RepositoryStack (CodeCommit) and PipelineStack (CodePipeline) together for one environment. */
 export class EcspressoBedrockReviewStage extends cdk.Stage {
+  /** Creates the repository stack and the pipeline stack that reads it. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

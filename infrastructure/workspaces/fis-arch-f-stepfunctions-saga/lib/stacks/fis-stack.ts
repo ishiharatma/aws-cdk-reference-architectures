@@ -13,13 +13,14 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { FIS_CONFIG_PREFIX } from 'lib/stacks/app-stack';
 
+/** Properties for {@link FisStack}. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
-    readonly reserveInventoryFn: lambda.Function;
-    readonly processPaymentFn: lambda.Function;
-    readonly confirmOrderFn: lambda.Function;
-    readonly stateMachine: sfn.StateMachine;
+    readonly reserveInventoryFn: lambda.IFunction;
+    readonly processPaymentFn: lambda.IFunction;
+    readonly confirmOrderFn: lambda.IFunction;
+    readonly stateMachine: sfn.IStateMachine;
     /** Shared bucket that distributes the active Lambda fault configuration. */
     readonly fisConfigBucket: s3.IBucket;
     readonly alarmEmail?: string;
@@ -73,6 +74,7 @@ export interface FisStackProps extends cdk.StackProps {
  * automatically if failed Saga executions exceed the safety threshold.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the FIS role, stop-condition alarm and the Lambda fault-injection experiment templates. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

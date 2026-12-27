@@ -9,6 +9,7 @@ import * as s3_assets from 'aws-cdk-lib/aws-s3-assets';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link S3AmplifyStaticWebsiteStack}. */
 export interface StackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -16,10 +17,12 @@ export interface StackProps extends cdk.StackProps {
   readonly branchName?: string;
 }
 
+/** Hosts the static site on Amplify Hosting (manual deployment), fed from a zip asset in the CDK bootstrap bucket. */
 export class S3AmplifyStaticWebsiteStack extends cdk.Stack {
   public readonly amplifyApp: amplify.CfnApp;
   public readonly amplifyBranch: amplify.CfnBranch;
 
+  /** Creates the site zip asset, the Amplify app and branch, and the custom resource that deploys the zip. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

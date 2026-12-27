@@ -11,6 +11,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link SecretsRotationAuroraStack}. */
 export interface SecretsRotationAuroraStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -30,6 +31,7 @@ export interface SecretsRotationAuroraStackProps extends cdk.StackProps {
  * holds a password.
  */
 export class SecretsRotationAuroraStack extends cdk.Stack {
+  /** Creates the VPC, the Aurora cluster, both secrets and their rotation schedules. */
   constructor(scope: Construct, id: string, props: SecretsRotationAuroraStackProps) {
     super(scope, id, props);
 

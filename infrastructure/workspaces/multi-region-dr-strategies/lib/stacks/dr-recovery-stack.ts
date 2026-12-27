@@ -4,6 +4,7 @@ import { Environment } from '@common/parameters/environments';
 import { OrdersApp } from 'lib/constructs/orders-app';
 import { orderTableName } from 'lib/types';
 
+/** Properties for {@link DrRecoveryStack}. */
 export interface DrRecoveryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -18,6 +19,7 @@ export interface DrRecoveryStackProps extends cdk.StackProps {
  * It is only synthesized with `-c includeRecoveryStack=true`.
  */
 export class DrRecoveryStack extends cdk.Stack {
+  /** Creates the pilot light API in the DR region. */
   constructor(scope: Construct, id: string, props: DrRecoveryStackProps) {
     super(scope, id, props);
 

@@ -15,15 +15,17 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const envParamsOrUndefined = params[envName];
+if (!envParamsOrUndefined) throw new Error(`No parameters found for environment: ${envName}`);
+const envParams = envParamsOrUndefined;
 
+/** Builds every pattern stack in one app for the snapshot tests. */
 function buildStacks() {
   const app = new cdk.App();
   cdk.Tags.of(app).add('Project', projectName);
   cdk.Tags.of(app).add('Environment', envName);
 
-  const base = new BaseStack(app, 'BaseStack', {
+  const base = new BaseStack(app, 'Base', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -31,7 +33,7 @@ function buildStacks() {
     config: envParams.vpcConfig,
   });
 
-  const single = new Ec2SingleStack(app, 'Ec2SingleStack', {
+  const single = new Ec2SingleStack(app, 'Ec2Single', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -39,7 +41,7 @@ function buildStacks() {
     ec2Config: envParams.ec2Config,
   });
 
-  const autoRecovery = new Ec2AutoRecoveryStack(app, 'Ec2AutoRecoveryStack', {
+  const autoRecovery = new Ec2AutoRecoveryStack(app, 'Ec2AutoRecovery', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -47,17 +49,7 @@ function buildStacks() {
     ec2Config: envParams.ec2Config,
   });
 
-  const asgSingle = new Ec2AsgSingleStack(app, 'Ec2AsgSingleStack', {
-    project: projectName,
-    environment: envName,
-    env: defaultEnv,
-    vpc: base.vpc,
-    ec2Config: envParams.ec2Config,
-    ports: envParams.ports,
-    allowedIpsforAlb: ['203.0.113.0/24'],
-  });
-
-  const asgMulti = new Ec2AsgMultiStack(app, 'Ec2AsgMultiStack', {
+  const asgSingle = new Ec2AsgSingleStack(app, 'Ec2AsgSingle', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -67,7 +59,17 @@ function buildStacks() {
     allowedIpsforAlb: ['203.0.113.0/24'],
   });
 
-  const asgMultiWarm = new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarmStack', {
+  const asgMulti = new Ec2AsgMultiStack(app, 'Ec2AsgMulti', {
+    project: projectName,
+    environment: envName,
+    env: defaultEnv,
+    vpc: base.vpc,
+    ec2Config: envParams.ec2Config,
+    ports: envParams.ports,
+    allowedIpsforAlb: ['203.0.113.0/24'],
+  });
+
+  const asgMultiWarm = new Ec2AsgMultiWarmStack(app, 'Ec2AsgMultiWarm', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -83,6 +85,7 @@ function buildStacks() {
 describe('Stack Snapshot Tests', () => {
   const stacks = buildStacks();
 
+  /** Counts the resources in a template by CloudFormation type. */
   function resourceCounts(template: Template): Record<string, number> {
     const json = template.toJSON();
     const counts: Record<string, number> = {};

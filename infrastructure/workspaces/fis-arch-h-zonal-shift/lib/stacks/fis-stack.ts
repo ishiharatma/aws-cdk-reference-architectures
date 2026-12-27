@@ -10,6 +10,7 @@ import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link FisStack}. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -60,6 +61,7 @@ export interface FisStackProps extends cdk.StackProps {
  * Architecture G uses.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the FIS role, stop-condition alarm and the AZ network-disruption experiment template. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

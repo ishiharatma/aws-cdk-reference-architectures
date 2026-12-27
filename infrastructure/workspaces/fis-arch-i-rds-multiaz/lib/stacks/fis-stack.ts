@@ -7,13 +7,14 @@ import * as rds from 'aws-cdk-lib/aws-rds';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link FisStack}. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
-    readonly multiAzInstance: rds.DatabaseInstance;
+    readonly multiAzInstance: rds.IDatabaseInstance;
     readonly multiAzClusterArn: string;
-    readonly instanceAlarm: cw.Alarm;
-    readonly clusterAlarm: cw.Alarm;
+    readonly instanceAlarm: cw.IAlarm;
+    readonly clusterAlarm: cw.IAlarm;
 }
 
 /**
@@ -36,6 +37,7 @@ export interface FisStackProps extends cdk.StackProps {
  * ProbeFailure metric for the endpoint under test.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the FIS role, log group and the three experiment templates. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

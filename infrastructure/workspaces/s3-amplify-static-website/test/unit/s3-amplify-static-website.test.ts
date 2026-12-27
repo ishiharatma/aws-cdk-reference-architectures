@@ -11,6 +11,7 @@ const defaultEnv = {
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
+/** Builds the stack in a new app, optionally for a non-default branch. */
 function buildStack(branchName?: string) {
   const app = new cdk.App();
   const stack = new S3AmplifyStaticWebsiteStack(app, 'S3AmplifyStaticWebsiteTest', {

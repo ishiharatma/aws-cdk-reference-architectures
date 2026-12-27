@@ -56,10 +56,10 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
         ],
         "Subnets": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
           },
         ],
         "Tags": [
@@ -134,7 +134,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
         "TargetType": "instance",
         "UnhealthyThresholdCount": 3,
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
@@ -169,7 +169,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -211,10 +211,10 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
         ],
         "VPCZoneIdentifier": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
       },
@@ -264,7 +264,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
             ],
           },
         ],
-        "RoleName": "Ec2AsgMultiStack-InstanceRole",
+        "RoleName": "Ec2AsgMulti-InstanceRole",
         "Tags": [
           {
             "Key": "Environment",
@@ -328,7 +328,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgMultiStack/Ec2AsgMulti/LaunchTemplate",
+                  "Value": "Ec2AsgMulti/Ec2AsgMulti/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -345,7 +345,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgMultiStack/Ec2AsgMulti/LaunchTemplate",
+                  "Value": "Ec2AsgMulti/Ec2AsgMulti/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -368,7 +368,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
               },
               {
                 "Key": "Name",
-                "Value": "Ec2AsgMultiStack/Ec2AsgMulti/LaunchTemplate",
+                "Value": "Ec2AsgMulti/Ec2AsgMulti/LaunchTemplate",
               },
               {
                 "Key": "Project",
@@ -425,12 +425,12 @@ exports[`Stack Snapshot Tests Ec2AsgMultiStack full template snapshot 1`] = `
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
     },
-    "Ec2SecurityGroupfromEc2AsgMultiStackAlbSecurityGroup47CBDA0780BDB4B8E7": {
+    "Ec2SecurityGroupfromEc2AsgMultiAlbSecurityGroup2F39EED280CF7962C6": {
       "Properties": {
         "Description": "Load balancer to target",
         "FromPort": 80,
@@ -552,10 +552,10 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
         ],
         "Subnets": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
           },
         ],
         "Tags": [
@@ -630,7 +630,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
         "TargetType": "instance",
         "UnhealthyThresholdCount": 3,
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
@@ -665,7 +665,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -707,10 +707,10 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
         ],
         "VPCZoneIdentifier": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
       },
@@ -760,7 +760,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
             ],
           },
         ],
-        "RoleName": "Ec2AsgMultiWarmStack-WarmInstanceRole",
+        "RoleName": "Ec2AsgMultiWarm-WarmInstanceRole",
         "Tags": [
           {
             "Key": "Environment",
@@ -827,7 +827,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgMultiWarmStack/Ec2AsgMultiWarm/LaunchTemplate",
+                  "Value": "Ec2AsgMultiWarm/Ec2AsgMultiWarm/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -844,7 +844,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgMultiWarmStack/Ec2AsgMultiWarm/LaunchTemplate",
+                  "Value": "Ec2AsgMultiWarm/Ec2AsgMultiWarm/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -867,7 +867,7 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
               },
               {
                 "Key": "Name",
-                "Value": "Ec2AsgMultiWarmStack/Ec2AsgMultiWarm/LaunchTemplate",
+                "Value": "Ec2AsgMultiWarm/Ec2AsgMultiWarm/LaunchTemplate",
               },
               {
                 "Key": "Project",
@@ -938,12 +938,12 @@ exports[`Stack Snapshot Tests Ec2AsgMultiWarmStack full template snapshot 1`] = 
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
     },
-    "Ec2SecurityGroupfromEc2AsgMultiWarmStackAlbSecurityGroupBA90E78E80E5C1FF11": {
+    "Ec2SecurityGroupfromEc2AsgMultiWarmAlbSecurityGroup5AB7ADD7804D82BA17": {
       "Properties": {
         "Description": "Load balancer to target",
         "FromPort": 80,
@@ -1028,10 +1028,10 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
         ],
       },
     },
-    "Ec2AsgSingleStackAsgNameF68D30F1": {
+    "Ec2AsgSingleAsgName160BB899": {
       "Description": "Auto Scaling Group Name (always 1 instance)",
       "Value": {
-        "Ref": "Ec2AsgSingleStackASGD4043332",
+        "Ref": "Ec2AsgSingleASG847FACE8",
       },
     },
   },
@@ -1066,10 +1066,10 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
         ],
         "Subnets": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet1Subnet4D933E0ADF9CAD8B",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPublicSubnet2Subnet5691B95A2987F694",
           },
         ],
         "Tags": [
@@ -1144,7 +1144,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
         "TargetType": "instance",
         "UnhealthyThresholdCount": 3,
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
@@ -1179,23 +1179,23 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
     },
-    "Ec2AsgSingleStackASGD4043332": {
+    "Ec2AsgSingleASG847FACE8": {
       "Properties": {
         "DesiredCapacity": "1",
         "HealthCheckGracePeriod": 60,
         "HealthCheckType": "ELB",
         "LaunchTemplate": {
           "LaunchTemplateId": {
-            "Ref": "Ec2AsgSingleStackLaunchTemplate1287CDF4",
+            "Ref": "Ec2AsgSingleLaunchTemplate997BB34C",
           },
           "Version": {
             "Fn::GetAtt": [
-              "Ec2AsgSingleStackLaunchTemplate1287CDF4",
+              "Ec2AsgSingleLaunchTemplate997BB34C",
               "LatestVersionNumber",
             ],
           },
@@ -1221,10 +1221,10 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
         ],
         "VPCZoneIdentifier": [
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
       },
@@ -1245,7 +1245,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
         },
       },
     },
-    "Ec2AsgSingleStackInstanceRole8A5B8BB3": {
+    "Ec2AsgSingleInstanceRole8078D04D": {
       "Properties": {
         "AssumeRolePolicyDocument": {
           "Statement": [
@@ -1273,7 +1273,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
             ],
           },
         ],
-        "RoleName": "Ec2AsgSingleStack-InstanceRole",
+        "RoleName": "Ec2AsgSingle-InstanceRole",
         "Tags": [
           {
             "Key": "Environment",
@@ -1287,9 +1287,9 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
       },
       "Type": "AWS::IAM::Role",
     },
-    "Ec2AsgSingleStackLaunchTemplate1287CDF4": {
+    "Ec2AsgSingleLaunchTemplate997BB34C": {
       "DependsOn": [
-        "Ec2AsgSingleStackInstanceRole8A5B8BB3",
+        "Ec2AsgSingleInstanceRole8078D04D",
       ],
       "Properties": {
         "LaunchTemplateData": {
@@ -1307,7 +1307,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
           "IamInstanceProfile": {
             "Arn": {
               "Fn::GetAtt": [
-                "Ec2AsgSingleStackLaunchTemplateProfile93D61502",
+                "Ec2AsgSingleLaunchTemplateProfile6E8B7A0A",
                 "Arn",
               ],
             },
@@ -1337,7 +1337,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgSingleStack/Ec2AsgSingleStack/LaunchTemplate",
+                  "Value": "Ec2AsgSingle/Ec2AsgSingle/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -1354,7 +1354,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
                 },
                 {
                   "Key": "Name",
-                  "Value": "Ec2AsgSingleStack/Ec2AsgSingleStack/LaunchTemplate",
+                  "Value": "Ec2AsgSingle/Ec2AsgSingle/LaunchTemplate",
                 },
                 {
                   "Key": "Project",
@@ -1377,7 +1377,7 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
               },
               {
                 "Key": "Name",
-                "Value": "Ec2AsgSingleStack/Ec2AsgSingleStack/LaunchTemplate",
+                "Value": "Ec2AsgSingle/Ec2AsgSingle/LaunchTemplate",
               },
               {
                 "Key": "Project",
@@ -1389,11 +1389,11 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
       },
       "Type": "AWS::EC2::LaunchTemplate",
     },
-    "Ec2AsgSingleStackLaunchTemplateProfile93D61502": {
+    "Ec2AsgSingleLaunchTemplateProfile6E8B7A0A": {
       "Properties": {
         "Roles": [
           {
-            "Ref": "Ec2AsgSingleStackInstanceRole8A5B8BB3",
+            "Ref": "Ec2AsgSingleInstanceRole8078D04D",
           },
         ],
       },
@@ -1434,12 +1434,12 @@ exports[`Stack Snapshot Tests Ec2AsgSingleStack full template snapshot 1`] = `
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
     },
-    "Ec2SecurityGroupfromEc2AsgSingleStackAlbSecurityGroup1E3A1FE2807A6134B6": {
+    "Ec2SecurityGroupfromEc2AsgSingleAlbSecurityGroup2BF60EFA80D482F168": {
       "Properties": {
         "Description": "Load balancer to target",
         "FromPort": 80,
@@ -1569,7 +1569,7 @@ exports[`Stack Snapshot Tests Ec2AutoRecoveryStack full template snapshot 1`] = 
           },
         ],
         "SubnetId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
         },
         "Tags": [
           {
@@ -1578,7 +1578,7 @@ exports[`Stack Snapshot Tests Ec2AutoRecoveryStack full template snapshot 1`] = 
           },
           {
             "Key": "Name",
-            "Value": "Ec2AutoRecoveryStack/Ec2AutoRecovery/Resource",
+            "Value": "Ec2AutoRecovery/Ec2AutoRecovery/Resource",
           },
           {
             "Key": "Project",
@@ -1683,7 +1683,7 @@ exports[`Stack Snapshot Tests Ec2AutoRecoveryStack full template snapshot 1`] = 
           },
           {
             "Key": "Name",
-            "Value": "Ec2AutoRecoveryStack/Ec2AutoRecovery/Resource",
+            "Value": "Ec2AutoRecovery/Ec2AutoRecovery/Resource",
           },
           {
             "Key": "Project",
@@ -1725,7 +1725,7 @@ exports[`Stack Snapshot Tests Ec2AutoRecoveryStack full template snapshot 1`] = 
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -1815,7 +1815,7 @@ exports[`Stack Snapshot Tests Ec2SingleStack full template snapshot 1`] = `
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -1862,7 +1862,7 @@ exports[`Stack Snapshot Tests Ec2SingleStack full template snapshot 1`] = `
           },
         ],
         "SubnetId": {
-          "Fn::ImportValue": "BaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+          "Fn::ImportValue": "Base:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
         },
         "Tags": [
           {
@@ -1871,7 +1871,7 @@ exports[`Stack Snapshot Tests Ec2SingleStack full template snapshot 1`] = `
           },
           {
             "Key": "Name",
-            "Value": "Ec2SingleStack/Ec2Single/Resource",
+            "Value": "Ec2Single/Ec2Single/Resource",
           },
           {
             "Key": "Project",
@@ -1929,7 +1929,7 @@ exports[`Stack Snapshot Tests Ec2SingleStack full template snapshot 1`] = `
           },
           {
             "Key": "Name",
-            "Value": "Ec2SingleStack/Ec2Single/Resource",
+            "Value": "Ec2Single/Ec2Single/Resource",
           },
           {
             "Key": "Project",

@@ -7,6 +7,7 @@ import { EnvParams } from 'parameters/environments';
 import { OrdersApp } from 'lib/constructs/orders-app';
 import { orderTableName } from 'lib/types';
 
+/** Properties for {@link DrSecondaryStack}. */
 export interface DrSecondaryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -29,6 +30,7 @@ export class DrSecondaryStack extends cdk.Stack {
   public readonly activeActiveHost: string;
   public readonly vaultName: string;
 
+  /** Creates the backup vault, the warm standby API and the active-active API in the DR region. */
   constructor(scope: Construct, id: string, props: DrSecondaryStackProps) {
     super(scope, id, props);
 

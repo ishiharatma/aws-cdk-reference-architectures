@@ -7,6 +7,7 @@ import { BaseStack } from 'lib/stacks/base-stack';
 import { ProbeStack } from 'lib/stacks/probe-stack';
 import { FisStack } from 'lib/stacks/fis-stack';
 
+/** Properties for {@link FisChaosStage}. */
 export interface FisChaosStageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -22,6 +23,7 @@ export interface FisChaosStageProps extends cdk.StageProps {
  *   3. FisStack   — FIS IAM role + 3 experiment templates (I-1..I-3)
  */
 export class FisChaosStage extends cdk.Stage {
+    /** Creates the base, probe and FIS stacks and wires their dependencies. */
     constructor(scope: Construct, id: string, props: FisChaosStageProps) {
         super(scope, id, props);
 

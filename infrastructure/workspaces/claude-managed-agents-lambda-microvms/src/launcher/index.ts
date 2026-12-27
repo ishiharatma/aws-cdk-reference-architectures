@@ -10,12 +10,14 @@ const ssm = new SSMClient({});
 const ddb = new DynamoDBClient({});
 const microvms = new LambdaMicrovmsClient({});
 
+/** The subset of the API Gateway proxy integration event the launcher reads. */
 interface ProxyEvent {
   body: string | null;
   headers: Record<string, string> | null;
   isBase64Encoded?: boolean;
 }
 
+/** API Gateway proxy integration response. */
 interface ProxyResult {
   statusCode: number;
   body: string;

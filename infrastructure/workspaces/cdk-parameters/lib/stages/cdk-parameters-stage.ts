@@ -6,21 +6,18 @@ import { pascalCase } from "change-case-commonjs";
 import { Environment } from 'lib/types/common';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link CdkParametersStage}. */
 export interface StageProps extends cdk.StageProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
-  terminationProtection: boolean;
-  params: EnvParams;
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
+  readonly terminationProtection: boolean;
+  readonly params: EnvParams;
 }
 
-export interface StageProps extends cdk.StageProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
-  terminationProtection: boolean;
-}
+/** Stage that deploys the same VPC twice: once from TypeScript parameters and once from cdk.json context. */
 export class CdkParametersStage extends cdk.Stage {
+  /** Creates the TypeScript-parameter stack and the cdk.json-parameter stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
     new CdkTSParametersStack(this, `${pascalCase(props.project)}TSParameters`, {
