@@ -9,6 +9,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for the API Gateway + VPC link + private ALB stack. */
 export interface ApigwVpclinkPrivateAlbStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -25,6 +26,10 @@ export interface ApigwVpclinkPrivateAlbStackProps extends cdk.StackProps {
  * so API Gateway is the single entry point and the usage plan, API key and throttling cannot be bypassed.
  */
 export class ApigwVpclinkPrivateAlbStack extends cdk.Stack {
+  /**
+   * Creates the VPC, the Fargate service behind the internal ALB, the VPC link, and the REST API
+   * with its usage plan and API key.
+   */
   constructor(scope: Construct, id: string, props: ApigwVpclinkPrivateAlbStackProps) {
     super(scope, id, props);
 
