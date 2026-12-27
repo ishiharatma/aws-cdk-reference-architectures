@@ -10,6 +10,8 @@ Kinesis データストリームは「Lambda が後ろにいるキュー」に�
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
 プロデューサー ──PutRecord(s)──> events (Kinesis Data Stream)
   パーティションキー → シャード    ON_DEMAND（または PROVISIONED、shardCount）

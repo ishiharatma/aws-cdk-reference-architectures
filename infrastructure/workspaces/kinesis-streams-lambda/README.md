@@ -10,6 +10,8 @@ A Kinesis data stream looks like a queue with a Lambda function behind it, but i
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 Producers ──PutRecord(s)──> events (Kinesis Data Stream)
   partition key → shard       ON_DEMAND (or PROVISIONED, shardCount)

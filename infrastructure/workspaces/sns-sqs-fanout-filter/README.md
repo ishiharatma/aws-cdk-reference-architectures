@@ -10,6 +10,8 @@ A producer publishes an order event once; several teams need it, each only some 
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```
                          ┌──────────────────────────────── SNS topic (CMK: TopicKey) ─────────────────────┐
   producer ── Publish ──▶│ <project>-<env>-fanout   (or ...-fanout.fifo)                                  │

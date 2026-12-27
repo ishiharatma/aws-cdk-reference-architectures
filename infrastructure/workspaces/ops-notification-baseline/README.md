@@ -10,6 +10,8 @@ Workload alarms (CPU, 5xx, unhealthy targets) do not tell you that AWS will reti
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```
  home Region (e.g. ap-northeast-1)                         us-east-1 (optional stack)
  ┌──────────────────────────────────────────────┐         ┌──────────────────────────────────────┐
