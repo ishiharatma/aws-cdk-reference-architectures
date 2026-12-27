@@ -19,6 +19,8 @@ This pattern is the smallest useful Aurora PostgreSQL Serverless v2 setup and sh
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
                          ┌──────────────────────────── AWS account (ap-northeast-1) ─────────────────────────────┐
                          │                                                                                        │
