@@ -7,6 +7,7 @@ import { BaseStack } from 'lib/stacks/base-stack';
 import { AppStack } from 'lib/stacks/app-stack';
 import { FisStack } from 'lib/stacks/fis-stack';
 
+/** Properties for the FIS chaos stage (Architecture G). */
 export interface FisChaosStageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -24,6 +25,7 @@ export interface FisChaosStageProps extends cdk.StageProps {
  * Deploy order: Base → App → FIS (CDK infers order from cross-stack resource references).
  */
 export class FisChaosStage extends cdk.Stage {
+    /** Creates the base, application and FIS stacks and wires their resources together. */
     constructor(scope: Construct, id: string, props: FisChaosStageProps) {
         super(scope, id, props);
 
