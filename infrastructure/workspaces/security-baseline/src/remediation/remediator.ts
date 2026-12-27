@@ -115,6 +115,7 @@ const isSkipTag = (tags: readonly { Key?: string; Value?: string }[] | undefined
 
 /** Applies one remediation at a time and reports what happened. Every AWS call goes through the injected clients. */
 export class Remediator {
+  /** Takes the AWS clients to call and the remediation settings. */
   constructor(private readonly clients: Clients, private readonly config: RemediatorConfig) {}
 
   /** Handles every finding of one Security Hub event. A failure in one finding never stops the others. */
@@ -130,6 +131,7 @@ export class Remediator {
     return results;
   }
 
+  /** Dispatches to the remediation for `kind`. */
   private async run(kind: RemediationKind, id: string): Promise<RemediationResult> {
     switch (kind) {
       case 'block-s3-public-access': return this.blockS3PublicAccess(id);
@@ -138,10 +140,12 @@ export class Remediator {
     }
   }
 
+  /** Builds a remediation result. */
   private result(kind: RemediationKind, resource: string, outcome: Outcome, detail: string): RemediationResult {
     return { kind, resource, outcome, detail };
   }
 
+  /** Enables all four Block Public Access settings on the bucket, unless it carries the skip tag. */
   private async blockS3PublicAccess(bucket: string): Promise<RemediationResult> {
     const kind = 'block-s3-public-access';
     const tags = await this.clients.s3.send(new GetBucketTaggingCommand({ Bucket: bucket })).then((r) => r.TagSet).catch(() => undefined);
@@ -156,6 +160,10 @@ export class Remediator {
     return this.result(kind, bucket, 'remediated', 'enabled all four Block Public Access settings');
   }
 
+  /**
+   * Revokes the 0.0.0.0/0 and ::/0 ingress rules that cover a remote administration port,
+   * unless the security group carries the skip tag.
+   */
   private async revokeOpenAdminPorts(groupId: string): Promise<RemediationResult> {
     const kind = 'revoke-open-admin-ports';
     const { SecurityGroups } = await this.clients.ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: [groupId] }));
@@ -179,6 +187,10 @@ export class Remediator {
     return this.result(kind, groupId, 'remediated', `revoked ${summary} from 0.0.0.0/0 and ::/0`);
   }
 
+  /**
+   * Replaces the instance's security groups with a quarantine group that allows no traffic
+   * (created on first use), keeping the original group IDs in a tag.
+   */
   private async quarantineInstance(instanceId: string): Promise<RemediationResult> {
     const kind = 'quarantine-instance';
     const { Reservations } = await this.clients.ec2.send(new DescribeInstancesCommand({ InstanceIds: [instanceId] })).catch(() => ({ Reservations: undefined }));
