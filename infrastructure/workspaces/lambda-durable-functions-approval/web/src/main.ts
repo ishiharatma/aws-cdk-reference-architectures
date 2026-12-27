@@ -3,6 +3,7 @@ import { currentSession, signIn, signOut, type Session } from './auth';
 import { loadConfig, type AppConfig } from './config';
 import { t, toggleLanguage } from './i18n';
 
+/** Role of the signed-in user, from their Cognito group. */
 type Role = 'requester' | 'approver';
 
 const TERMINAL = new Set<RequestView['status']>(['COMPLETED', 'REJECTED', 'EXPIRED']);
@@ -23,6 +24,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
 
 const app = document.getElementById('app') as HTMLElement;
 
+/** Role from the cognito:groups claim; approvers win when the user is in both groups. */
 function roleOf(session: Session): Role | undefined {
   const groups = session.claims['cognito:groups'] ?? [];
   if (groups.includes('approvers')) return 'approver';
@@ -53,10 +55,12 @@ function timeline(item: RequestView): HTMLElement {
   return bar;
 }
 
+/** Status badge of a request. */
 function badge(status: RequestView['status']): HTMLElement {
   return h('span', { class: `badge s-${status}` }, t(`status.${status}`));
 }
 
+/** One line showing the HTTP status and body of an API call. */
 function resultLine(res: ApiResult): HTMLElement {
   const body = typeof res.body === 'string' ? res.body : JSON.stringify(res.body);
   return h(
@@ -70,6 +74,7 @@ function resultLine(res: ApiResult): HTMLElement {
 // Requester view: submit, then watch own requests. Ids are kept per user in localStorage,
 // because the requester role is not allowed to list requests (least privilege).
 
+/** Requester screen: the submit form and the list of the user's own requests. */
 function requesterView(api: ApprovalApi, session: Session, config: AppConfig): HTMLElement {
   const storeKey = `ldf-demo-mine-${session.claims.sub}`;
   const mine = (): string[] => JSON.parse(localStorage.getItem(storeKey) ?? '[]') as string[];
@@ -131,6 +136,7 @@ function requesterView(api: ApprovalApi, session: Session, config: AppConfig): H
     list
   );
 
+  /** Re-read the requests that are not finished yet and redraw the list. */
   async function refresh(): Promise<void> {
     const ids = mine();
     await Promise.all(
@@ -198,6 +204,7 @@ function requesterView(api: ApprovalApi, session: Session, config: AppConfig): H
 // ---------------------------------------------------------------------------------------
 // Approver view: the WAITING_APPROVAL work list from GET /requests, plus past results.
 
+/** Approver screen: the waiting work list with approve / reject buttons, and past results. */
 function approverView(api: ApprovalApi, config: AppConfig): HTMLElement {
   const pending = h('div', { class: 'list' });
   const history = h('div', { class: 'list' });
@@ -211,6 +218,7 @@ function approverView(api: ApprovalApi, config: AppConfig): HTMLElement {
   const results = new Map<string, HTMLElement>();
   const comments = new Map<string, string>();
 
+  /** One waiting request with its deadline, a comment box and the approve / reject buttons. */
   function pendingItem(item: RequestView): HTMLElement {
     const deadline = new Date(
       new Date(item.createdAt).getTime() + config.approvalTimeoutMinutes * 60_000
@@ -261,6 +269,7 @@ function approverView(api: ApprovalApi, config: AppConfig): HTMLElement {
     );
   }
 
+  /** Load the waiting work list and the past results for the selected status. */
   async function refresh(): Promise<void> {
     const [p, hist] = await Promise.all([
       api.send<{ items: RequestView[] }>('GET', 'requests?status=WAITING_APPROVAL'),
@@ -326,6 +335,7 @@ function approverView(api: ApprovalApi, config: AppConfig): HTMLElement {
 
 // ---------------------------------------------------------------------------------------
 
+/** Page header: title, language toggle and, when signed in, the user, role and sign-out button. */
 function header(
   config: AppConfig,
   session?: Session,
@@ -361,6 +371,7 @@ function header(
   );
 }
 
+/** Collapsible explanation of how the durable workflow runs. */
 function explainer(): HTMLElement {
   return h(
     'details',
@@ -370,6 +381,7 @@ function explainer(): HTMLElement {
   );
 }
 
+/** Load the config and session, then show the sign-in prompt or the screen for the user's role. */
 async function main(): Promise<void> {
   const config = await loadConfig();
   const session = await currentSession(config);
