@@ -6,6 +6,7 @@ import { EnvParams } from "parameters/environments";
 import * as path from 'path';
 import { S3StaticWebSiteStack } from 'lib/stacks/s3-static-web-site-stack';
 
+/** Properties for the S3 static website stage. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -24,7 +25,9 @@ export interface StageProps extends cdk.StageProps {
     readonly allowedIpv6s?: string[];
 }
 
+/** S3 static website stage: holds the single website stack. */
 export class S3StaticWebSiteStage extends cdk.Stage {
+  /** Creates the website stack, with the site content taken from frontend/static-web. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 
