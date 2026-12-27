@@ -22,6 +22,8 @@ For the REST API version (Cognito user pool authorizer, groups, machine client, 
 
 ## Architecture
 
+![Architecture](./overview.png)
+
 ```
  Browser SPA                      Amazon Cognito user pool
  (https://app.example.com)        ├─ App client "spa" (no secret, code grant, SRP)

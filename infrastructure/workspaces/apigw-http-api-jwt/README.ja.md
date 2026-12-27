@@ -22,6 +22,8 @@ REST API 版（Cognito ユーザープールオーソライザー、グループ
 
 ## アーキテクチャ
 
+![構成図](./overview.png)
+
 ```
  ブラウザ SPA                     Amazon Cognito ユーザープール
  (https://app.example.com)        ├─ アプリクライアント "spa"（シークレットなし、code グラント、SRP）
