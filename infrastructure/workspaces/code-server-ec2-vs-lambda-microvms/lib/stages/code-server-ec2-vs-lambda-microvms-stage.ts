@@ -21,9 +21,7 @@ export interface StageProps extends cdk.StageProps {
  * Deploy either one alone, e.g. `cdk deploy '**\/Ec2'` or `cdk deploy '**\/Microvms'`.
  */
 export class CodeServerEc2VsLambdaMicrovmsStage extends cdk.Stage {
-  /**
-   *
-   */
+  /** Creates the EC2 stack and the MicroVMs stack with the same naming and parameters. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

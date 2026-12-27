@@ -21,7 +21,6 @@ const envParams = params[envName];
 
 // Mock VPC IDs for testing
 const mockVpcBId = "vpc-12345678";
-const mockVpcCId = "vpc-87654321";
 const mockVpcBCidr = envParams.vpcBConfig.createConfig?.cidr || "10.1.0.0/16";
 const mockVpcCCidr = envParams.vpcCConfig?.createConfig?.cidr || "10.2.0.0/16";
 
@@ -47,7 +46,7 @@ describe("CrossAccountPeeringStack Fine-grained Assertions", () => {
         app = new cdk.App();
         
         // Create a helper stack to hold the mock VPC
-        const helperStack = new cdk.Stack(app, 'HelperStack', {
+        const helperStack = new cdk.Stack(app, 'Helper', {
             env: defaultEnv,
         });
         
@@ -167,7 +166,6 @@ describe("CrossAccountPeeringStack Fine-grained Assertions", () => {
 
     describe("Account and Region Configuration", () => {
         test("Stack should be deployed to Account A", () => {
-            const stack = stackTemplate.toJSON();
             // CloudFormation template itself does not contain account information,
             // but it is verified in the context when creating the stack
             expect(defaultEnv.account).toBe("111111111111");
@@ -182,11 +180,12 @@ describe("CrossAccountPeeringStack Fine-grained Assertions", () => {
 
     describe("Security and Compliance", () => {
         test("All resources should have proper tags", () => {
-            if (envParams.tags) {
+            const expectedTags = envParams.tags;
+            if (expectedTags) {
                 const peeringConnections = stackTemplate.findResources("AWS::EC2::VPCPeeringConnection");
                 Object.values(peeringConnections).forEach((pc: any) => {
                     const tags = pc.Properties.Tags || [];
-                    Object.entries(envParams.tags!).forEach(([key, value]) => {
+                    Object.entries(expectedTags).forEach(([key, value]) => {
                         const hasTag = tags.some((tag: any) => tag.Key === key && tag.Value === value);
                         expect(hasTag).toBe(true);
                     });

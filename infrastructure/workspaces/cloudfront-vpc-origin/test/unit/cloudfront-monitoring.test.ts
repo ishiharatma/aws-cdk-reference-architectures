@@ -8,9 +8,10 @@ const defaultEnv = {
   region: 'us-east-1',
 };
 
+/** Synthesizes the monitoring stack, optionally with an alarm email, and returns its template. */
 function buildStack(alarmEmail?: string) {
   const app = new cdk.App();
-  const stack = new CloudfrontMonitoringStack(app, 'CloudfrontMonitoringStack', {
+  const stack = new CloudfrontMonitoringStack(app, 'CloudfrontMonitoring', {
     project: 'test-project',
     environment: Environment.TEST,
     env: defaultEnv,

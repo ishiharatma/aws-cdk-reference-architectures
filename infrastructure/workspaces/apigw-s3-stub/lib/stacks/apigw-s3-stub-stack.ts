@@ -11,6 +11,7 @@ import { EnvParams } from 'parameters/environments';
 
 const STUB_DATA_DIR = path.join(__dirname, '../../src/stub-data');
 
+/** Props for {@link ApigwS3StubStack}: naming, removal behaviour and per-environment parameters (throttling). */
 export interface ApigwS3StubStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -34,6 +35,7 @@ export interface ApigwS3StubStackProps extends cdk.StackProps {
  * Based on: https://zenn.dev/issy/articles/zenn-apigw-s3-stub-tried-it
  */
 export class ApigwS3StubStack extends cdk.Stack {
+  /** Creates the stub-data bucket, the API Gateway role that reads it, and the REST API wired to S3. */
   constructor(scope: Construct, id: string, props: ApigwS3StubStackProps) {
     super(scope, id, props);
 

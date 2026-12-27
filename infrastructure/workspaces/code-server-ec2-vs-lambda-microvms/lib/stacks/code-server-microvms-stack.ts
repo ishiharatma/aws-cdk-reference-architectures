@@ -31,9 +31,7 @@ const HOOK_AND_PROXY_PORT = 8080;
  * only while RUNNING; an idle MicroVM is suspended automatically and resumes on the next request.
  */
 export class CodeServerMicrovmsStack extends cdk.Stack {
-  /**
-   *
-   */
+  /** Creates the password secret, the MicroVM image (built from an S3 asset) and the roles and log group around it. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -76,9 +74,9 @@ export class CodeServerMicrovmsStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_WEEK,
       removalPolicy,
     });
-    imageLogGroup.grantWrite(buildRole);
+    imageLogGroup.grants.write(buildRole);
     // Runtime logs of each MicroVM go to the same group (passed as --logging at run-microvm).
-    imageLogGroup.grantWrite(executionRole);
+    imageLogGroup.grants.write(executionRole);
 
     // AWS-managed connector: outbound internet access without a VPC or NAT Gateway.
     const internetEgressArn = `arn:${this.partition}:lambda:${this.region}:aws:network-connector:aws-network-connector:INTERNET_EGRESS`;

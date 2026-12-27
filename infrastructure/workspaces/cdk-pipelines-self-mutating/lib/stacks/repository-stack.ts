@@ -8,6 +8,7 @@ import { EnvParams } from 'parameters/environments';
 import { SOURCE_BRANCH } from '../../app/lib/config';
 import { repositoryName } from '../../app/lib/naming';
 
+/** Props for {@link RepositoryStack}: naming, removal behaviour and per-environment parameters. */
 export interface RepositoryStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -26,6 +27,7 @@ export interface RepositoryStackProps extends cdk.StackProps {
  * NOT push new commits to an existing repository.
  */
 export class RepositoryStack extends cdk.Stack {
+  /** Creates the CodeCommit repository seeded with the `app/` directory as its first commit. */
   constructor(scope: Construct, id: string, props: RepositoryStackProps) {
     super(scope, id, props);
 

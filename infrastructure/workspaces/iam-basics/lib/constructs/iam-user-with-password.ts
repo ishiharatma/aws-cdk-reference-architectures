@@ -2,20 +2,6 @@ import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager'; 
 import { Construct } from 'constructs';
-import { Environment } from '@common/parameters/environments';
-
-/**
- * 
- * @export
- * @interface ConstructProps
- * @extends {cdk.StackProps}
- * @property {string} project - Project name
- * @property {Environment} environment - Deployment environment
- */
-export interface ConstructProps extends cdk.StackProps {
-    readonly project: string;
-    readonly environment: Environment;
-}
 
 /**
  * IAM User with Password Construct
@@ -24,8 +10,8 @@ export interface ConstructProps extends cdk.StackProps {
  * @extends {Construct}
  */
 export class IAMUserWithPassword extends Construct {
-
-  constructor(scope: Construct, id: string, props: ConstructProps) {
+  /** Creates one user with a plain initial password and one whose password is generated into Secrets Manager. */
+  constructor(scope: Construct, id: string) {
     super(scope, id);
 
     // ==================================================

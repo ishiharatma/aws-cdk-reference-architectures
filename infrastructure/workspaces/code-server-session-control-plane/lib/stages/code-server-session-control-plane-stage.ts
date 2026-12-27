@@ -25,9 +25,7 @@ export interface StageProps extends cdk.StageProps {
  * (`params.browserAccess`) are optional, so a MicroVM-only deployment has no NAT Gateway or CloudFront.
  */
 export class CodeServerSessionControlPlaneStage extends cdk.Stage {
-  /**
-   *
-   */
+  /** Creates the control plane and the compute, network, repository and browser-access stacks that its parameters enable. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

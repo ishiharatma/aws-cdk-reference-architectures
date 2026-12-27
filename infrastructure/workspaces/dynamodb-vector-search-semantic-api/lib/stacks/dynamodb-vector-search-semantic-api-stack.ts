@@ -13,6 +13,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link DynamodbVectorSearchSemanticApiStack}: naming, removal behaviour and per-environment parameters. */
 export interface DynamodbVectorSearchSemanticApiStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -41,6 +42,7 @@ const FILTER_ATTRIBUTE = 'category';
  * underlying CfnTable with `addPropertyOverride` (the CDK "escape hatch").
  */
 export class DynamodbVectorSearchSemanticApiStack extends cdk.Stack {
+  /** Creates the documents table with its vector index, the ingest/get/embed/search Lambdas and the REST API. */
   constructor(scope: Construct, id: string, props: DynamodbVectorSearchSemanticApiStackProps) {
     super(scope, id, props);
 

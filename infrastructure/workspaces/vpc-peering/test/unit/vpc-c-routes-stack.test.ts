@@ -21,7 +21,6 @@ const envParams = params[envName];
 
 // Mock data for testing
 const mockVpcCId = "vpc-87654321";
-const mockPeeringConnectionId = "pcx-12345678";
 const mockVpcBCidr = envParams.vpcBConfig.createConfig?.cidr || "10.1.0.0/16";
 
 /**
@@ -44,7 +43,7 @@ describe("VpcCRoutesStack Fine-grained Assertions", () => {
         const app = new cdk.App();
 
         // Create a helper stack to hold the mock VPC
-        const helperStack = new cdk.Stack(app, 'HelperStack', {
+        const helperStack = new cdk.Stack(app, 'Helper', {
             env: defaultEnv,
         });
 

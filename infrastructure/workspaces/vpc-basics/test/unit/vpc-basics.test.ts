@@ -32,7 +32,7 @@ describe("VpcBasicsStack Fine-grained Assertions", () => {
 
   beforeAll(() => {
     const app = new cdk.App();
-    const stack = new VpcBasicsStack(app, "VpcBasicsStack", {
+    const stack = new VpcBasicsStack(app, "VpcBasics", {
       project: projectName,
       environment: envName,
       env: defaultEnv,

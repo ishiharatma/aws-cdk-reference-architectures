@@ -14,17 +14,20 @@ import * as cr from "aws-cdk-lib/custom-resources";
 import { Environment } from "@common/parameters/environments";
 import { pascalCase } from "change-case-commonjs";
 
+/** Props for {@link VpcNatInstanceV2Stack}: project/environment names, deletion settings and whether to attach dedicated EIPs to the NAT instances. */
 export interface StackProps extends cdk.StackProps {
-  project: string;
-  environment: Environment;
-  isAutoDeleteObject: boolean;
-  isEIPAssociation?: boolean;
+  readonly project: string;
+  readonly environment: Environment;
+  readonly isAutoDeleteObject: boolean;
+  readonly isEIPAssociation?: boolean;
 }
 
+/** A VPC whose outbound traffic goes through NAT instances (NatProvider.instanceV2) instead of NAT Gateways, with start/stop schedules, state-change notifications, alarms, patching and flow logs. */
 export class VpcNatInstanceV2Stack extends cdk.Stack {
   public readonly vpc: ec2.IVpc;
   public readonly outboundEips: string[];//ec2.CfnEIP[];
 
+  /** Creates the VPC with its NAT instances and the monitoring, patching and flow-log resources around them. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -244,7 +247,7 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
     }));
 
     // Create Patch Management for NAT Instances
-    this._createPatchManagement(props, natInstanceIds);
+    this._createPatchManagement(props);
 
     // add Flow Logs exporting to S3
     const flowLogBucket = new s3.Bucket(this, "FlowLogBucket", {
@@ -386,9 +389,8 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
   /**
    * Create Patch Management for NAT Instances
    * @param props 
-   * @param natInstanceIds 
    */
-  private _createPatchManagement(props: StackProps, natInstanceIds: string[]) {
+  private _createPatchManagement(props: StackProps) {
     // Create Patch Notification Topic
     const patchNotificationTopic = new sns.Topic(this, 'NatInstancePatchNotificationTopic', {
       displayName: `${props.project}-${props.environment}-NatInstancePatchNotification`,
@@ -397,7 +399,7 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
     });
     // NAT Instance Patch Management
     // 1. Create SSM Patch Baseline for Amazon Linux 2023
-    const patchBaseline = new ssm.CfnPatchBaseline(this, 'NatInstancePatchBaseline', {
+    new ssm.CfnPatchBaseline(this, 'NatInstancePatchBaseline', {
       name: `${props.project}-${props.environment}-NatInstancePatchBaseline`,
       operatingSystem: 'AMAZON_LINUX_2023',
       patchGroups: [`/NatInstance/${props.project}/${props.environment}`],
@@ -477,6 +479,7 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
       resourceType: 'INSTANCE',
       targets: [
         /*
+        // Alternative: target the instances by ID (pass natInstanceIds into this method)
         {
           key: 'InstanceIds',
           values: natInstanceIds,
@@ -501,7 +504,7 @@ export class VpcNatInstanceV2Stack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_WEEK,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
-    natInstancePatchLogGroup.grantWrite(maintenanceWindowRole);
+    natInstancePatchLogGroup.grants.write(maintenanceWindowRole);
 
     const natInstancePatchTask = new ssm.CfnMaintenanceWindowTask(this, 'NatInstancePatchTask', {
       windowId: maintenanceWindow.ref,

@@ -6,6 +6,7 @@ import { Construct } from 'constructs';
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'lib/types/vpc-peering-params';
 
+/** Props for {@link VpcCRoutesStack}: VPC C, the CIDR of VPC B and where Account A publishes the peering connection ID. */
 export interface VpcCRoutesStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -32,6 +33,7 @@ export interface VpcCRoutesStackProps extends cdk.StackProps {
  * 3. Peering connection is accepted in Account B
  */
 export class VpcCRoutesStack extends cdk.Stack {
+  /** Reads the peering connection ID from Account A, enables DNS resolution on it and adds routes from VPC C to VPC B. */
   constructor(scope: Construct, id: string, props: VpcCRoutesStackProps) {
     super(scope, id, props);
 

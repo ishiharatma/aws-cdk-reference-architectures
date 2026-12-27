@@ -25,8 +25,9 @@ export interface SampleAppStackProps extends cdk.StackProps {
  * unrelated stacks, with no per-stack selection required.
  */
 export class SampleAppStack extends cdk.Stack {
-    public readonly bucket: s3.Bucket;
+    public readonly bucket: s3.IBucket;
 
+    /** Creates a bucket and an SSM parameter, and tags the whole stack so the Tokyo backup selection picks it up. */
     constructor(scope: Construct, id: string, props: SampleAppStackProps) {
         super(scope, id, props);
 

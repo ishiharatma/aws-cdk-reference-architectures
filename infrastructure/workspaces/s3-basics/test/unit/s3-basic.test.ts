@@ -32,7 +32,7 @@ describe("S3BasicStack Fine-grained Assertions", () => {
 
   beforeAll(() => {
     const app = new cdk.App();
-    const stack = new S3BasicStack(app, "S3BasicStack", {
+    const stack = new S3BasicStack(app, "S3Basic", {
       project: projectName,
       environment: envName,
       env: defaultEnv,

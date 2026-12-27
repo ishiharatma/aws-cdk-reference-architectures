@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { DynamodbVectorSearchSemanticApiStack } from 'lib/stacks/dynamodb-vector-search-semantic-api-stack';
 
+/** Props for the stage: project/environment names, deletion settings and per-environment parameters. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -13,7 +14,9 @@ export interface StageProps extends cdk.StageProps {
   readonly params: EnvParams;
 }
 
+/** Deployment unit that creates {@link DynamodbVectorSearchSemanticApiStack} for one environment. */
 export class DynamodbVectorSearchSemanticApiStage extends cdk.Stage {
+  /** Creates the stack of this stage from the given props. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

@@ -9,6 +9,7 @@ import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { C_RESOURCE } from '@common/constants';
 import { TestInstance } from '@common/constructs/ec2/ec2-testinstance';
 
+/** Props for {@link VpcCStack}: naming, removal behaviour, per-environment parameters and the optional name of the peering role. */
 export interface VpcCStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -30,6 +31,7 @@ export class VpcCStack extends cdk.Stack {
   public readonly peeringRole: iam.IRole | undefined;
   public readonly InstanceSecurityGroups: ec2.ISecurityGroup[] = [];
 
+  /** Creates VPC C, publishes its ID and CIDR to Parameter Store, creates the cross-account roles, allows traffic from VPC B and adds a test instance. */
   constructor(scope: Construct, id: string, props: VpcCStackProps) {
     super(scope, id, props);
 
@@ -143,6 +145,10 @@ export class VpcCStack extends cdk.Stack {
     });
 
     // Create Peering Security Group in VPC C to allow traffic from VPC B
+    const vpcBCidr = props.params.vpcBConfig.createConfig?.cidr;
+    if (!vpcBCidr) {
+      throw new Error('vpcBConfig.createConfig.cidr is required to allow traffic from VPC B');
+    }
     const peeringSg = new ec2.SecurityGroup(this, 'VpcPeeringSG', {
       vpc: this.vpcC.vpc,
       description: 'Security Group to allow traffic from VPC B',
@@ -150,7 +156,7 @@ export class VpcCStack extends cdk.Stack {
       allowAllOutbound: true,
     });
     peeringSg.addIngressRule(
-        ec2.Peer.ipv4(props.params.vpcBConfig!.createConfig!.cidr),
+        ec2.Peer.ipv4(vpcBCidr),
         ec2.Port.allTraffic(),
         'Allow all traffic from VPC B'
     );

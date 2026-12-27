@@ -5,6 +5,7 @@ import { CostAlertTopic, BillingAlarm } from '@common/constructs/cost';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link BudgetsCostAnomalyDetectionBillingAlarmStack}: naming, removal behaviour and per-environment parameters. */
 export interface BudgetsCostAnomalyDetectionBillingAlarmStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -33,8 +34,9 @@ export interface BudgetsCostAnomalyDetectionBillingAlarmStackProps extends cdk.S
  *   CloudWatch Alarm (AWS/Billing EstimatedCharges) → SNS Topic → Email
  */
 export class BudgetsCostAnomalyDetectionBillingAlarmStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
+    public readonly topic: sns.ITopic;
 
+    /** Creates the alert topic and the EstimatedCharges alarm that notifies it. */
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionBillingAlarmStackProps) {
         super(scope, id, props);
 

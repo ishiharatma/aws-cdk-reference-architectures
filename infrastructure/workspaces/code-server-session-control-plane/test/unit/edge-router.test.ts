@@ -3,6 +3,7 @@ const { handler } = require('../../src/edge/router.js');
 
 const ENDPOINT = 'abc123.lambda-microvm.ap-northeast-1.on.aws';
 
+/** Builds a CloudFront origin-request event with an optional Cookie header and Host. */
 function originRequest(cookie?: string, host = 'd111.cloudfront.net') {
   return {
     Records: [{

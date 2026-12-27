@@ -129,7 +129,9 @@ const checkDivergence = async (primary: string, other: string, password: string,
   }
 };
 
+/** One window in which `watch` could not connect to an endpoint (`end`/`seconds` stay null while it lasts). */
 interface Outage { start: string; end: string | null; seconds: number | null; error: string }
+/** Running state of one endpoint during `watch`: connection counts, addresses seen and outage windows. */
 interface TargetState { name: string; host: string; up: boolean | null; outageStartMs: number | null; ips: string[]; lastIp: string | null; outages: Outage[]; ok: number; failed: number }
 
 const watchTarget = async (state: TargetState, password: string, deadline: number, intervalMs: number, requireWritable: boolean) => {

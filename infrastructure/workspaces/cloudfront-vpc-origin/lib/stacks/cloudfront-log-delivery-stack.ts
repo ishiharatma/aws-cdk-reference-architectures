@@ -3,6 +3,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Props for {@link CloudfrontLogDeliveryStack}: naming, removal behaviour and the distribution whose function logs are delivered. */
 export interface CloudfrontLogDeliveryStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -28,6 +29,7 @@ export interface CloudfrontLogDeliveryStackProps extends cdk.StackProps {
  * too (not in the main stack), and this whole stack must be deployed with env.region = 'us-east-1'.
  */
 export class CloudfrontLogDeliveryStack extends cdk.Stack {
+  /** Creates the log group and the delivery source, destination and delivery that connect the distribution to it. */
   constructor(scope: Construct, id: string, props: CloudfrontLogDeliveryStackProps) {
     super(scope, id, props);
 

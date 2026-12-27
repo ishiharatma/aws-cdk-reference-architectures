@@ -25,6 +25,7 @@ export const FIS_CONFIG_PREFIX = 'FisConfigs';
 export const FIS_EXTENSION_LAYER_SSM_PARAM =
     '/aws/service/fis/lambda-extension/AWS-FIS-extension-x86_64/1.x.x';
 
+/** Props for {@link AppStack}: naming, removal behaviour, and the table and queue from {@link BaseStack}. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -52,12 +53,13 @@ export interface AppStackProps extends cdk.StackProps {
  * fault configuration through `fisConfigBucket`.
  */
 export class AppStack extends cdk.Stack {
-    public readonly consumerFunction: lambda.Function;
-    public readonly producerFunction: lambda.Function;
-    public readonly producerFunctionUrl: lambda.FunctionUrl;
+    public readonly consumerFunction: lambda.IFunction;
+    public readonly producerFunction: lambda.IFunction;
+    public readonly producerFunctionUrl: lambda.IFunctionUrl;
     /** S3 bucket used to distribute AWS FIS Lambda fault configurations. */
     public readonly fisConfigBucket: s3.IBucket;
 
+    /** Creates the FIS config bucket, the consumer Lambda (with the FIS extension layer and SQS event source) and the producer Lambda with its Function URL. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
