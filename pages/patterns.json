@@ -665,6 +665,7 @@
     "categories": ["event-driven", "batch-file"],
     "title": "EventBridge Scheduler Basics: cron in Your Time Zone, at(), Retries and DLQ",
     "description": "Run scheduled jobs with EventBridge Scheduler and the CDK L2 constructs: a weekday cron evaluated in Asia/Tokyo with a flexible time window, a rate schedule, a one-time at() schedule, a schedule group, per-schedule retry policies (the defaults are 185 attempts / 24 h) with an SQS dead-letter queue, an SNS target and a universal ec2:stopInstances target without Lambda, and alarms on the DLQ. The README compares it with EventBridge rules and shows the at() Date pitfall that fires nine hours early. Synth-verified only.",
+    "image": "eventbridge-scheduler-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -943,6 +944,7 @@
     "categories": ["basics", "event-driven"],
     "title": "Step Functions Basics: Order Flow",
     "description": "A Standard Step Functions workflow in JSONata for an order flow: Lambda validation, Choice, Parallel and Map, DynamoDB writes without Lambda (optimized and AWS SDK integrations), Retry with backoff and jitter, Catch to an SNS failure notification, Wait, logging, X-Ray and a failed-executions alarm.",
+    "image": "stepfunctions-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -1132,6 +1134,7 @@
     "categories": ["event-driven"],
     "title": "Reliable SQS to Lambda processing with a DLQ and redrive",
     "description": "An SQS standard queue consumed by Lambda with partial batch responses (ReportBatchItemFailures), batch size and batching window, maxConcurrency on the event source mapping instead of reserved concurrency, and a visibility timeout derived from the function timeout (6x + batching window). Poison messages move to a dead-letter queue after maxReceiveCount; the DLQ keeps messages longer than the source and accepts only that source through a redrive allow policy. Alarms on the oldest message age and on any DLQ message, SSE-SQS or a customer managed key, and an operator policy plus the StartMessageMoveTask commands to move messages back once the cause is fixed. Synth-verified.",
+    "image": "sqs-lambda-dlq-redrive/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",

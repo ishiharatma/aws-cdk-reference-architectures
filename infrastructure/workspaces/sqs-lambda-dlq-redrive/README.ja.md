@@ -10,6 +10,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
 プロデューサー ──SendMessage──> orders（SQS 標準、SSE-SQS または SSE-KMS）
                                   │  可視性タイムアウト = 6 × 関数タイムアウト + バッチウィンドウ

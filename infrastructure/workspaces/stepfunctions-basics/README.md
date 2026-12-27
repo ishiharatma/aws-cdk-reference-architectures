@@ -22,6 +22,8 @@ An AWS Step Functions **Standard** workflow for a small order flow, written with
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 StartExecution (CLI / console / EventBridge / API Gateway ...)
   │

@@ -10,6 +10,8 @@
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 Producer ──SendMessage──> orders (SQS standard, SSE-SQS or SSE-KMS)
                             │  visibility timeout = 6 × function timeout + batching window
