@@ -18,6 +18,7 @@ import { Environment } from '@common/parameters/environments';
 import { AthenaReportParams, defaultAthenaReportConfig, defaultReportConfig } from 'lib/types';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link WafLogReportingAthenaReportStack}. */
 export interface WafLogReportingAthenaReportStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -98,11 +99,15 @@ const PYTHON_LAMBDA_DIR = path.join(__dirname, '../../src/lambda');
  *     start-up adds a few seconds versus querying CloudWatch Logs directly.
  */
 export class WafLogReportingAthenaReportStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
-    public readonly reportFunction: lambda.Function;
+    public readonly topic: sns.ITopic;
+    public readonly reportFunction: lambda.IFunction;
     public readonly databaseName: string;
     public readonly tableName = 'waf_logs';
 
+    /**
+     * Creates the Glue database/table over the WAF logs in S3 (fed by a Firehose stream in
+     * sample mode), the Athena workgroup, the report topic, the report Lambda and its schedule.
+     */
     constructor(scope: Construct, id: string, props: WafLogReportingAthenaReportStackProps) {
         super(scope, id, props);
 
@@ -357,12 +362,13 @@ export class WafLogReportingAthenaReportStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         const snsManagedKey = kms.Alias.fromAliasName(this, 'SnsManagedKey', 'alias/aws/sns');
 
-        this.topic = new sns.Topic(this, 'AthenaReportTopic', {
+        const topic = new sns.Topic(this, 'AthenaReportTopic', {
             topicName: `${props.project}-${props.environment}-waf-athena-report`,
             displayName: 'WAF daily report (Athena)',
             enforceSSL: true,
             masterKey: snsManagedKey,
         });
+        this.topic = topic;
         this.topic.addSubscription(new snsSubscriptions.EmailSubscription(notificationEmail));
 
         // -----------------------------------------------------------------------
@@ -418,8 +424,8 @@ export class WafLogReportingAthenaReportStack extends cdk.Stack {
             }),
         );
         logsBucket.grantRead(this.reportFunction);
-        queryResultsBucket.grantReadWrite(this.reportFunction);
-        this.topic.grantPublish(this.reportFunction);
+        queryResultsBucket.grants.readWrite(this.reportFunction);
+        topic.grants.publish(this.reportFunction);
 
         // Ensure the table exists before the Lambda (referenced only via env
         // vars, but this keeps `cdk deploy` ordering sane for first deploys).

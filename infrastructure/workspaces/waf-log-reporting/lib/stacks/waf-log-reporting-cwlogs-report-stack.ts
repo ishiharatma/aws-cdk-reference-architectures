@@ -13,6 +13,7 @@ import { Environment } from '@common/parameters/environments';
 import { CwLogsReportParams, defaultReportConfig } from 'lib/types';
 import { EnvParams } from 'parameters/environments';
 
+/** Properties for {@link WafLogReportingCwLogsReportStack}. */
 export interface WafLogReportingCwLogsReportStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -61,9 +62,10 @@ const PYTHON_LAMBDA_DIR = path.join(__dirname, '../../src/lambda');
  *     high request volumes or long retention.
  */
 export class WafLogReportingCwLogsReportStack extends cdk.Stack {
-    public readonly topic: sns.Topic;
-    public readonly reportFunction: lambda.Function;
+    public readonly topic: sns.ITopic;
+    public readonly reportFunction: lambda.IFunction;
 
+    /** Creates the report topic, the Logs Insights report Lambda and its schedule. */
     constructor(scope: Construct, id: string, props: WafLogReportingCwLogsReportStackProps) {
         super(scope, id, props);
 
@@ -94,12 +96,13 @@ export class WafLogReportingCwLogsReportStack extends cdk.Stack {
         // -----------------------------------------------------------------------
         const snsManagedKey = kms.Alias.fromAliasName(this, 'SnsManagedKey', 'alias/aws/sns');
 
-        this.topic = new sns.Topic(this, 'CwLogsReportTopic', {
+        const topic = new sns.Topic(this, 'CwLogsReportTopic', {
             topicName: `${props.project}-${props.environment}-waf-cwlogs-report`,
             displayName: 'WAF daily report (CloudWatch Logs Insights)',
             enforceSSL: true,
             masterKey: snsManagedKey,
         });
+        this.topic = topic;
         this.topic.addSubscription(new snsSubscriptions.EmailSubscription(notificationEmail));
 
         // -----------------------------------------------------------------------
@@ -145,7 +148,7 @@ export class WafLogReportingCwLogsReportStack extends cdk.Stack {
                 resources: ['*'],
             }),
         );
-        this.topic.grantPublish(this.reportFunction);
+        topic.grants.publish(this.reportFunction);
 
         // -----------------------------------------------------------------------
         // EventBridge Scheduler

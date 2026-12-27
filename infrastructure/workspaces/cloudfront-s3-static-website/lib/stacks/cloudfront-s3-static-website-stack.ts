@@ -8,6 +8,7 @@ import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cloudfrontOrigins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as s3Deployment from 'aws-cdk-lib/aws-s3-deployment';
 
+/** Properties for {@link CloudfrontS3StaticWebsiteStack}. */
 interface CloudfrontS3StaticWebsiteStackProps extends StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -31,7 +32,15 @@ interface CloudfrontS3StaticWebsiteStackProps extends StackProps {
      */
     readonly geoRestrictionCountries?: string[];
 }
+/**
+ * Static website: a private S3 bucket served through a CloudFront distribution (OAC),
+ * with access logging, security response headers and an optional WAF Web ACL.
+ */
 export class CloudfrontS3StaticWebsiteStack extends cdk.Stack {
+  /**
+   * Creates the log and website buckets, the response headers policy, the distribution
+   * and, when `contentsPath` is given, the content deployment.
+   */
   constructor(scope: Construct, id: string, props: CloudfrontS3StaticWebsiteStackProps) {
     super(scope, id, props);
 

@@ -15,6 +15,9 @@ const envName: Environment = Environment.TEST;
 const cdkJsonPath = path.resolve(__dirname, '../../cdk.json');
 const baseContext = loadCdkContext(cdkJsonPath);
 
+/**
+ * Builds a {@link CloudfrontWafStack} with test defaults (overridable) and returns it with its template.
+ */
 function synth(overrides: Partial<ConstructorParameters<typeof CloudfrontWafStack>[2]> = {}) {
     const app = new cdk.App({ context: baseContext });
     const stack = new CloudfrontWafStack(app, 'Waf', {

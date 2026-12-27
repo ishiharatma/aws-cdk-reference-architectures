@@ -6,6 +6,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { createAccountRegionalBucket } from '@common/constructs/s3';
 
+/** Properties for {@link CloudfrontWafStack}. */
 export interface CloudfrontWafStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -56,6 +57,9 @@ export interface CloudfrontWafStackProps extends cdk.StackProps {
 export class CloudfrontWafStack extends cdk.Stack {
   public readonly webAclArn: string;
 
+  /**
+   * Creates the IP sets, the Web ACL and its S3 logging, or nothing when `enableWaf` is false.
+   */
   constructor(scope: Construct, id: string, props: CloudfrontWafStackProps) {
     super(scope, id, props);
 
@@ -68,16 +72,17 @@ export class CloudfrontWafStack extends cdk.Stack {
     // Build the "before rules" allow statement (bypasses the managed rules entirely) from
     // whichever of IPv4/IPv6 were specified. Unlike "after rules", there is no "allow all"
     // fallback here — if neither is specified, the whole before-rules bypass is omitted.
-    const hasV4BeforeRules = !!props.allowedIpsBeforeRules?.length;
-    const hasV6BeforeRules = !!props.allowedIpv6sBeforeRules?.length;
-    const useBeforeWhitelist = hasV4BeforeRules || hasV6BeforeRules;
+    const allowedIpsBeforeRules = props.allowedIpsBeforeRules ?? [];
+    const allowedIpv6sBeforeRules = props.allowedIpv6sBeforeRules ?? [];
+    const hasV4BeforeRules = allowedIpsBeforeRules.length > 0;
+    const hasV6BeforeRules = allowedIpv6sBeforeRules.length > 0;
 
     const beforeRulesStatements: wafv2.CfnWebACL.StatementProperty[] = [];
     if (hasV4BeforeRules) {
       beforeRulesStatements.push({
         ipSetReferenceStatement: {
           arn: new wafv2.CfnIPSet(this, 'AllowedIpsSetBeforeRules', {
-            addresses: props.allowedIpsBeforeRules!.map(ip => `${ip}/32`),
+            addresses: allowedIpsBeforeRules.map(ip => `${ip}/32`),
             ipAddressVersion: 'IPV4',
             scope: 'CLOUDFRONT',
             name: `${props.project}-${props.environment}-AllowedIpsSetBeforeRules`,
@@ -89,7 +94,7 @@ export class CloudfrontWafStack extends cdk.Stack {
       beforeRulesStatements.push({
         ipSetReferenceStatement: {
           arn: new wafv2.CfnIPSet(this, 'AllowedIpv6sSetBeforeRules', {
-            addresses: props.allowedIpv6sBeforeRules!.map(ip => `${ip}/128`),
+            addresses: allowedIpv6sBeforeRules.map(ip => `${ip}/128`),
             ipAddressVersion: 'IPV6',
             scope: 'CLOUDFRONT',
             name: `${props.project}-${props.environment}-AllowedIpv6sSetBeforeRules`,
@@ -153,12 +158,13 @@ export class CloudfrontWafStack extends cdk.Stack {
         metricName: `${props.project}-${props.environment}-WafAcl`,
       },
       rules: [
-        useBeforeWhitelist ? {
+        // Present only when at least one IPv4/IPv6 before-rules address was specified.
+        beforeRulesStatement ? {
           // Specify the IP addresses to allow before evaluating the management rules.
           name: 'AllowSpecificIPsBeforeRules',
           priority: 1,
           action: { allow: {} },
-          statement: beforeRulesStatement!,
+          statement: beforeRulesStatement,
           visibilityConfig: {
             sampledRequestsEnabled: true,
             cloudWatchMetricsEnabled: true,
@@ -315,6 +321,11 @@ export class CloudfrontWafStack extends cdk.Stack {
       },
     }));
 
+    // addToResourcePolicy above created the bucket policy; the logging configuration depends on it.
+    const wafLogBucketPolicy = wafLogBucket.policy;
+    if (!wafLogBucketPolicy) {
+      throw new Error('WAF log bucket policy was not created');
+    }
     new wafv2.CfnLoggingConfiguration(this, 'WafLoggingConfiguration', {
       resourceArn: wafAcl.attrArn,
       logDestinationConfigs: [wafLogBucket.bucketArn],
@@ -327,7 +338,7 @@ export class CloudfrontWafStack extends cdk.Stack {
         { singleHeader: { Name: 'authorization' } },
         { singleHeader: { Name: 'cookie' } },
       ],
-    }).node.addDependency(wafLogBucket.policy!);
+    }).node.addDependency(wafLogBucketPolicy);
 
     new cdk.CfnOutput(this, 'WafLogBucketName', {
       value: wafLogBucket.bucketName,

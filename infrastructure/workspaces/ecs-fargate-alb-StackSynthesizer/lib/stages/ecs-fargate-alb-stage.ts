@@ -11,6 +11,7 @@ import { EnvParams } from "parameters/environments";
 import { CodeCommitConfig } from '@common/types';
 import { containerDefinition } from "@common/types";
 
+/** Properties for {@link EcsFargateAlbStage}. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -22,7 +23,9 @@ export interface StageProps extends cdk.StageProps {
     readonly synthesizer?: cdk.IStackSynthesizer;
 }
 
+/** Stage that deploys the base, ECR, application and CI/CD stacks for one environment. */
 export class EcsFargateAlbStage extends cdk.Stage {
+  /** Creates the four stacks and wires their dependencies. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
     const baseStack = new BaseStack(this, `${pascalCase(props.project)}Base`, {

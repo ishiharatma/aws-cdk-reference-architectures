@@ -7,6 +7,7 @@ import * as path from 'path';
 import { CloudfrontS3StaticWebsiteStack } from 'lib/stacks/cloudfront-s3-static-website-stack';
 import { CloudfrontWafStack } from 'lib/stacks/cloudfront-waf-stack';
 
+/** Properties for {@link CloudfrontS3StaticWebsiteStage}. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -18,7 +19,9 @@ export interface StageProps extends cdk.StageProps {
     readonly allowedIpv6s?: string[];
 }
 
+/** Stage that deploys the us-east-1 WAF stack and the main static website stack. */
 export class CloudfrontS3StaticWebsiteStage extends cdk.Stage {
+  /** Creates the WAF stack and the main stack that uses its Web ACL ARN. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

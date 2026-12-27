@@ -9,6 +9,7 @@ import { Environment } from "@common/parameters/environments";
 import { S3LifecycleConfig } from '@common/types';
 import { InfraPipelineConstruct } from '@common/constructs/pipeline/infra-pipeline-construct';
 
+/** Properties for {@link CICDStack}. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -27,10 +28,14 @@ export interface StackProps extends cdk.StackProps {
      */
     readonly pipelineRoleName?: string;
 }
+/**
+ * CI/CD stack: the infrastructure pipeline with its artifact bucket, role and notification topic.
+ */
 export class CICDStack extends cdk.Stack {
 
   public readonly infraPipeline: InfraPipelineConstruct;
 
+  /** Creates the notification topic, artifact bucket, pipeline role and pipeline. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     const logRetentionDays = logs.RetentionDays.ONE_MONTH;

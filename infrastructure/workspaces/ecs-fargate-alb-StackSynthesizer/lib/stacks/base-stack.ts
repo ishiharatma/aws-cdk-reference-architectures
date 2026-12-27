@@ -5,6 +5,7 @@ import { VpcConfig } from '@common/types';
 
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for {@link BaseStack}. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -14,11 +15,13 @@ export interface StackProps extends cdk.StackProps {
     readonly allowedIpsforAlb?: string[];
     readonly ports?: number[];
 }
+/** Network base: the VPC plus the ALB and ECS security groups shared by the other stacks. */
 export class BaseStack extends cdk.Stack {
   public readonly vpc: VpcConstruct;
-  public readonly ecsSecurityGroup: cdk.aws_ec2.SecurityGroup;
-  public readonly albSecurityGroup: cdk.aws_ec2.SecurityGroup;
+  public readonly ecsSecurityGroup: cdk.aws_ec2.ISecurityGroup;
+  public readonly albSecurityGroup: cdk.aws_ec2.ISecurityGroup;
 
+  /** Creates the VPC and the ALB / ECS security groups with their ingress rules. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     // Create VPC

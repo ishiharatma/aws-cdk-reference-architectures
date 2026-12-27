@@ -24,6 +24,10 @@ const envParams = params[envName];
 
 const fakeWebAclArn = 'arn:aws:wafv2:us-east-1:123456789012:global/webacl/example-test-WafAcl/11111111-1111-1111-1111-111111111111';
 
+/**
+ * Registers a cdk-nag AwsSolutions test suite for the stack built by `buildStack`,
+ * after applying the suppressions in `suppressFn`.
+ */
 function nagTestSuite(
     suiteName: string,
     buildStack: (app: cdk.App) => cdk.Stack,
