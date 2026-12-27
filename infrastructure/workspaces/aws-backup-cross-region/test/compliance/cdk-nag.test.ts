@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { AwsBackupCrrOsakaStack } from 'lib/stacks/aws-backup-crr-osaka-stack';
 import { AwsBackupCrrTokyoStack } from 'lib/stacks/aws-backup-crr-tokyo-stack';
@@ -54,13 +53,10 @@ describe('CDK Nag AwsSolutions Pack', () => {
             destinationVaultName,
         });
 
-        // Apply suppressions (must be applied before adding Aspects)
         applyCommonSuppressions(osakaStack);
         applyCommonSuppressions(sampleAppStack);
         applyCommonSuppressions(tokyoStack);
         applyTokyoWorkloadSuppressions(tokyoStack);
-
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
     });
 
     test.each([
@@ -68,17 +64,8 @@ describe('CDK Nag AwsSolutions Pack', () => {
         ['SampleApp', () => sampleAppStack],
         ['Tokyo', () => tokyoStack],
     ])('%s stack: no unsuppressed Warnings', (_name, getStack) => {
-        const warnings = Annotations.fromStack(getStack()).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings ===');
-            warnings.forEach((warning, index) => {
-                console.log(`\nWarning ${index + 1}:`);
-                console.log(`  Path: ${warning.id}`);
-                console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-            });
-            console.log('======================\n');
-        }
-        expect(warnings).toHaveLength(0);
+        const findings = nagFindings(getStack());
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test.each([
@@ -86,17 +73,8 @@ describe('CDK Nag AwsSolutions Pack', () => {
         ['SampleApp', () => sampleAppStack],
         ['Tokyo', () => tokyoStack],
     ])('%s stack: no unsuppressed Errors', (_name, getStack) => {
-        const errors = Annotations.fromStack(getStack()).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors ===');
-            errors.forEach((error, index) => {
-                console.log(`\nError ${index + 1}:`);
-                console.log(`  Path: ${error.id}`);
-                console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-            });
-            console.log('======================\n');
-        }
-        expect(errors).toHaveLength(0);
+        const findings = nagFindings(getStack());
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });
 

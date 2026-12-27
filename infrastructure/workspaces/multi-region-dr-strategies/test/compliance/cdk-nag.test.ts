@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { MultiRegionDrStrategiesStage } from 'lib/stages/multi-region-dr-strategies-stage';
 import { params } from 'parameters/environments';
@@ -13,7 +12,7 @@ if (!envParams) {
 }
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let stacks: cdk.Stack[];
+  let allFindings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
@@ -26,25 +25,21 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
       includeRecoveryStack: true,
     });
-    stacks = stage.node.findAll().filter((c): c is cdk.Stack => c instanceof cdk.Stack);
+    const stacks = stage.node.findAll().filter((c): c is cdk.Stack => c instanceof cdk.Stack);
     stacks.forEach(applySuppressions);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
     app.synth();
+    allFindings = nagFindings(stage);
   });
 
-  const findings = (level: 'warning' | 'error') => stacks.flatMap((stack) => {
-    const found = level === 'error'
-      ? Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'))
-      : Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    return found.map((f) => `${stack.stackName} ${f.id}: ${String(f.entry.data).split('\n')[0]}`);
-  });
+  const findings = (level: 'warning' | 'error') =>
+    formatNagFindings(allFindings.filter((f) => f.severity === level));
 
   test('No unsuppressed Warnings', () => {
-    expect(findings('warning')).toEqual([]);
+    expect(findings('warning')).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    expect(findings('error')).toEqual([]);
+    expect(findings('error')).toBe('');
   });
 });
 

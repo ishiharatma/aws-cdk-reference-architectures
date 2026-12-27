@@ -2,24 +2,6 @@
 
 exports[`Stack Snapshot Tests PipelineStack (dev, same-account source) CloudFormation template snapshot 1`] = `
 {
-  "Metadata": {
-    "cdk_nag": {
-      "rules_to_suppress": [
-        {
-          "id": "AwsSolutions-S1",
-          "reason": "This is a pipeline artifact bucket for a sample workspace; server access logging is not required for the demo.",
-        },
-        {
-          "id": "AwsSolutions-CB4",
-          "reason": "Test/Build/Deploy CodeBuild projects use the default AWS-managed encryption key rather than a customer-managed KMS key, matching this repo's other CI/CD reference workspaces (e.g. cicd-cloudfront-s3).",
-        },
-        {
-          "id": "AwsSolutions-IAM5",
-          "reason": "Wildcard permissions here are CDK auto-grants scoped as narrowly as each API allows: CodePipeline/CodeBuild action roles need bucket/* object-level S3 access and lambda:ListFunctions; EventBridge target roles need PutEvents/StartPipelineExecution scoped to this one rule/pipeline.",
-        },
-      ],
-    },
-  },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",
@@ -1509,24 +1491,6 @@ exports[`Stack Snapshot Tests PipelineStack (dev, same-account source) CloudForm
 
 exports[`Stack Snapshot Tests PipelineStack (stg, cross-account source) CloudFormation template snapshot 1`] = `
 {
-  "Metadata": {
-    "cdk_nag": {
-      "rules_to_suppress": [
-        {
-          "id": "AwsSolutions-S1",
-          "reason": "This is a pipeline artifact bucket for a sample workspace; server access logging is not required for the demo.",
-        },
-        {
-          "id": "AwsSolutions-CB4",
-          "reason": "Test/Build/Deploy CodeBuild projects use the default AWS-managed encryption key rather than a customer-managed KMS key, matching this repo's other CI/CD reference workspaces (e.g. cicd-cloudfront-s3).",
-        },
-        {
-          "id": "AwsSolutions-IAM5",
-          "reason": "Wildcard permissions here are CDK auto-grants scoped as narrowly as each API allows: CodePipeline/CodeBuild action roles need bucket/* object-level S3 access and lambda:ListFunctions; EventBridge target roles need PutEvents/StartPipelineExecution scoped to this one rule/pipeline.",
-        },
-      ],
-    },
-  },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",
@@ -3167,20 +3131,6 @@ exports[`Stack Snapshot Tests PipelineStack (stg, cross-account source) CloudFor
 
 exports[`Stack Snapshot Tests RepositoryStack CloudFormation template snapshot 1`] = `
 {
-  "Metadata": {
-    "cdk_nag": {
-      "rules_to_suppress": [
-        {
-          "id": "AwsSolutions-IAM4",
-          "reason": "AWSLambdaBasicExecutionRole (used by the CDK-provided AwsCustomResource singleton Lambda for the branch-creation custom resources) is acceptable for this sample.",
-        },
-        {
-          "id": "AwsSolutions-IAM5",
-          "reason": "The branch-creation custom resource Lambda needs a CloudWatch Logs log-stream wildcard; CodeCommit GetBranch/CreateBranch grants are scoped to this one repository ARN.",
-        },
-      ],
-    },
-  },
   "Parameters": {
     "BootstrapVersion": {
       "Default": "/cdk-bootstrap/hnb659fds/version",

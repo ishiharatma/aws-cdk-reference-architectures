@@ -170,6 +170,7 @@ Verify current rates on the CodePipeline / CodeBuild pricing pages (V1 pipelines
 | `AwsSolutions-IAM4` | default CodeBuild/CodePipeline policies come from the construct |
 | `AwsSolutions-CB4` | build output is only the cloud assembly in an SSE-S3 bucket; no CMK needed here |
 | `AwsSolutions-S1` | access logging on a short-lived artifact bucket adds a bucket for no audit value |
+| `AwsSolutions-IAM4` (sample `HelloFunction` only) | the sample function calls no AWS API; `AWSLambdaBasicExecutionRole` only lets it write its logs |
 
 ### Out of scope (add per environment)
 

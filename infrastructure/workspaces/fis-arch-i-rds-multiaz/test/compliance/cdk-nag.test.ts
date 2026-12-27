@@ -1,9 +1,7 @@
-import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { makeStacks } from '../helpers/make-stacks';
 
-const { app, baseStack, probeStack, fisStack } = makeStacks('Nag');
+const { baseStack, probeStack, fisStack } = makeStacks('Nag');
 
 const demoReason =
     'Short-lived chaos-engineering reference pattern: resources are destroyed with the stack ' +
@@ -45,19 +43,16 @@ NagSuppressions.addStackSuppressions(
     true,
 );
 
-cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-
 describe.each([
     ['BaseStack', baseStack],
     ['ProbeStack', probeStack],
     ['FisStack', fisStack],
 ])('cdk-nag AwsSolutions: %s', (_name, stack) => {
+    const findings = nagFindings(stack);
     test('no unsuppressed errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        expect(errors.map((e) => `${e.id}: ${e.entry.data}`)).toEqual([]);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
     test('no unsuppressed warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        expect(warnings.map((e) => `${e.id}: ${e.entry.data}`)).toEqual([]);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 });

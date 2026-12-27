@@ -180,9 +180,10 @@ curl http://<出力されたWebsiteBucketUrl>/
 npm test -w workspaces/s3-static-web-site              # すべてのテスト
 npm run test:unit -w workspaces/s3-static-web-site      # ユニットテスト
 npm run test:snapshot -w workspaces/s3-static-web-site  # スナップショットテスト
+npm run test:compliance -w workspaces/s3-static-web-site  # cdk-nag コンプライアンステスト
 ```
 
-> このワークスペースの`test/compliance/cdk-nag.test.ts`は、プロジェクトテンプレートが未実装のまま残っており(存在しないプレースホルダー型`YoutStackName`を参照)、現状`S3StaticWebSiteStack`に対しては実行されません。同じテンプレートを実装済みの例として、[`cloudfront-s3-static-website`](../cloudfront-s3-static-website/)のコンプライアンステストを参照してください。
+`test/compliance/cdk-nag.test.ts`は、cdk-nag v3のAwsSolutionsパックを`S3StaticWebSiteStack`に対して実行し、承認(acknowledge)されていない指摘が1件でもあれば失敗します。各承認はリソースパス単位で、理由を付けています(リポジトリ共通ヘルパー`@common/helpers/cdk-nag`経由で`Validations.of(construct).acknowledge(...)`を呼び出し)。
 
 ## カスタマイズ
 

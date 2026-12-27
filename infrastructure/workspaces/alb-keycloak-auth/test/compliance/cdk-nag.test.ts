@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { BaseStack } from 'lib/stacks/base-stack';
 import { DatabaseStack } from 'lib/stacks/database-stack';
@@ -38,6 +37,7 @@ const baseContext = loadCdkContext(cdkJsonPath);
  */
 describe('CDK Nag Compliance Tests', () => {
   describe('BaseStack Compliance', () => {
+    let findings: NagFinding[];
     let baseStack: BaseStack;
 
     beforeAll(() => {
@@ -80,23 +80,16 @@ describe('CDK Nag Compliance Tests', () => {
         true,
       );
 
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(baseStack);
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(baseStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*'),
-      );
-      if (errors.length > 0) {
-        console.log('\nBaseStack unsuppressed errors:');
-        errors.forEach((e) => console.log(' ', e.id, e.entry.data));
-      }
-      expect(errors).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
   });
 
   describe('DatabaseStack Compliance', () => {
+    let findings: NagFinding[];
     let baseStack: BaseStack;
     let dbStack: DatabaseStack;
 
@@ -167,23 +160,16 @@ describe('CDK Nag Compliance Tests', () => {
         true,
       );
 
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(dbStack);
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(dbStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*'),
-      );
-      if (errors.length > 0) {
-        console.log('\nDatabaseStack unsuppressed errors:');
-        errors.forEach((e) => console.log(' ', e.id, e.entry.data));
-      }
-      expect(errors).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
   });
 
   describe('KeycloakStack Compliance', () => {
+    let findings: NagFinding[];
     let baseStack: BaseStack;
     let dbStack: DatabaseStack;
     let keycloakStack: KeycloakStack;
@@ -288,23 +274,16 @@ describe('CDK Nag Compliance Tests', () => {
         true,
       );
 
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(keycloakStack);
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(keycloakStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*'),
-      );
-      if (errors.length > 0) {
-        console.log('\nKeycloakStack unsuppressed errors:');
-        errors.forEach((e) => console.log(' ', e.id, e.entry.data));
-      }
-      expect(errors).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
   });
 
   describe('AppStack Compliance', () => {
+    let findings: NagFinding[];
     let baseStack: BaseStack;
     let appStack: AppStack;
 
@@ -370,19 +349,11 @@ describe('CDK Nag Compliance Tests', () => {
         true,
       );
 
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(appStack);
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(appStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*'),
-      );
-      if (errors.length > 0) {
-        console.log('\nAppStack unsuppressed errors:');
-        errors.forEach((e) => console.log(' ', e.id, e.entry.data));
-      }
-      expect(errors).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
   });
 });

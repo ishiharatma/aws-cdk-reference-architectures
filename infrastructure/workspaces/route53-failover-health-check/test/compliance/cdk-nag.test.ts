@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { Route53FailoverHealthCheckStack } from 'lib/stacks/route53-failover-health-check-stack';
@@ -22,6 +21,7 @@ const envParams = params[envName];
 describe('CDK Nag AwsSolutions Pack', () => {
   let app: cdk.App;
   let stack: Route53FailoverHealthCheckStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     // Execute CDK Nag checks
@@ -36,49 +36,21 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
+    // Apply suppressions (acknowledgments must be in place before the pack validates the stack)
     applySuppressions(stack);
     
     // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
 
 
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 
 });

@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { params } from 'parameters/environments';
 import '../parameters';
@@ -179,118 +178,67 @@ function suppressFisStack(stack: FisStack): void {
 // ---------------------------------------------------------------------------
 
 describe('CDK Nag AwsSolutions — BaseStack', () => {
+    let findings: NagFinding[];
     let baseStack: BaseStack;
 
     beforeAll(() => {
-        const { app, baseStack: bs } = makeStacks('NagBase');
+        const { baseStack: bs } = makeStacks('NagBase');
         baseStack = bs;
         suppressBaseStack(baseStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(baseStack);
     });
 
-    test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(baseStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (BaseStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+    test('No unacknowledged Warnings', () => {
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(baseStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (BaseStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+    test('No unacknowledged Errors', () => {
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
 
 describe('CDK Nag AwsSolutions — AppStack', () => {
+    let findings: NagFinding[];
     let appStack: AppStack;
 
     beforeAll(() => {
-        const { app, appStack: as } = makeStacks('NagApp');
+        const { appStack: as } = makeStacks('NagApp');
         appStack = as;
         suppressAppStack(appStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(appStack);
     });
 
-    test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(appStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (AppStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+    test('No unacknowledged Warnings', () => {
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(appStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (AppStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+    test('No unacknowledged Errors', () => {
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
 
 describe('CDK Nag AwsSolutions — FisStack', () => {
+    let findings: NagFinding[];
     let fisStack: FisStack;
 
     beforeAll(() => {
-        const { app, fisStack: fs } = makeStacks('NagFis');
+        const { fisStack: fs } = makeStacks('NagFis');
         fisStack = fs;
         suppressFisStack(fisStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(fisStack);
     });
 
-    test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(fisStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (FisStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+    test('No unacknowledged Warnings', () => {
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(fisStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (FisStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+    test('No unacknowledged Errors', () => {
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });

@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStack, testParams } from 'test/helpers';
 
 /**
@@ -14,18 +13,16 @@ describe.each([
     const app = new cdk.App();
     const stack = buildStack(envParams, app);
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    const findings = nagFindings(stack);
 
-    test('no unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        warnings.forEach((w) => console.log(w.id, JSON.stringify(w.entry.data)));
-        expect(warnings).toHaveLength(0);
+    test('no unacknowledged Warnings', () => {
+        const warnings = findings.filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test('no unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        errors.forEach((e) => console.log(e.id, JSON.stringify(e.entry.data)));
-        expect(errors).toHaveLength(0);
+    test('no unacknowledged Errors', () => {
+        const errors = findings.filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
 
@@ -43,7 +40,7 @@ function applySuppressions(stack: cdk.Stack): void {
         {
             id: 'AwsSolutions-IAM5',
             reason: 'LambdaInvoke grants lambda:InvokeFunction on the function ARN and on its versions/aliases (<arn>:*); nothing else.',
-            appliesTo: [{ regex: '/^Resource::<JobFunction[0-9A-F]+\\.Arn>:\\*$/g' }],
+            appliesTo: ['Resource::<JobFunction6C1CE46C.Arn>:*'],
         },
         {
             id: 'AwsSolutions-IAM5',
@@ -53,7 +50,7 @@ function applySuppressions(stack: cdk.Stack): void {
         {
             id: 'AwsSolutions-IAM5',
             reason: 'ec2:StopInstances cannot be scoped by instance ID in advance for every environment; the statement is limited by the aws:ResourceTag condition so only tagged instances can be stopped.',
-            appliesTo: [{ regex: '/^Resource::arn:<AWS::Partition>:ec2:[a-z0-9-]+:\\d{12}:instance\\/\\*$/g' }],
+            appliesTo: ['Resource::arn:<AWS::Partition>:ec2:ap-northeast-1:123456789012:instance/*'],
         },
     ]);
     for (const queue of ['ScheduleDeadLetterQueue', 'JobFailureQueue']) {

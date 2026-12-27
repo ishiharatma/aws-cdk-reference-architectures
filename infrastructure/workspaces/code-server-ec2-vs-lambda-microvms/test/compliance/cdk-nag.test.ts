@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { CodeServerEc2Stack } from 'lib/stacks/code-server-ec2-stack';
 import { CodeServerMicrovmsStack } from 'lib/stacks/code-server-microvms-stack';
@@ -41,13 +40,11 @@ describe('CDK Nag AwsSolutions Pack', () => {
       { id: 'AwsSolutions-SMG4', reason: 'Login password for a demo environment; rotation is not required.' },
       { id: 'AwsSolutions-IAM5', reason: 'Build role needs read on the asset bucket prefix; the Bedrock foundation-model ARN wildcards only its Region segment (cross-region inference profiles).' },
     ], true);
-
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
   });
 
   test.each([0, 1])('stack %i has no unsuppressed warnings or errors', (i) => {
-    const pattern = Match.stringLikeRegexp('AwsSolutions-.*');
-    expect(Annotations.fromStack(stacks[i]).findWarning('*', pattern)).toHaveLength(0);
-    expect(Annotations.fromStack(stacks[i]).findError('*', pattern)).toHaveLength(0);
+    const findings = nagFindings(stacks[i]);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 });

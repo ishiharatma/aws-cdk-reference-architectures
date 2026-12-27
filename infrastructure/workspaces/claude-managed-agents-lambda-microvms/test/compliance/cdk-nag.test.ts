@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { ClaudeManagedAgentsLambdaMicrovmsStack } from 'lib/stacks/claude-managed-agents-lambda-microvms-stack';
 import { buildStack, firewallNetwork } from '../helpers';
 import '../parameters';
@@ -24,24 +23,20 @@ describe.each([
   ['firewall egress', firewallNetwork, 'l1' as const],
   ['firewall egress, NetworkConnector L2', firewallNetwork, 'l2' as const],
 ])('CDK Nag AwsSolutions Pack (%s)', (_name, overrides, networkConnectorImpl) => {
-  let stack: ClaudeManagedAgentsLambdaMicrovmsStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
-    stack = buildStack(overrides, app, networkConnectorImpl);
+    const stack = buildStack(overrides, app, networkConnectorImpl);
     suppress(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (warnings.length > 0) console.log(JSON.stringify(warnings.map((w) => [w.id, w.entry.data]), null, 2));
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) console.log(JSON.stringify(errors.map((e) => [e.id, e.entry.data]), null, 2));
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
 });

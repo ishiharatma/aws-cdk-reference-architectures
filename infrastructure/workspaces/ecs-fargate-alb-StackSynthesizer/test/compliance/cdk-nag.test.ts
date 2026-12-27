@@ -1,7 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { BaseStack } from 'lib/stacks/base-stack';
 import { EcrStack } from 'lib/stacks/ecr-stack';
@@ -43,6 +42,7 @@ describe('CDK Nag Compliance Tests', () => {
   
   describe('BaseStack Compliance', () => {
     let baseStack: BaseStack;
+    let findings: NagFinding[];
     
     beforeAll(() => {
       const context = {...baseContext, "aws:cdk:bundling-stacks": [],};
@@ -60,12 +60,12 @@ describe('CDK Nag Compliance Tests', () => {
       });
 
       applyBaseStackSuppressions(baseStack);
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(baseStack);
     });
 
     test('Reports compliance findings (test environment acceptable)', () => {
-      const warnings = Annotations.fromStack(baseStack).findWarning('*', Match.stringLikeRegexp('.*'));
-      const errors = Annotations.fromStack(baseStack).findError('*', Match.stringLikeRegexp('.*'));
+      const warnings = findings.filter((f) => f.severity === 'warning');
+      const errors = findings.filter((f) => f.severity === 'error');
       
       console.log(`\n📋 BaseStack Compliance Summary: ${errors.length} errors, ${warnings.length} warnings`);
       
@@ -73,8 +73,7 @@ describe('CDK Nag Compliance Tests', () => {
       if (errors.length > 0) {
         console.log('\n⚠️  Known issues in test environment:');
         errors.forEach((error) => {
-          const ruleId = error.id.split('/')[0];
-          const msg = error.entry.data as string || '';
+          const msg = error.ruleName;
           if (msg.includes('AwsSolutions-VPC7')) console.log('  - VPC7: Flow Logs disabled (cost optimization)');
           if (msg.includes('AwsSolutions-EC26')) console.log('  - EC26: NAT instance EBS encryption not enabled');
           if (msg.includes('AwsSolutions-EC28')) console.log('  - EC28: NAT instance detailed monitoring disabled');
@@ -90,6 +89,7 @@ describe('CDK Nag Compliance Tests', () => {
 
   describe('EcrStack Compliance', () => {
     let ecrStack: EcrStack;
+    let findings: NagFinding[];
     
     beforeAll(() => {
       const context = {...baseContext, "aws:cdk:bundling-stacks": [],};
@@ -106,28 +106,21 @@ describe('CDK Nag Compliance Tests', () => {
       });
 
       applyEcrStackSuppressions(ecrStack);
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(ecrStack);
     });
 
     test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(ecrStack).findWarning(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(warnings).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(ecrStack).findError(
-        '*',
-        Match.stringLikeRegexp('AwsSolutions-.*')
-      );
-      expect(errors).toHaveLength(0);
+      expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
   });
 
   describe('EcsFargateAlbStack Compliance', () => {
     let ecsStack: EcsFargateAlbStack;
+    let findings: NagFinding[];
     
     beforeAll(() => {
       const context = {...baseContext, "aws:cdk:bundling-stacks": [],};
@@ -170,12 +163,12 @@ describe('CDK Nag Compliance Tests', () => {
       });
 
       applyEcsFargateAlbStackSuppressions(ecsStack);
-      cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(ecsStack);
     });
 
     test('Reports compliance findings (test environment acceptable)', () => {
-      const warnings = Annotations.fromStack(ecsStack).findWarning('*', Match.stringLikeRegexp('.*'));
-      const errors = Annotations.fromStack(ecsStack).findError('*', Match.stringLikeRegexp('.*'));
+      const warnings = findings.filter((f) => f.severity === 'warning');
+      const errors = findings.filter((f) => f.severity === 'error');
       
       console.log(`\n📋 EcsFargateAlbStack Compliance Summary: ${errors.length} errors, ${warnings.length} warnings`);
       
@@ -183,7 +176,7 @@ describe('CDK Nag Compliance Tests', () => {
       if (errors.length > 0) {
         console.log('\n⚠️  Known issues in test environment:');
         errors.forEach((error) => {
-          const msg = error.entry.data as string || '';
+          const msg = error.ruleName;
           if (msg.includes('AwsSolutions-ELB2')) console.log('  - ELB2: ALB access logging disabled (cost optimization)');
           if (msg.includes('AwsSolutions-ECS2')) console.log('  - ECS2: Container uses plaintext environment variables (use Secrets Manager in production)');
           if (msg.includes('AwsSolutions-IAM5')) console.log('  - IAM5: Wildcard IAM permissions (scope in production)');
@@ -224,13 +217,19 @@ function applyBaseStackSuppressions(stack: BaseStack): void {
         reason: 'Scheduler role requires wildcard permissions for tagging operations.',
         appliesTo: ['Resource::*'],
       },
-      {
-        id: 'CdkNagValidationFailure',
-        reason: 'EC23 rule validation fails with intrinsic functions. This is a known limitation.',
-      },
     ],
     true,
   );
+  // cdk-nag v3 reports a rule that cannot be evaluated under the rule's own id (v2 used
+  // CdkNagValidationFailure). EC23 throws only on the NAT instance security group, whose ingress
+  // source is the VPC CIDR (Fn::GetAtt). The acknowledgment is scoped to that group so that a real
+  // EC23 finding elsewhere (e.g. the ALB group opened to 0.0.0.0/0 in this test) is still reported.
+  NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/Vpc/Resource/NatSecurityGroup/Resource`, [
+    {
+      id: 'AwsSolutions-EC23',
+      reason: 'EC23 rule validation fails with intrinsic functions. This is a known limitation.',
+    },
+  ]);
 }
 
 /**

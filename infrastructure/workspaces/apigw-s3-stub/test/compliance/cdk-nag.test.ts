@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { ApigwS3StubStack } from 'lib/stacks/apigw-s3-stub-stack';
@@ -20,14 +19,13 @@ if (!params[envName]) {
 const envParams = params[envName];
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let app: cdk.App;
-  let stack: ApigwS3StubStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     // Execute CDK Nag checks
-    app = new cdk.App();
+    const app = new cdk.App();
 
-    stack = new ApigwS3StubStack(app, `${projectName}-${envName}`, {
+    const stack = new ApigwS3StubStack(app, `${projectName}-${envName}`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: true,
@@ -36,51 +34,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
       envParams,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
     applySuppressions(stack);
 
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-
-
+    // Run CDK Nag on the stack
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
-
 });
 
 /**

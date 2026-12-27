@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { Route53ResolverEndpointsStack } from 'lib/stacks/route53-resolver-endpoints-stack';
 import { EnvParams } from 'lib/types/route53-resolver-endpoints-params';
@@ -18,6 +17,7 @@ const envParams: EnvParams = loaded;
 
 describe('CDK Nag AwsSolutions Pack', () => {
     let stack: Route53ResolverEndpointsStack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
         const app = new cdk.App();
@@ -31,23 +31,15 @@ describe('CDK Nag AwsSolutions Pack', () => {
         });
 
         applySuppressions(stack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(stack);
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (warnings.length > 0) {
-            console.log(JSON.stringify(warnings, null, 2));
-        }
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        if (errors.length > 0) {
-            console.log(JSON.stringify(errors, null, 2));
-        }
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });
 
@@ -73,7 +65,8 @@ function applySuppressions(stack: Route53ResolverEndpointsStack): void {
     for (const instanceId of ['OnPremDnsServer', 'VerifyTestInstance']) {
         NagSuppressions.addResourceSuppressionsByPath(stack, `${pathPrefix}/${instanceId}/SecurityGroup/Resource`, [
             {
-                id: 'CdkNagValidationFailure',
+                // cdk-nag v3 reports a rule that cannot be evaluated under the rule's own id (v2 used CdkNagValidationFailure).
+                id: 'AwsSolutions-EC23',
                 reason: 'The security group references the VPC CIDR via an intrinsic function (Fn::GetAtt), which cdk-nag cannot evaluate at synth time.',
             },
         ]);
@@ -110,7 +103,7 @@ function applySuppressions(stack: Route53ResolverEndpointsStack): void {
     ]) {
         NagSuppressions.addResourceSuppressionsByPath(stack, `${pathPrefix}/${path}`, [
             {
-                id: 'CdkNagValidationFailure',
+                id: 'AwsSolutions-EC23',
                 reason: 'Security group ingress references a VPC CIDR via an intrinsic function (Fn::GetAtt), which cdk-nag cannot evaluate at synth time.',
             },
         ]);
@@ -120,8 +113,12 @@ function applySuppressions(stack: Route53ResolverEndpointsStack): void {
     for (const path of ['VerifyToOnPremPeering/LocalVpcPeeringSecurityGroup/Resource', 'VerifyToOnPremPeering/PeerVpcPeeringSecurityGroup/Resource']) {
         NagSuppressions.addResourceSuppressionsByPath(stack, `${pathPrefix}/${path}`, [
             {
-                id: 'CdkNagValidationFailure',
+                id: 'AwsSolutions-EC23',
                 reason: 'Security group ingress references a peer VPC CIDR via an intrinsic function (Fn::GetAtt), which cdk-nag cannot evaluate at synth time.',
+            },
+            {
+                id: 'AwsSolutions-EC27',
+                reason: 'The VPC peering construct sets the group description with Fn::Join over a VPC Ref ("Security group for VPC Peering traffic from peer/local VPC[<vpcId>]"), which cdk-nag cannot evaluate at synth time; the description is present.',
             },
         ]);
     }

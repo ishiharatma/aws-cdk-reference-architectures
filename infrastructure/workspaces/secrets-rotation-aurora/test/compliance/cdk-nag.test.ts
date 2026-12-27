@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { SecretsRotationAuroraStack } from 'lib/stacks/secrets-rotation-aurora-stack';
 import { params } from 'parameters/environments';
@@ -14,11 +13,11 @@ if (!envParams) {
 }
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let stack: SecretsRotationAuroraStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     const app = new cdk.App();
-    stack = new SecretsRotationAuroraStack(app, 'ExampleSecretsRotationAurora', {
+    const stack = new SecretsRotationAuroraStack(app, 'ExampleSecretsRotationAurora', {
       project: 'example',
       environment: envName,
       isAutoDeleteObject: true,
@@ -26,19 +25,17 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
     });
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+    findings = nagFindings(stack);
   });
 
   test('no unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (warnings.length > 0) console.log(JSON.stringify(warnings.map((w) => ({ id: w.id, entry: w.entry.data })), null, 2));
-    expect(warnings).toHaveLength(0);
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    expect(formatNagFindings(warnings)).toBe('');
   });
 
   test('no unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-    if (errors.length > 0) console.log(JSON.stringify(errors.map((e) => ({ id: e.id, entry: e.entry.data })), null, 2));
-    expect(errors).toHaveLength(0);
+    const errors = findings.filter((f) => f.severity === 'error');
+    expect(formatNagFindings(errors)).toBe('');
   });
 });
 
@@ -50,10 +47,6 @@ function applySuppressions(stack: cdk.Stack): void {
       {
         id: 'AwsSolutions-RDS10',
         reason: 'Deletion protection follows the environment (isAutoDeleteObject): off in dev/test so the stack can be destroyed, on in production. The unit test asserts both.',
-      },
-      {
-        id: 'CdkNagValidationFailure',
-        reason: 'AwsSolutions-EC23 cannot evaluate the interface endpoint rule because its source is the VPC CIDR (a CloudFormation token); the rule allows only 443 from inside the VPC.',
       },
       {
         id: 'AwsSolutions-IAM4',
@@ -74,4 +67,13 @@ function applySuppressions(stack: cdk.Stack): void {
     ],
     true,
   );
+
+  // cdk-nag v3 reports a rule that cannot evaluate a token under the rule's own id (v2 used
+  // CdkNagValidationFailure), so the acknowledgment is scoped to the endpoint security group.
+  NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/Vpc/SecretsManagerEndpoint/SecurityGroup/Resource`, [
+    {
+      id: 'AwsSolutions-EC23',
+      reason: 'AwsSolutions-EC23 cannot evaluate the interface endpoint rule because its source is the VPC CIDR (a CloudFormation token); the rule allows only 443 from inside the VPC.',
+    },
+  ]);
 }

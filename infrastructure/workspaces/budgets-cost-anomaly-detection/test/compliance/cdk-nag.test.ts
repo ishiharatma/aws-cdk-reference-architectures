@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { BudgetsCostAnomalyDetectionBudgetStack } from 'lib/stacks/budgets-cost-anomaly-detection-budget-stack';
 import { BudgetsCostAnomalyDetectionAnomalyStack } from 'lib/stacks/budgets-cost-anomaly-detection-anomaly-stack';
@@ -35,43 +34,21 @@ function nagTestSuite(
     describe(`CDK Nag AwsSolutions Pack – ${suiteName}`, () => {
         let app: cdk.App;
         let stack: cdk.Stack;
+        let findings: NagFinding[];
 
         beforeAll(() => {
             app = new cdk.App({ context: baseContext });
             stack = buildStack(app);
             suppressFn(stack);
-            cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+            findings = nagFindings(stack);
         });
 
         test('No unsuppressed Warnings', () => {
-            const warnings = Annotations.fromStack(stack).findWarning(
-                '*',
-                Match.stringLikeRegexp('AwsSolutions-.*'),
-            );
-            if (warnings.length > 0) {
-                console.log('\n=== CDK Nag Warnings ===');
-                warnings.forEach((w, i) => {
-                    console.log(`\nWarning ${i + 1}:`);
-                    console.log(`  Path: ${w.id}`);
-                    console.log(`  Entry:`, JSON.stringify(w.entry, null, 2));
-                });
-                console.log('======================\n');
-            }
-            expect(warnings).toHaveLength(0);
+            expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
         });
 
         test('No unsuppressed Errors', () => {
-            const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-            if (errors.length > 0) {
-                console.log('\n=== CDK Nag Errors ===');
-                errors.forEach((e, i) => {
-                    console.log(`\nError ${i + 1}:`);
-                    console.log(`  Path: ${e.id}`);
-                    console.log(`  Entry:`, JSON.stringify(e.entry, null, 2));
-                });
-                console.log('======================\n');
-            }
-            expect(errors).toHaveLength(0);
+            expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
         });
     });
 }
@@ -85,7 +62,7 @@ function nagTestSuite(
  * encryption is still enforced (enforceSSL, satisfies AwsSolutions-SNS3).
  */
 function suppressSns2(stack: cdk.Stack, topicResourceName: string): void {
-    NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/${topicResourceName}/Resource`, [
+    NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/${topicResourceName}/Topic/Resource`, [
         {
             id: 'AwsSolutions-SNS2',
             reason:

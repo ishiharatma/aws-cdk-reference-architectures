@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 
 import { RdsMultiazVsReadReplicaStack } from 'lib/stacks/rds-multiaz-vs-read-replica-stack';
@@ -20,14 +19,13 @@ if (!params[envName]) {
 const envParams = params[envName];
 
 describe('CDK Nag AwsSolutions Pack', () => {
-  let app: cdk.App;
-  let stack: RdsMultiazVsReadReplicaStack;
+  let findings: NagFinding[];
 
   beforeAll(() => {
     // Execute CDK Nag checks
-    app = new cdk.App();
+    const app = new cdk.App();
 
-    stack = new RdsMultiazVsReadReplicaStack(app, `${projectName}-${envName}`, {
+    const stack = new RdsMultiazVsReadReplicaStack(app, `${projectName}-${envName}`, {
       project: projectName,
       environment: envName,
       isAutoDeleteObject: false,
@@ -36,51 +34,19 @@ describe('CDK Nag AwsSolutions Pack', () => {
       params: envParams,
     });
 
-    // Apply suppressions (must be applied before adding Aspects)
     applySuppressions(stack);
-    
-    // Run CDK Nag
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
 
-
+    // Run CDK Nag on the stack
+    findings = nagFindings(stack);
   });
 
   test('No unsuppressed Warnings', () => {
-    const warnings = Annotations.fromStack(stack).findWarning(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed warning information for debugging
-    if (warnings.length > 0) {
-      console.log('\n=== CDK Nag Warnings ===');
-      warnings.forEach((warning, index) => {
-        console.log(`\nWarning ${index + 1}:`);
-        console.log(`  Path: ${warning.id}`);
-        console.log(`  Entry:`, JSON.stringify(warning.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(warnings).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
   });
 
   test('No unsuppressed Errors', () => {
-    const errors = Annotations.fromStack(stack).findError(
-      '*',
-      Match.stringLikeRegexp('AwsSolutions-.*')
-    );
-    // Print detailed error information for debugging
-    if (errors.length > 0) {
-      console.log('\n=== CDK Nag Errors ===');
-      errors.forEach((error, index) => {
-        console.log(`\nError ${index + 1}:`);
-        console.log(`  Path: ${error.id}`);
-        console.log(`  Entry:`, JSON.stringify(error.entry, null, 2));
-      });
-      console.log('======================\n');
-    }
-    expect(errors).toHaveLength(0);
+    expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
   });
-
 });
 
 /**
@@ -106,11 +72,19 @@ function applySuppressions(stack: RdsMultiazVsReadReplicaStack): void {
       { id: 'AwsSolutions-RDS10', reason: 'Deletion protection is on outside development; development instances must be removable.' },
       { id: 'AwsSolutions-RDS11', reason: 'The default port is kept in this isolated, probe-only network.' },
       { id: 'AwsSolutions-SMG4', reason: 'The generated secret is for a short-lived comparison; rotation is shown in the secrets-rotation-aurora pattern.' },
-      { id: 'CdkNagValidationFailure', reason: 'EC23 on the interface endpoint security group could not be evaluated: its ingress CIDR is the VPC CIDR, an intrinsic reference. The group admits HTTPS from inside the VPC only.' },
       { id: 'AwsSolutions-L1', reason: 'Runtime is the latest supported Node.js version at authoring time.' },
       { id: 'AwsSolutions-VPC7', reason: 'The VPC has isolated subnets and no internet path; database traffic is recorded by the database logs.' },
     ],
     true,
   );
 
+  // v2 acknowledged this stack-wide as CdkNagValidationFailure. v3 reports the rule it could not
+  // evaluate under its own id, so it is acknowledged on the one security group it applies to.
+  NagSuppressions.addResourceSuppressionsByPath(
+    stack,
+    `/${stack.stackName}/Vpc/Resource/InterfaceEndpoint0/SecurityGroup/Resource`,
+    [
+      { id: 'AwsSolutions-EC23', reason: 'EC23 on the interface endpoint security group could not be evaluated: its ingress CIDR is the VPC CIDR, an intrinsic reference. The group admits HTTPS from inside the VPC only.' },
+    ],
+  );
 }

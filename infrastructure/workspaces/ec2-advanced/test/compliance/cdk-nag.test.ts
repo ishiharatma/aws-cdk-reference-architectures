@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { BaseStack } from 'lib/stacks/base-stack';
 import { Ec2SingleStack } from 'lib/stacks/ec2-single-stack';
@@ -20,35 +19,22 @@ const envParams = params[envName]!;
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-function printAnnotations(label: string, items: ReturnType<typeof Annotations.prototype.findError>) {
-  if (items.length > 0) {
-    console.log(`\n=== CDK Nag ${label} ===`);
-    items.forEach((item, i) => {
-      console.log(`\n${label} ${i + 1}:`);
-      console.log(`  Path: ${item.id}`);
-      console.log(`  Entry:`, JSON.stringify(item.entry, null, 2));
-    });
-    console.log('======================\n');
-  }
-}
-
 function nagTest(stackName: string, stack: cdk.Stack) {
   describe(`CDK Nag AwsSolutions — ${stackName}`, () => {
+    let findings: NagFinding[];
     beforeAll(() => {
       applyCommonSuppressions(stack, stackName);
-      cdk.Aspects.of(stack).add(new AwsSolutionsChecks({ verbose: true }));
+      findings = nagFindings(stack);
     });
 
-    test('No unsuppressed Warnings', () => {
-      const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-      printAnnotations('Warning', warnings);
-      expect(warnings).toHaveLength(0);
+    test('No unacknowledged Warnings', () => {
+      const warnings = findings.filter((f) => f.severity === 'warning');
+      expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test('No unsuppressed Errors', () => {
-      const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-      printAnnotations('Error', errors);
-      expect(errors).toHaveLength(0);
+    test('No unacknowledged Errors', () => {
+      const errors = findings.filter((f) => f.severity === 'error');
+      expect(formatNagFindings(errors)).toBe('');
     });
   });
 }

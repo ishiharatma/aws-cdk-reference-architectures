@@ -250,7 +250,7 @@ npm test -w workspaces/client-vpn-vs-openvpn-wireguard
 | --- | --- |
 | `test/unit/stage.test.ts` | CIDR/ネットマスクのヘルパーとユーザーデータのテンプレート展開、NAT なしの接続先 VPC・隔離されたサーバー・IMDSv2/暗号化・自前のインバウンドなし・SSM 出力、Client VPN の相互 TLS（SSM から解決した ACM ARN をサーバーとクライアント CA の両方に使用）・エンドポイント設定・関連付け 2 つ・認可ルール 1 つ・ハンドラー名のプレフィックスと拒否リスト・エンドポイント SG のアウトバウンド、自前サーバーごとの UDP ポート 1 つ・EIP・送信元/送信先チェック・自分の SG からの接続先インバウンド・自分のシークレットのみ読める権限、OpenVPN のルート/CRL/シークレット、WireGuard のアドレス・ピアのパラメーター・MTU 1420、シミュレーター VPC の分離とエクスポート権限、シミュレーターの有効/無効、スタックの依存関係 |
 | `test/snapshot/snapshot.test.ts` | 5 スタックそれぞれのテンプレート全体とリソース数 |
-| `test/compliance/cdk-nag.test.ts` | すべてのスタックに AwsSolutions パック（Stage に適用。App に付けた Aspect は Stage 内に届かない） |
+| `test/compliance/cdk-nag.test.ts` | Stage 内のすべてのスタックに AwsSolutions パック（cdk-nag v3）を実行（`@common/helpers/cdk-nag` の `nagFindings`）。許容する指摘は `Validations.of(...).acknowledge` で承認 |
 
 ## ⚙️ カスタマイズ
 

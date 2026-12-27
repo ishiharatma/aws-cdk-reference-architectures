@@ -205,7 +205,7 @@ Auto Mode's `general-purpose` NodePool has `consolidationPolicy: WhenEmptyOrUnde
 ### 8. Gotchas found during deployment
 
 - **Access entry with an IAM Identity Center role**: the role ARN without its path (`arn:aws:iam::<acct>:role/AWSReservedSSO_...`) is rejected with `The specified principalArn is invalid: invalid principal`, and the whole stack rolls back after the cluster was created (~9 minutes lost per cluster). Use the ARN returned by `aws iam get-role`, including `aws-reserved/sso.amazonaws.com/<region>/`. Removing the path is the rule for the legacy `aws-auth` ConfigMap only.
-- **cdk-nag on a Stage**: `Aspects.of(app).add(new AwsSolutionsChecks())` does not reach stacks inside a `cdk.Stage`; the compliance test passed with zero checks. The test attaches the pack to the stage and asserts that suppressed findings were actually logged.
+- **cdk-nag on a Stage**: with cdk-nag v2, `Aspects.of(app).add(new AwsSolutionsChecks())` did not reach stacks inside a `cdk.Stage`; the compliance test passed with zero checks. With cdk-nag v3 the test runs the pack directly on each stack (`nagFindings(stack)` in `@common/helpers/cdk-nag`, which calls `validateScope`), acknowledges findings with `Validations.of(construct).acknowledge(...)` (through the helper's `NagSuppressions`), and asserts that the same stage built without acknowledgments does report findings, so it cannot pass vacuously.
 
 ## 🏛️ Well-Architected Alignment
 

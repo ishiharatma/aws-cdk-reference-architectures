@@ -1,16 +1,9 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStacks } from '../helpers/stack';
 
 const expectNoFindings = (stack: cdk.Stack): void => {
-  const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-  const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-  const findings = [...warnings, ...errors];
-  if (findings.length > 0) {
-    console.log(JSON.stringify(findings.map((f) => ({ id: f.id, entry: f.entry.data })), null, 2));
-  }
-  expect(findings).toHaveLength(0);
+  expect(formatNagFindings(nagFindings(stack))).toBe('');
 };
 
 describe('CDK Nag AwsSolutions Pack', () => {
@@ -18,7 +11,6 @@ describe('CDK Nag AwsSolutions Pack', () => {
   const { platform, app: appStack } = buildStacks({ app });
   applyPlatformSuppressions(platform);
   applyAppSuppressions(appStack);
-  cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
   app.synth();
 
   test('platform stack has no unsuppressed findings', () => {

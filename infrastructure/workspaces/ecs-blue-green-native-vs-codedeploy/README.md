@@ -147,7 +147,7 @@ Roughly 0.2 to 0.3 USD per hour. The whole verification (about 45 minutes) cost 
 | AwsSolutions-ELB2 | Short-lived ALBs restricted to the operator; access logs need a bucket out of scope here |
 | AwsSolutions-EC23 | The ingress is the operator IP, never `0.0.0.0/0`; the rule cannot read the CIDR from a parameter |
 | AwsSolutions-ECS2 / ECS4 | The environment holds a version label and a flag; Container Insights is a per-metric charge |
-| AwsSolutions-VPC7, L1, CdkNagValidationFailure | No traffic logs for a short-lived comparison; latest Node.js at authoring time; an intrinsic value a rule cannot evaluate |
+| AwsSolutions-VPC7, L1 | No traffic logs for a short-lived comparison; latest Node.js at authoring time |
 
 ### Out of scope (add per environment)
 

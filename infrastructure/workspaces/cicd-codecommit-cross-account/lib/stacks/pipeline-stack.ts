@@ -11,7 +11,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
-import { NagSuppressions } from 'cdk-nag';
+import { NagSuppressions } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams, SharedParams } from 'lib/types';
 import { pipelineRoleName, sourceActionRoleName } from 'lib/stacks/naming';

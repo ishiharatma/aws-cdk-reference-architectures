@@ -1,16 +1,9 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStack, newApp, testParams } from '../helpers/stack';
 
 const expectNoFindings = (stack: cdk.Stack): void => {
-  const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-  const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-  const findings = [...warnings, ...errors];
-  if (findings.length > 0) {
-    console.log(JSON.stringify(findings.map((f) => ({ id: f.id, entry: f.entry.data })), null, 2));
-  }
-  expect(findings).toHaveLength(0);
+  expect(formatNagFindings(nagFindings(stack))).toBe('');
 };
 
 describe('CDK Nag AwsSolutions Pack', () => {
@@ -21,8 +14,6 @@ describe('CDK Nag AwsSolutions Pack', () => {
     const app = newApp();
     const stack = buildStack(app, { capacity: { ...testParams().capacity, targetGpuUtilization } });
     applySuppressions(stack);
-    cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
-    app.synth();
     expectNoFindings(stack);
   });
 });
@@ -91,7 +82,8 @@ function applySuppressions(stack: cdk.Stack): void {
 
   NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.stackName}/Vpc/LogsEndpoint/SecurityGroup/Resource`, [
     {
-      id: 'CdkNagValidationFailure',
+      // v2: CdkNagValidationFailure. v3 reports the rule it could not evaluate under its own id.
+      id: 'AwsSolutions-EC23',
       reason:
         'AwsSolutions-EC23 cannot evaluate the VPC CIDR token. The rule only allows HTTPS from the VPC CIDR (10.0.0.0/16), not 0.0.0.0/0.',
     },

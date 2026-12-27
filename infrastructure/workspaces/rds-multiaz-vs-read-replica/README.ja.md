@@ -139,7 +139,8 @@ PostgreSQL では、`ReplicaLag` メトリクスは「最後に再生したト�
 | AwsSolutions-RDS10 | 削除保護は開発環境以外で有効 |
 | AwsSolutions-RDS11 | プローブだけが到達できるネットワークで、既定のポートを使う |
 | AwsSolutions-SMG4 | 短時間の比較用。ローテーションは `secrets-rotation-aurora` で扱う |
-| AwsSolutions-L1、VPC7、CdkNagValidationFailure | 作成時点の最新の Node.js、記録すべきインターネット経路がない、ルールが評価できない CIDR の参照 |
+| AwsSolutions-L1、VPC7 | 作成時点の最新の Node.js、記録すべきインターネット経路がない |
+| AwsSolutions-EC23(インターフェースエンドポイントのセキュリティグループのみ) | インバウンドの CIDR が VPC CIDR の参照で、ルールが評価できない(cdk-nag v2 では `CdkNagValidationFailure` として報告されていた) |
 
 ### スコープ外(環境ごとに追加)
 

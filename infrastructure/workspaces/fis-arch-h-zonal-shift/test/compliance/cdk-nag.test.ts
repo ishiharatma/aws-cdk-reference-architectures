@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagFinding, NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { Environment } from '@common/parameters/environments';
 import { params } from 'parameters/environments';
 import '../parameters';
@@ -97,7 +96,7 @@ function suppressBaseStack(stack: BaseStack): void {
     // The ingress source is restricted to the VPC CIDR — not 0.0.0.0/0.
     NagSuppressions.addResourceSuppressionsByPath(stack, `${p}/DbSecurityGroup/Resource`, [
         {
-            id: 'CdkNagValidationFailure',
+            id: 'AwsSolutions-EC23', // v2: CdkNagValidationFailure (v3 reports the unresolvable rule under its own id)
             reason:
                 'AwsSolutions-EC23 cannot be validated: vpc.vpcCidrBlock resolves to an ' +
                 'intrinsic function at synthesis time. The actual ingress source is the VPC CIDR ' +
@@ -154,7 +153,7 @@ function suppressAppStack(stack: AppStack): void {
     // The ingress source is restricted to the VPC CIDR — not 0.0.0.0/0.
     NagSuppressions.addResourceSuppressionsByPath(stack, `${p}/InstanceSecurityGroup/Resource`, [
         {
-            id: 'CdkNagValidationFailure',
+            id: 'AwsSolutions-EC23', // v2: CdkNagValidationFailure (v3 reports the unresolvable rule under its own id)
             reason:
                 'AwsSolutions-EC23 cannot be validated: vpc.vpcCidrBlock resolves to an ' +
                 'intrinsic function at synthesis time. The actual ingress source is the VPC CIDR ' +
@@ -267,118 +266,55 @@ function suppressFisStack(stack: FisStack): void {
 // ---------------------------------------------------------------------------
 
 describe('CDK Nag AwsSolutions — BaseStack', () => {
-    let baseStack: BaseStack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
-        const { app, baseStack: bs } = makeStacks('NagBase');
-        baseStack = bs;
+        const { baseStack } = makeStacks('NagBase');
         suppressBaseStack(baseStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(baseStack);
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(baseStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (BaseStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(baseStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (BaseStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });
 
 describe('CDK Nag AwsSolutions — AppStack', () => {
-    let appStack: AppStack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
-        const { app, appStack: as } = makeStacks('NagApp');
-        appStack = as;
+        const { appStack } = makeStacks('NagApp');
         suppressAppStack(appStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(appStack);
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(appStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (AppStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(appStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (AppStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });
 
 describe('CDK Nag AwsSolutions — FisStack', () => {
-    let fisStack: FisStack;
+    let findings: NagFinding[];
 
     beforeAll(() => {
-        const { app, fisStack: fs } = makeStacks('NagFis');
-        fisStack = fs;
+        const { fisStack } = makeStacks('NagFis');
         suppressFisStack(fisStack);
-        cdk.Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
+        findings = nagFindings(fisStack);
     });
 
     test('No unsuppressed Warnings', () => {
-        const warnings = Annotations.fromStack(fisStack).findWarning(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (warnings.length > 0) {
-            console.log('\n=== CDK Nag Warnings (FisStack) ===');
-            warnings.forEach((w, i) =>
-                console.log(`Warning ${i + 1}: ${w.id}\n${JSON.stringify(w.entry, null, 2)}`),
-            );
-        }
-        expect(warnings).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'warning'))).toBe('');
     });
 
     test('No unsuppressed Errors', () => {
-        const errors = Annotations.fromStack(fisStack).findError(
-            '*',
-            Match.stringLikeRegexp('AwsSolutions-.*'),
-        );
-        if (errors.length > 0) {
-            console.log('\n=== CDK Nag Errors (FisStack) ===');
-            errors.forEach((e, i) =>
-                console.log(`Error ${i + 1}: ${e.id}\n${JSON.stringify(e.entry, null, 2)}`),
-            );
-        }
-        expect(errors).toHaveLength(0);
+        expect(formatNagFindings(findings.filter((f) => f.severity === 'error'))).toBe('');
     });
 });

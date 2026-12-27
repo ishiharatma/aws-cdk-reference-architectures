@@ -1,6 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
-import { AwsSolutionsChecks, NagSuppressions } from 'cdk-nag';
+import { NagSuppressions, formatNagFindings, nagFindings } from '@common/helpers/cdk-nag';
 import { buildStage, globalStackOf, testParams } from 'test/helpers';
 
 /**
@@ -18,18 +17,16 @@ describe('CDK Nag AwsSolutions Pack', () => {
         NagSuppressions.addResourceSuppressionsByPath(stack, `/${stack.node.path}/Notification/DeadLetterQueue/Resource`, [
             { id: 'AwsSolutions-SQS3', reason: 'This queue is the dead-letter queue of the EventBridge rule targets; a DLQ of the DLQ adds nothing.' },
         ]);
-        cdk.Aspects.of(stack).add(new AwsSolutionsChecks({ verbose: true }));
     }
+    const findings = Object.fromEntries(Object.entries(stacks).map(([name, stack]) => [name, nagFindings(stack)]));
 
-    test.each(Object.entries(stacks))('no unsuppressed Warnings (%s)', (_name, stack) => {
-        const warnings = Annotations.fromStack(stack).findWarning('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        warnings.forEach((w) => console.log(w.id, JSON.stringify(w.entry.data)));
-        expect(warnings).toHaveLength(0);
+    test.each(Object.keys(stacks))('no unsuppressed Warnings (%s)', (name) => {
+        const warnings = findings[name].filter((f) => f.severity === 'warning');
+        expect(formatNagFindings(warnings)).toBe('');
     });
 
-    test.each(Object.entries(stacks))('no unsuppressed Errors (%s)', (_name, stack) => {
-        const errors = Annotations.fromStack(stack).findError('*', Match.stringLikeRegexp('AwsSolutions-.*'));
-        errors.forEach((e) => console.log(e.id, JSON.stringify(e.entry.data)));
-        expect(errors).toHaveLength(0);
+    test.each(Object.keys(stacks))('no unsuppressed Errors (%s)', (name) => {
+        const errors = findings[name].filter((f) => f.severity === 'error');
+        expect(formatNagFindings(errors)).toBe('');
     });
 });
