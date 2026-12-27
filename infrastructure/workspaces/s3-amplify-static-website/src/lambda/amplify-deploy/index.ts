@@ -5,6 +5,7 @@ import { AmplifyClient, StartDeploymentCommand } from '@aws-sdk/client-amplify';
 const s3 = new S3Client({});
 const amplify = new AmplifyClient({});
 
+/** Custom resource properties: the Amplify app and branch, and the S3 location of the site zip. */
 interface ResourceProperties {
   readonly AppId: string;
   readonly BranchName: string;
@@ -12,12 +13,14 @@ interface ResourceProperties {
   readonly ObjectKey: string;
 }
 
+/** The part of the CloudFormation custom resource event this handler reads. */
 interface OnEventRequest {
   readonly RequestType: 'Create' | 'Update' | 'Delete';
   readonly PhysicalResourceId?: string;
   readonly ResourceProperties: ResourceProperties;
 }
 
+/** The response returned to the custom resource provider. */
 interface OnEventResponse {
   readonly PhysicalResourceId: string;
   readonly Data?: Record<string, string>;

@@ -18,6 +18,7 @@ interface TrackedVersion {
   readonly notifiedUpcoming: boolean;
 }
 
+/** Downloads the dataset from `DATASET_URL` and checks its schema version. */
 async function fetchDataset(): Promise<EolDataset> {
   const res = await fetch(DATASET_URL);
   if (!res.ok) {
@@ -28,6 +29,7 @@ async function fetchDataset(): Promise<EolDataset> {
   return data;
 }
 
+/** Reads every last-seen version from the table, keyed by `serviceCode#version`. */
 async function loadTrackedVersions(): Promise<Map<string, TrackedVersion>> {
   const tracked = new Map<string, TrackedVersion>();
   let exclusiveStartKey: Record<string, unknown> | undefined;
@@ -44,11 +46,13 @@ async function loadTrackedVersions(): Promise<Map<string, TrackedVersion>> {
   return tracked;
 }
 
+/** Whole days from `now` until the date (YYYY-MM-DD), rounded up; negative once it has passed. */
 function daysUntil(isoDate: string, now: Date): number {
   const target = new Date(`${isoDate}T00:00:00Z`).getTime();
   return Math.ceil((target - now.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/** Compares the current dataset with the last-seen state, records the new state and returns the changes. */
 export async function handler(): Promise<FetchEolDiffResult> {
   const now = new Date();
   const dataset = await fetchDataset();
