@@ -30,6 +30,7 @@
     "categories": ["api-backend", "cost"],
     "title": "Aurora Serverless v2 Basics: Scale to Zero, Data API and Capacity Alarms",
     "description": "The smallest useful Aurora PostgreSQL Serverless v2 cluster: ACU min/max capacity with scale to zero (0 ACU auto-pause) and its resume-latency trade-off, a generated Secrets Manager secret, isolated subnets without a NAT gateway, and a Python Lambda outside the VPC that queries through the RDS Data API and retries while the cluster resumes. Alarms on ACUUtilization and ServerlessDatabaseCapacity; deletion protection, backup retention and an optional tier-1 reader per environment. Synth-verified only.",
+    "image": "aurora-serverless-v2-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -195,6 +196,7 @@
     "categories": ["api-backend", "cost"],
     "title": "ElastiCache Serverless for Valkey: Usage Limits, IAM Auth and Cache-Aside",
     "description": "ElastiCache Serverless for Valkey with the L1 CfnServerlessCache (no L2 in aws-cdk-lib): isolated subnets, TLS in transit and a customer managed KMS key at rest, data storage and ECPU-per-second usage limits as the cost ceiling with alarms before them, daily snapshots, RBAC with the default user switched off and an IAM-authenticated application user, a security group open on 6379 only to the consumer security group, and a Python Lambda in the VPC doing cache-aside over raw RESP with a SigV4 token. Synth-verified only.",
+    "image": "elasticache-serverless-valkey/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -481,6 +483,7 @@
     "categories": ["availability-dr", "cost"],
     "title": "S3 Cross-Region Replication + Lifecycle (Tokyo to Osaka)",
     "description": "A versioned SSE-KMS bucket in Tokyo replicated to Osaka with S3 Replication Time Control, replication metrics and delete marker replication, per-bucket lifecycle rules (Intelligent-Tiering, Glacier Instant Retrieval, noncurrent version expiration, multipart and delete marker cleanup), optional Object Lock, and alarms on replication latency and failures. The two stacks share deterministic names instead of cross-region references.",
+    "image": "s3-replication-lifecycle/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",

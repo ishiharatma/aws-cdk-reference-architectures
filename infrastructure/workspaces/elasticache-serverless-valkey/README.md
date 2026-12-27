@@ -22,6 +22,8 @@ aws-cdk-lib 2.276 has no L2 construct for ElastiCache, so the pattern uses the L
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 ┌──────────────────────────────── AWS account (ap-northeast-1) ─────────────────────────────────┐
 │                                                                                                │

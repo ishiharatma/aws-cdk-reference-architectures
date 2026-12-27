@@ -19,6 +19,8 @@ In this pattern you learn:
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 ap-northeast-1 (Source stack)                               ap-northeast-3 (Destination stack, deployed first)
 ┌───────────────────────────────────────────┐               ┌───────────────────────────────────────────┐
