@@ -17,10 +17,10 @@ const defaultEnv = {
 const projectName = 'fis-chaos';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) {
+const envParams = params[envName];
+if (!envParams) {
     throw new Error(`No parameters found for environment: ${envName}`);
 }
-const envParams = params[envName]!;
 
 /**
  * Snapshot tests for FIS chaos scenario stacks.
@@ -29,7 +29,7 @@ const envParams = params[envName]!;
 describe('FIS Chaos Scenario Stack Snapshots', () => {
     const app = new cdk.App();
 
-    const baseStack = new BaseStack(app, 'TestBaseStack', {
+    const baseStack = new BaseStack(app, 'TestBase', {
         project: projectName,
         environment: envName,
         env: defaultEnv,
@@ -38,7 +38,7 @@ describe('FIS Chaos Scenario Stack Snapshots', () => {
         vpcConfig: envParams.vpcConfig,
     });
 
-    const appStack = new AppStack(app, 'TestAppStack', {
+    const appStack = new AppStack(app, 'TestApp', {
         project: projectName,
         environment: envName,
         env: defaultEnv,
@@ -51,7 +51,7 @@ describe('FIS Chaos Scenario Stack Snapshots', () => {
         cloudfrontManagedPrefixList: envParams.cloudfrontManagedPrefixList,
     });
 
-    const fisStack = new FisStack(app, 'TestFisStack', {
+    const fisStack = new FisStack(app, 'TestFis', {
         project: projectName,
         environment: envName,
         env: defaultEnv,
