@@ -380,7 +380,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc",
+            "Value": "Ec2DualEni/Vpc",
           },
           {
             "Key": "Project",
@@ -399,7 +399,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc",
+            "Value": "Ec2DualEni/Vpc",
           },
           {
             "Key": "Project",
@@ -418,7 +418,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc/ManagementSubnet1",
+            "Value": "Ec2DualEni/Vpc/ManagementSubnet1",
           },
           {
             "Key": "Project",
@@ -462,7 +462,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc/ManagementSubnet1",
+            "Value": "Ec2DualEni/Vpc/ManagementSubnet1",
           },
           {
             "Key": "Project",
@@ -499,7 +499,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc/PublicSubnet1",
+            "Value": "Ec2DualEni/Vpc/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -543,7 +543,7 @@ systemctl start nginx",
           },
           {
             "Key": "Name",
-            "Value": "Ec2DualEniStack/Vpc/PublicSubnet1",
+            "Value": "Ec2DualEni/Vpc/PublicSubnet1",
           },
           {
             "Key": "Project",

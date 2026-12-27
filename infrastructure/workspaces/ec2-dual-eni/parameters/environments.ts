@@ -1,6 +1,7 @@
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Environment, EnvironmentConfig } from '@common/parameters/environments';
 
+/** Per-environment parameters for the EC2 Dual ENI pattern. */
 export interface EnvParams extends EnvironmentConfig {
   /**
    * CIDRs allowed to SSH into the management ENI (eth1).

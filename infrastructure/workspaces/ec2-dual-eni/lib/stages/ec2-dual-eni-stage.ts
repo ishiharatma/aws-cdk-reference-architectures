@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 import { Ec2DualEniStack } from 'lib/stacks/ec2-dual-eni-stack';
 
+/** Properties for the EC2 Dual ENI stage. */
 export interface StageProps extends cdk.StageProps {
   readonly project: string;
   readonly environment: Environment;
@@ -17,7 +18,9 @@ export interface StageProps extends cdk.StageProps {
   readonly webAllowedCidrs: string[];
 }
 
+/** EC2 Dual ENI stage: holds the single EC2 Dual ENI stack. */
 export class Ec2DualEniStage extends cdk.Stage {
+  /** Creates the EC2 Dual ENI stack. */
   constructor(scope: Construct, id: string, props: StageProps) {
     super(scope, id, props);
 

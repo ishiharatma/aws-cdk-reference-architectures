@@ -6,6 +6,7 @@ import { EnvParams } from 'parameters/environments';
 import { Ec2DualEni } from 'lib/constructs/ec2-dual-eni';
 import { dualEniNginxUserData } from 'src/nginx-userdata';
 
+/** Properties for the EC2 Dual ENI stack. */
 export interface Ec2DualEniStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -41,6 +42,7 @@ export interface Ec2DualEniStackProps extends cdk.StackProps {
 export class Ec2DualEniStack extends cdk.Stack {
   public readonly ec2Instance: Ec2DualEni;
 
+  /** Creates the VPC, the web and management security groups and the dual-ENI instance. */
   constructor(scope: Construct, id: string, props: Ec2DualEniStackProps) {
     super(scope, id, props);
 

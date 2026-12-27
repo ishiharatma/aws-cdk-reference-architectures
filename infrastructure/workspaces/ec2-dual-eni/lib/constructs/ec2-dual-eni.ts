@@ -6,6 +6,7 @@ import {
 } from 'aws-cdk-lib';
 import { C_RESOURCE } from '@common/constants';
 
+/** Properties for the EC2 Dual ENI construct. */
 export interface Ec2DualEniProps {
   readonly project: string;
   readonly environment: string;
@@ -45,6 +46,7 @@ export class Ec2DualEni extends Construct {
   public readonly primaryEni: ec2.CfnNetworkInterface;
   public readonly managementEni: ec2.CfnNetworkInterface;
 
+  /** Creates the instance role and profile, both ENIs, the Elastic IP for eth0 and the instance. */
   constructor(scope: Construct, id: string, props: Ec2DualEniProps) {
     super(scope, id);
 

@@ -9,15 +9,18 @@ const defaultEnv = { account: '123456789012', region: 'ap-northeast-1' };
 const projectName = 'TestProject';
 const envName: Environment = Environment.TEST;
 
-if (!params[envName]) throw new Error(`No parameters found for environment: ${envName}`);
-const envParams = params[envName]!;
+const testParams = params[envName];
+if (!testParams) throw new Error(`No parameters found for environment: ${envName}`);
+// Narrowed to EnvParams, so the helper functions below can use it directly.
+const envParams = testParams;
 
+/** Builds the stack with the given (or default test) management and web CIDRs. */
 function buildStack(
   managementAllowedCidrs = ['203.0.113.0/24'],
   webAllowedCidrs = ['192.0.2.1/32'],
 ) {
   const app = new cdk.App();
-  return new Ec2DualEniStack(app, 'Stack', {
+  return new Ec2DualEniStack(app, 'Ec2DualEni', {
     project: projectName,
     environment: envName,
     env: defaultEnv,
