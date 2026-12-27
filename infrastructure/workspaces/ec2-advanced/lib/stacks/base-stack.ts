@@ -6,16 +6,19 @@ import { VpcConfig } from '@common/types';
 
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for {@link BaseStack}. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly isAutoDeleteObject: boolean;
     readonly config: VpcConfig;
 }
+/** Shared foundation stack: the VPC and the SNS topic used by all EC2 pattern stacks. */
 export class BaseStack extends cdk.Stack {
   public readonly vpc: VpcConstruct;
   public readonly notificationTopic: sns.ITopic;
 
+  /** Creates the VPC and the notification topic. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     // Create VPC

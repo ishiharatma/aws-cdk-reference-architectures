@@ -1,5 +1,6 @@
 import { VpcConfig, Environment } from 'lib/types';
 
+/** Per-environment parameters for this app. */
 export interface EnvParams {
     readonly region?: string;
     readonly accountId?: string;

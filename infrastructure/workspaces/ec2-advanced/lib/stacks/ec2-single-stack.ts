@@ -6,6 +6,7 @@ import { VpcConstruct } from "@common/constructs/vpc/vpc";
 import { Ec2Config } from "parameters/environments";
 import { Ec2Single } from "lib/constructs/ec2-single";
 
+/** Properties for {@link Ec2SingleStack}. */
 export interface Ec2SingleStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -24,6 +25,7 @@ export interface Ec2SingleStackProps extends cdk.StackProps {
 export class Ec2SingleStack extends cdk.Stack {
   public readonly ec2: Ec2Single;
 
+  /** Creates the single EC2 instance. */
   constructor(scope: Construct, id: string, props: Ec2SingleStackProps) {
     super(scope, id, props);
 

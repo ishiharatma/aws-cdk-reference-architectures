@@ -52,6 +52,7 @@ export interface Ec2SingleProps {
 export class Ec2Single extends Construct {
   public readonly instance: ec2.IInstance;
 
+  /** Creates the EC2 instance with its IAM role and security group. */
   constructor(scope: Construct, id: string, props: Ec2SingleProps) {
     super(scope, id);
 
