@@ -32,7 +32,7 @@ describe("Fine-grained Assertions - IAMBasicsStack", () => {
 
   beforeEach(() => {
     const app = new cdk.App();
-    stack = new IamBasicsStack(app, "TestStack", {
+    stack = new IamBasicsStack(app, "Test", {
       project: projectName,
       environment: envName,
       env: defaultEnv,

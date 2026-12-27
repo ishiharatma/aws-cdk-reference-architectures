@@ -37,7 +37,7 @@ const envParams = params[envName];
 describe("Stack Snapshot Tests", () => {
   const app = new cdk.App();
 
-  const stack = new CloudfrontVpcOriginStack(app, "CloudfrontVpcOriginStack", {
+  const stack = new CloudfrontVpcOriginStack(app, "CloudfrontVpcOrigin", {
     project: projectName,
     environment: envName,
     env: defaultEnv,

@@ -3,6 +3,7 @@ import { readState } from './lib/compute';
 import { getOwnerId, jsonResponse } from './lib/http';
 import { getOwnedSession, listOwnedSessions, SessionRecord, updateSessionState } from './lib/session-store';
 
+/** Reads the live state of a session, stores it when it changed, and returns the fields the caller may see. */
 async function refresh(session: SessionRecord) {
   const state = session.state === 'TERMINATED' ? session.state : await readState(session);
   if (state !== session.state) await updateSessionState(session.sessionId, state);

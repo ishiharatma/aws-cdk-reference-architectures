@@ -30,6 +30,7 @@ export interface StageProps extends cdk.StageProps {
  *                          Plan, and tag-based Backup Selection with a copy action to Osaka.
  */
 export class AwsBackupCrossRegionStage extends cdk.Stage {
+    /** Creates the stacks of this stage from the given props. */
     constructor(scope: Construct, id: string, props: StageProps) {
         super(scope, id, props);
 

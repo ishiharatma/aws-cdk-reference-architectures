@@ -15,6 +15,7 @@ import { PublicAlbFailoverConfig } from 'parameters/environments';
 
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Props for {@link CloudfrontVpcOriginStack}: naming, removal behaviour, the VPC, and the optional WAF, IP restriction, prefix list and public-ALB failover settings. */
 export interface StackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -45,11 +46,13 @@ export interface StackProps extends cdk.StackProps {
     readonly publicAlbFailover?: PublicAlbFailoverConfig;
 }
 
+/** CloudFront distribution in front of an internal ALB reached through a CloudFront VPC Origin, plus a static S3 website and error page.\n\nThe ALB has no public route: CloudFront reaches it over VPC Origin connectivity, and an origin group\nfalls back to the S3 error page on 403/404/5xx. An optional CloudFront Function restricts access by\nIP, and `publicAlbFailover` switches the ALB to a public origin during a VPC Origins incident. */
 export class CloudfrontVpcOriginStack extends cdk.Stack {
   public readonly vpc: VpcConstruct;
-  public readonly albSecurityGroup: ec2.SecurityGroup;
-  public readonly distribution: cloudfront.Distribution;
+  public readonly albSecurityGroup: ec2.ISecurityGroup;
+  public readonly distribution: cloudfront.IDistribution;
   public readonly hasDenyAccessFunction: boolean;
+  /** Creates the VPC, the ALB(s) with their Lambda targets, the website and error buckets, and the distribution with its log bucket. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
     // Create VPC
@@ -381,8 +384,8 @@ export class CloudfrontVpcOriginStack extends cdk.Stack {
     // Incident-response escape hatch: reach the same ALB as a plain public HTTP origin, bypassing
     // VPC Origin connectivity entirely (only relevant once `publicAlbFailoverEnabled` has also
     // made the ALB internet-facing, above).
-    const publicAlbOrigin = publicAlbFailoverEnabled ?
-      new cloudfront_origins.HttpOrigin(publicAlb!.loadBalancerDnsName, {
+    const publicAlbOrigin = publicAlb ?
+      new cloudfront_origins.HttpOrigin(publicAlb.loadBalancerDnsName, {
         httpPort: 80,
         protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
         // Verified by the public ALB's listener rules (see above) — requests without this header
@@ -398,7 +401,7 @@ export class CloudfrontVpcOriginStack extends cdk.Stack {
     // its position/role in the origin group regardless, that didn't actually avoid the
     // recreation, so it's simpler to just always fall back to the S3 error page.)
     const originGroup = new cloudfront_origins.OriginGroup({
-      primaryOrigin: publicAlbFailoverEnabled ? publicAlbOrigin! : vpcOriginAlb,
+      primaryOrigin: publicAlbOrigin ?? vpcOriginAlb,
       fallbackOrigin: cloudfront_origins.S3BucketOrigin.withOriginAccessControl(errorBucket),
       fallbackStatusCodes: [403, 404, 500, 502, 503, 504],
     });

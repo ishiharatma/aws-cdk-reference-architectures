@@ -5,6 +5,7 @@ import { Environment } from '@common/parameters/environments';
 import { CostAlertTopic, CostAnomalyDetection } from '@common/constructs/cost';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link BudgetsCostAnomalyDetectionAnomalyStack}: naming, removal behaviour and per-environment parameters. */
 export interface BudgetsCostAnomalyDetectionAnomalyStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -37,6 +38,7 @@ export class BudgetsCostAnomalyDetectionAnomalyStack extends cdk.Stack {
     public readonly topic: sns.ITopic;
     public readonly monitorArn: string;
 
+    /** Creates the alert topic, the SERVICE anomaly monitor and its IMMEDIATE subscription. */
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionAnomalyStackProps) {
         super(scope, id, props);
 

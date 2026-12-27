@@ -14,7 +14,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
     },
     "ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45": {
       "Export": {
-        "Name": "TestAppStack:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
+        "Name": "TestApp:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -25,7 +25,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
     },
     "ExportsOutputRefFisConfigBucket3BD8C2637C8D589B": {
       "Export": {
-        "Name": "TestAppStack:ExportsOutputRefFisConfigBucket3BD8C2637C8D589B",
+        "Name": "TestApp:ExportsOutputRefFisConfigBucket3BD8C2637C8D589B",
       },
       "Value": {
         "Ref": "FisConfigBucket3BD8C263",
@@ -95,7 +95,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
             "AWS_FIS_POLL_MAX_WAIT_MILLISECONDS": "2000",
             "AWS_LAMBDA_EXEC_WRAPPER": "/opt/aws-fis/bootstrap",
             "TABLE_NAME": {
-              "Fn::ImportValue": "TestBaseStack:ExportsOutputRefProcessedRecordsTableDE9E6787B2E8EC24",
+              "Fn::ImportValue": "TestBase:ExportsOutputRefProcessedRecordsTableDE9E6787B2E8EC24",
             },
           },
         },
@@ -208,7 +208,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
               "Effect": "Allow",
               "Resource": [
                 {
-                  "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttProcessedRecordsTableDE9E6787ArnE708E53E",
+                  "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttProcessedRecordsTableDE9E6787ArnE708E53E",
                 },
               ],
             },
@@ -259,7 +259,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
+                "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
               },
             },
           ],
@@ -274,11 +274,11 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
       },
       "Type": "AWS::IAM::Policy",
     },
-    "ConsumerFunctionSqsEventSourceTestBaseStackMainQueue51767FE58A1318CE": {
+    "ConsumerFunctionSqsEventSourceTestBaseMainQueueB4B1DFAD5B85037A": {
       "Properties": {
         "BatchSize": 5,
         "EventSourceArn": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
+          "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
         },
         "FunctionName": {
           "Ref": "ConsumerFunction40CB859D",
@@ -518,7 +518,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
         "Environment": {
           "Variables": {
             "QUEUE_URL": {
-              "Fn::ImportValue": "TestBaseStack:ExportsOutputRefMainQueueD24C6076FE502AD4",
+              "Fn::ImportValue": "TestBase:ExportsOutputRefMainQueueD24C6076FE502AD4",
             },
           },
         },
@@ -644,7 +644,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots AppStack Complete CloudFormation t
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
+                "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
               },
             },
           ],
@@ -715,7 +715,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
+        "Name": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076ArnAFBB3B2A",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -726,7 +726,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputFnGetAttMainQueueD24C6076QueueName84A67AA9": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076QueueName84A67AA9",
+        "Name": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076QueueName84A67AA9",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -737,7 +737,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputFnGetAttProcessedRecordsTableDE9E6787ArnE708E53E": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputFnGetAttProcessedRecordsTableDE9E6787ArnE708E53E",
+        "Name": "TestBase:ExportsOutputFnGetAttProcessedRecordsTableDE9E6787ArnE708E53E",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -748,7 +748,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefMainQueueD24C6076FE502AD4": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefMainQueueD24C6076FE502AD4",
+        "Name": "TestBase:ExportsOutputRefMainQueueD24C6076FE502AD4",
       },
       "Value": {
         "Ref": "MainQueueD24C6076",
@@ -756,7 +756,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefProcessedRecordsTableDE9E6787B2E8EC24": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefProcessedRecordsTableDE9E6787B2E8EC24",
+        "Name": "TestBase:ExportsOutputRefProcessedRecordsTableDE9E6787B2E8EC24",
       },
       "Value": {
         "Ref": "ProcessedRecordsTableDE9E6787",
@@ -1071,7 +1071,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots FisStack Complete CloudFormation t
                       [
                         "arn:aws:s3:::",
                         {
-                          "Fn::ImportValue": "TestAppStack:ExportsOutputRefFisConfigBucket3BD8C2637C8D589B",
+                          "Fn::ImportValue": "TestApp:ExportsOutputRefFisConfigBucket3BD8C2637C8D589B",
                         },
                         "/FisConfigs/*",
                       ],
@@ -1150,7 +1150,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots FisStack Complete CloudFormation t
           {
             "Name": "QueueName",
             "Value": {
-              "Fn::ImportValue": "TestBaseStack:ExportsOutputFnGetAttMainQueueD24C6076QueueName84A67AA9",
+              "Fn::ImportValue": "TestBase:ExportsOutputFnGetAttMainQueueD24C6076QueueName84A67AA9",
             },
           },
         ],
@@ -1229,7 +1229,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots FisStack Complete CloudFormation t
           "ConsumerFunction": {
             "ResourceArns": [
               {
-                "Fn::ImportValue": "TestAppStack:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
+                "Fn::ImportValue": "TestApp:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
               },
             ],
             "ResourceType": "aws:lambda:function",
@@ -1294,7 +1294,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots FisStack Complete CloudFormation t
           "ConsumerFunction": {
             "ResourceArns": [
               {
-                "Fn::ImportValue": "TestAppStack:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
+                "Fn::ImportValue": "TestApp:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
               },
             ],
             "ResourceType": "aws:lambda:function",
@@ -1359,7 +1359,7 @@ exports[`FIS Chaos Scenario D Stack Snapshots FisStack Complete CloudFormation t
           "ConsumerFunction": {
             "ResourceArns": [
               {
-                "Fn::ImportValue": "TestAppStack:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
+                "Fn::ImportValue": "TestApp:ExportsOutputFnGetAttConsumerFunction40CB859DArnBFA8EA45",
               },
             ],
             "ResourceType": "aws:lambda:function",

@@ -40,9 +40,7 @@ export class MicrovmComputeStack extends cdk.Stack {
   public readonly logGroupName: string;
   public readonly egressConnectorArn: string;
 
-  /**
-   *
-   */
+  /** Creates the MicroVM image (built from an S3 asset), its build and execution roles, and the log group. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
@@ -104,9 +102,9 @@ export class MicrovmComputeStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_WEEK,
       removalPolicy,
     });
-    imageLogGroup.grantWrite(buildRole);
+    imageLogGroup.grants.write(buildRole);
     // Runtime logs of each MicroVM go to the same group (passed as logging at RunMicrovm).
-    imageLogGroup.grantWrite(this.executionRole);
+    imageLogGroup.grants.write(this.executionRole);
     this.logGroupName = imageLogGroup.logGroupName;
 
     // AWS-managed connector: outbound internet access without a VPC or NAT Gateway. Only the image build

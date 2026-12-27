@@ -11,6 +11,7 @@ import { AppStage } from './app-stage';
 import { ENABLE_SECURITY_CHECK, SOURCE_BRANCH } from './config';
 import { repositoryName, resourcePrefix } from './naming';
 
+/** Props for {@link PipelineStack}: naming inputs and removal behaviour. */
 export interface PipelineStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: string;
@@ -30,6 +31,7 @@ export interface PipelineStackProps extends cdk.StackProps {
  * with the new definition -- no one runs `cdk deploy` on the pipeline again after the first time.
  */
 export class PipelineStack extends cdk.Stack {
+  /** Creates the self-mutating pipeline with its Dev and Prod stages and their smoke tests. */
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
     super(scope, id, props);
 

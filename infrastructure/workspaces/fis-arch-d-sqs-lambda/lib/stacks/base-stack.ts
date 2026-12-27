@@ -4,6 +4,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Props for {@link BaseStack}: naming and removal behaviour. */
 export interface BaseStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -21,10 +22,11 @@ export interface BaseStackProps extends cdk.StackProps {
  * than the 20-minute outage.
  */
 export class BaseStack extends cdk.Stack {
-    public readonly table: dynamodb.Table;
-    public readonly deadLetterQueue: sqs.Queue;
-    public readonly queue: sqs.Queue;
+    public readonly table: dynamodb.ITable;
+    public readonly deadLetterQueue: sqs.IQueue;
+    public readonly queue: sqs.IQueue;
 
+    /** Creates the processed-records table, the dead-letter queue and the main queue that redrives to it. */
     constructor(scope: Construct, id: string, props: BaseStackProps) {
         super(scope, id, props);
 

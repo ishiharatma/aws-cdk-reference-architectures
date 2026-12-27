@@ -11,6 +11,7 @@ import { CostAlertTopic, SafeSlackChannelConfiguration, SafeMicrosoftTeamsChanne
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link BudgetsCostAnomalyDetectionCostDigestStack}: naming, removal behaviour and per-environment parameters. */
 export interface BudgetsCostAnomalyDetectionCostDigestStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -107,6 +108,7 @@ function buildCostDigestDescriptionExpression(locale: 'ja' | 'en', periodDays: n
 export class BudgetsCostAnomalyDetectionCostDigestStack extends cdk.Stack {
     public readonly topic: sns.ITopic;
 
+    /** Creates the digest topic, the state machine that queries Cost Explorer and publishes the digest, its schedule, and the optional Slack/Teams channels. */
     constructor(scope: Construct, id: string, props: BudgetsCostAnomalyDetectionCostDigestStackProps) {
         super(scope, id, props);
 
@@ -232,7 +234,7 @@ export class BudgetsCostAnomalyDetectionCostDigestStack extends cdk.Stack {
                 resources: ['*'],
             }),
         );
-        this.topic.grantPublish(stateMachine.role);
+        sns.TopicGrants.fromTopic(this.topic).publish(stateMachine.role);
 
         // -----------------------------------------------------------------------
         // EventBridge Scheduler: triggers the state machine on a cron schedule

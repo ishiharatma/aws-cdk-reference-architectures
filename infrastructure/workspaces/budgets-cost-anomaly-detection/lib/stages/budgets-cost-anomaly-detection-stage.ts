@@ -9,6 +9,7 @@ import { BudgetsCostAnomalyDetectionUnifiedStack } from 'lib/stacks/budgets-cost
 import { BudgetsCostAnomalyDetectionBillingAlarmStack } from 'lib/stacks/budgets-cost-anomaly-detection-billing-alarm-stack';
 import { BudgetsCostAnomalyDetectionCostDigestStack } from 'lib/stacks/budgets-cost-anomaly-detection-cost-digest-stack';
 
+/** Props for the stage: project/environment names, deletion settings and per-environment parameters. */
 export interface StageProps extends cdk.StageProps {
     readonly project: string;
     readonly environment: Environment;
@@ -37,6 +38,7 @@ export interface StageProps extends cdk.StageProps {
  *                            SNS → Slack and/or Microsoft Teams via AWS Chatbot
  */
 export class BudgetsCostAnomalyDetectionStage extends cdk.Stage {
+    /** Creates the stacks of this stage from the given props. */
     constructor(scope: Construct, id: string, props: StageProps) {
         super(scope, id, props);
 

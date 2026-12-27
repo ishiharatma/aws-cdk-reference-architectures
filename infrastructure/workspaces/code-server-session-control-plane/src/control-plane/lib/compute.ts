@@ -28,6 +28,7 @@ const EC2_STATES: Record<string, SessionState> = {
   terminated: 'TERMINATED',
 };
 
+/** What a start call returns: the new MicroVM or instance ID, its endpoint (MicroVM only) and initial state. */
 export interface StartedCompute {
   readonly resourceId: string;
   readonly endpoint?: string;
@@ -36,6 +37,7 @@ export interface StartedCompute {
 
 export const isEc2Enabled = (): boolean => Boolean(process.env.EC2_LAUNCH_TEMPLATE_ID);
 
+/** Runs a MicroVM from the session image; the client token makes a retried start idempotent. */
 async function startMicrovm(sessionId: string, ownerEmail?: string, workspaceToken?: string): Promise<StartedCompute> {
   const result = await microvms.send(
     new RunMicrovmCommand({
@@ -57,6 +59,7 @@ async function startMicrovm(sessionId: string, ownerEmail?: string, workspaceTok
   return { resourceId: result.microvmId, endpoint: result.endpoint, state: 'PENDING' };
 }
 
+/** Launches one EC2 instance from the launch template, tagged with the session, owner and expiry for the sweeper. */
 async function startEc2(sessionId: string, ownerId: string, expiresAt: number, ownerEmail?: string): Promise<StartedCompute> {
   const subnets = (process.env.EC2_SUBNET_IDS ?? '').split(',');
   // Spread sessions across the private subnets; a session has a single instance, so no balancing is needed.
@@ -89,6 +92,7 @@ async function startEc2(sessionId: string, ownerId: string, expiresAt: number, o
   return { resourceId: instanceId, state: 'PENDING' };
 }
 
+/** Starts the compute for a new session on the requested compute type. */
 export async function startCompute(
   compute: Compute, sessionId: string, ownerId: string, expiresAt: number, ownerEmail?: string, workspaceToken?: string,
 ): Promise<StartedCompute> {
@@ -117,16 +121,19 @@ export async function readState(session: SessionRecord): Promise<SessionState> {
   }
 }
 
+/** Suspends a MicroVM, or stops an EC2 instance. */
 export async function suspendCompute(session: SessionRecord): Promise<void> {
   if (session.compute === 'ec2') await ec2.send(new StopInstancesCommand({ InstanceIds: [session.resourceId] }));
   else await microvms.send(new SuspendMicrovmCommand({ microvmIdentifier: session.resourceId }));
 }
 
+/** Resumes a suspended MicroVM, or starts a stopped EC2 instance. */
 export async function resumeCompute(session: SessionRecord): Promise<void> {
   if (session.compute === 'ec2') await ec2.send(new StartInstancesCommand({ InstanceIds: [session.resourceId] }));
   else await microvms.send(new ResumeMicrovmCommand({ microvmIdentifier: session.resourceId }));
 }
 
+/** Terminates the MicroVM or EC2 instance behind a session. */
 export async function terminateCompute(session: SessionRecord): Promise<void> {
   if (session.compute === 'ec2') await ec2.send(new TerminateInstancesCommand({ InstanceIds: [session.resourceId] }));
   else await microvms.send(new TerminateMicrovmCommand({ microvmIdentifier: session.resourceId }));

@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFormation template snapshot 1`] = `
 {
@@ -1363,7 +1363,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet1",
           },
         ],
         "VpcId": {
@@ -1399,7 +1399,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet1",
           },
         ],
         "VpcId": {
@@ -1436,7 +1436,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet2",
           },
         ],
         "VpcId": {
@@ -1461,7 +1461,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet2",
           },
         ],
         "VpcId": {
@@ -1487,7 +1487,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet3",
           },
         ],
         "VpcId": {
@@ -1523,7 +1523,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ApplicationSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ApplicationSubnet3",
           },
         ],
         "VpcId": {
@@ -1617,7 +1617,7 @@ exports[`Stack Snapshot Tests CloudFormation Template Snapshots Complete CloudFo
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet1/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet1/NatInstance",
           },
           {
             "Key": "PatchGroup",
@@ -1683,7 +1683,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet1/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet1/NatInstance",
           },
         ],
       },
@@ -1705,7 +1705,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet1",
           },
         ],
         "VpcId": {
@@ -1730,7 +1730,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet1",
           },
         ],
         "VpcId": {
@@ -1786,7 +1786,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet2/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet2/NatInstance",
           },
           {
             "Key": "PatchGroup",
@@ -1852,7 +1852,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet2/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet2/NatInstance",
           },
         ],
       },
@@ -1874,7 +1874,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet2",
           },
         ],
         "VpcId": {
@@ -1899,7 +1899,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet2",
           },
         ],
         "VpcId": {
@@ -1955,7 +1955,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet3/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet3/NatInstance",
           },
           {
             "Key": "PatchGroup",
@@ -2021,7 +2021,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet3/NatInstance",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet3/NatInstance",
           },
         ],
       },
@@ -2032,7 +2032,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet3",
           },
         ],
         "VpcId": {
@@ -2068,7 +2068,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ExternalSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ExternalSubnet3",
           },
         ],
         "VpcId": {
@@ -2096,7 +2096,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/FlowLog",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/FlowLog",
           },
         ],
         "TrafficType": "REJECT",
@@ -2120,7 +2120,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/FlowLog",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/FlowLog",
           },
         ],
       },
@@ -2189,7 +2189,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/FlowLogToS3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/FlowLogToS3",
           },
         ],
         "TrafficType": "ALL",
@@ -2224,7 +2224,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet1",
           },
         ],
         "VpcId": {
@@ -2260,7 +2260,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet1",
           },
         ],
         "VpcId": {
@@ -2286,7 +2286,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet2",
           },
         ],
         "VpcId": {
@@ -2322,7 +2322,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet2",
           },
         ],
         "VpcId": {
@@ -2348,7 +2348,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet3",
           },
         ],
         "VpcId": {
@@ -2384,7 +2384,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/InternalSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/InternalSubnet3",
           },
         ],
         "VpcId": {
@@ -2398,7 +2398,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet1",
           },
         ],
         "VpcId": {
@@ -2434,7 +2434,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet1",
           },
         ],
         "VpcId": {
@@ -2448,7 +2448,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet2",
           },
         ],
         "VpcId": {
@@ -2484,7 +2484,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet2",
           },
         ],
         "VpcId": {
@@ -2498,7 +2498,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet3",
           },
         ],
         "VpcId": {
@@ -2534,7 +2534,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/IsolatedSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/IsolatedSubnet3",
           },
         ],
         "VpcId": {
@@ -2563,7 +2563,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet1",
           },
         ],
         "VpcId": {
@@ -2599,7 +2599,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet1",
           },
         ],
         "VpcId": {
@@ -2628,7 +2628,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet2",
           },
         ],
         "VpcId": {
@@ -2664,7 +2664,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet2",
           },
         ],
         "VpcId": {
@@ -2693,7 +2693,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet3",
           },
         ],
         "VpcId": {
@@ -2729,7 +2729,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/ManagementSubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/ManagementSubnet3",
           },
         ],
         "VpcId": {
@@ -2848,7 +2848,7 @@ sudo service iptables save",
     },
     "VpcNatInstanceV2SSMEndpointSecurityGroup7225A6F8": {
       "Properties": {
-        "GroupDescription": "VpcNatInstanceV2Stack/VpcNatInstanceV2/SSMEndpoint/SecurityGroup",
+        "GroupDescription": "VpcNatInstanceV2/VpcNatInstanceV2/SSMEndpoint/SecurityGroup",
         "SecurityGroupEgress": [
           {
             "CidrIp": "0.0.0.0/0",
@@ -2934,7 +2934,7 @@ sudo service iptables save",
     },
     "VpcNatInstanceV2SSMMessagesEndpointSecurityGroup036B467C": {
       "Properties": {
-        "GroupDescription": "VpcNatInstanceV2Stack/VpcNatInstanceV2/SSMMessagesEndpoint/SecurityGroup",
+        "GroupDescription": "VpcNatInstanceV2/VpcNatInstanceV2/SSMMessagesEndpoint/SecurityGroup",
         "SecurityGroupEgress": [
           {
             "CidrIp": "0.0.0.0/0",
@@ -2987,7 +2987,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet1",
           },
         ],
         "VpcId": {
@@ -3023,7 +3023,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet1",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet1",
           },
         ],
         "VpcId": {
@@ -3037,7 +3037,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet2",
           },
         ],
         "VpcId": {
@@ -3073,7 +3073,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet2",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet2",
           },
         ],
         "VpcId": {
@@ -3087,7 +3087,7 @@ sudo service iptables save",
         "Tags": [
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet3",
           },
         ],
         "VpcId": {
@@ -3123,7 +3123,7 @@ sudo service iptables save",
           },
           {
             "Key": "Name",
-            "Value": "VpcNatInstanceV2Stack/VpcNatInstanceV2/TransitGatewaySubnet3",
+            "Value": "VpcNatInstanceV2/VpcNatInstanceV2/TransitGatewaySubnet3",
           },
         ],
         "VpcId": {

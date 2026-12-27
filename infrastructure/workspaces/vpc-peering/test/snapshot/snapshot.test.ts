@@ -57,7 +57,7 @@ describe("Stack Snapshot Tests", () => {
     terminationProtection: false,
     params: envParams,
   });
-  const crossAccountPeeringStack = new CrossAccountPeeringStack(app, "CrossAccountPeeringStack", {
+  const crossAccountPeeringStack = new CrossAccountPeeringStack(app, "CrossAccountPeering", {
     project: projectName,
     environment: envName,
     env: defaultEnv,
@@ -69,7 +69,7 @@ describe("Stack Snapshot Tests", () => {
     peeringVpcCidr: envParams.vpcCConfig?.createConfig?.cidr || '10.2.0.0/16',
     peeringRoleName: 'VpcPeeringAcceptRole',
   });
-  const vpcCRoutesStack = new VpcCRoutesStack(app, "VpcCRoutesStack", {
+  const vpcCRoutesStack = new VpcCRoutesStack(app, "VpcCRoutes", {
     project: projectName,
     environment: envName,
     env: defaultEnv,

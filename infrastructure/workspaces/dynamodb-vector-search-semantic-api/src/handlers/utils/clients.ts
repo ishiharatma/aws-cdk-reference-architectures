@@ -37,6 +37,7 @@ export async function embedText(text: string): Promise<number[]> {
 export const toVectorAttribute = (vector: number[]): { N: string }[] =>
   vector.map((v) => ({ N: String(Math.fround(v)) }));
 
+/** Builds an API Gateway proxy response with a JSON body and `Content-Type: application/json`. */
 export function json(statusCode: number, body: unknown): APIGatewayProxyResult {
   return {
     statusCode,

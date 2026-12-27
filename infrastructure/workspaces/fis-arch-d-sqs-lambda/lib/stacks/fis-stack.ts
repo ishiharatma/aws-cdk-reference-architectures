@@ -13,10 +13,11 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { FIS_CONFIG_PREFIX } from 'lib/stacks/app-stack';
 
+/** Props for {@link FisStack}: naming, the consumer function and queue under test, the FIS config bucket and an optional alarm email. */
 export interface FisStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
-    readonly consumerFunction: lambda.Function;
+    readonly consumerFunction: lambda.IFunction;
     readonly queue: sqs.IQueue;
     /** Shared bucket that distributes the active Lambda fault configuration. */
     readonly fisConfigBucket: s3.IBucket;
@@ -87,6 +88,7 @@ export interface FisStackProps extends cdk.StackProps {
  * protecting against unbounded backlog growth during the experiment.
  */
 export class FisStack extends cdk.Stack {
+    /** Creates the alarm topic, the backlog stop-condition alarm, the FIS role and log group, and the three experiment templates. */
     constructor(scope: Construct, id: string, props: FisStackProps) {
         super(scope, id, props);
 

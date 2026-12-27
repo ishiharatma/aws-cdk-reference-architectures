@@ -15,9 +15,7 @@ interface StackProps extends cdk.StackProps {
  * isAutoDeleteObject is set, so use `codeCommit.repositoryNames` for anything that must outlive it.
  */
 export class CodeCommitStack extends cdk.Stack {
-  /**
-   *
-   */
+  /** Creates one CodeCommit repository (and a clone URL output) per name in `repositoryNames`. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

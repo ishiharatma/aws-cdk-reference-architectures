@@ -31,9 +31,7 @@ export class Ec2ComputeStack extends cdk.Stack {
   public readonly instanceRole: iam.IRole;
   public readonly subnetIds: string[];
 
-  /**
-   *
-   */
+  /** Creates the VPC, the instance security group and role, and the launch template sessions are started from. */
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

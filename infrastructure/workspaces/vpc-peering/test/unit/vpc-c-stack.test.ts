@@ -178,11 +178,12 @@ describe("VpcCStack Fine-grained Assertions", () => {
 
     describe("Resource Tags", () => {
         test("All resources should have common tags", () => {
-            if (envParams.tags) {
+            const expectedTags = envParams.tags;
+            if (expectedTags) {
                 const vpcs = stackTemplate.findResources("AWS::EC2::VPC");
                 Object.values(vpcs).forEach((vpc: any) => {
                     const tags = vpc.Properties.Tags || [];
-                    Object.entries(envParams.tags!).forEach(([key, value]) => {
+                    Object.entries(expectedTags).forEach(([key, value]) => {
                         const hasTag = tags.some((tag: any) => tag.Key === key && tag.Value === value);
                         expect(hasTag).toBe(true);
                     });

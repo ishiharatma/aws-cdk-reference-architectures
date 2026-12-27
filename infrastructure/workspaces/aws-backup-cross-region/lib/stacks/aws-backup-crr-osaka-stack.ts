@@ -23,8 +23,9 @@ export interface AwsBackupCrrOsakaStackProps extends cdk.StackProps {
  * access (resource-based) policy here; that is only required for cross-ACCOUNT copies.
  */
 export class AwsBackupCrrOsakaStack extends cdk.Stack {
-    public readonly vault: backup.BackupVault;
+    public readonly vault: backup.IBackupVault;
 
+    /** Creates the secondary vault with its own KMS key and outputs its ARN. */
     constructor(scope: Construct, id: string, props: AwsBackupCrrOsakaStackProps) {
         super(scope, id, props);
 

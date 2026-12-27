@@ -7,6 +7,7 @@ import { Construct } from 'constructs';
 import { Environment } from "@common/parameters/environments";
 import { EnvParams } from 'lib/types/vpc-peering-params';
 
+/** Props for {@link CrossAccountPeeringStack}: the requester VPC (B), both CIDRs and the role in Account B that accepts the peering. */
 export interface CrossAccountPeeringStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -38,6 +39,7 @@ export class CrossAccountPeeringStack extends cdk.Stack {
   public readonly peeringConnection: ec2.CfnVPCPeeringConnection;
   public readonly peeringConnectionId: string;
 
+  /** Looks up VPC C, requests the peering, adds routes from VPC B, and publishes the connection ID for Account B. */
   constructor(scope: Construct, id: string, props: CrossAccountPeeringStackProps) {
     super(scope, id, props);
 

@@ -7,6 +7,7 @@ const s3 = new S3Client({});
 const BUCKET = process.env.WORKSPACE_BUCKET_NAME ?? '';
 const URL_SECONDS = 900;
 
+/** Payload the MicroVM launcher sends: its session, the per-session workspace token and whether to restore or save. */
 interface WorkspaceRequest {
   readonly sessionId?: string;
   readonly token?: string;

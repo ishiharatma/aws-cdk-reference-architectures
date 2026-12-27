@@ -17,6 +17,7 @@ if (!params[envName]) {
 }
 const envParams = params[envName];
 
+/** Synthesizes the stack with the test-environment parameters (optionally overridden) and returns its template. */
 function synth(overrides: Partial<EnvParams> = {}, isAutoDeleteObject = true) {
   const app = new cdk.App();
   const stack = new CicdCloudfrontS3Stack(app, 'CicdCloudfrontS3', {

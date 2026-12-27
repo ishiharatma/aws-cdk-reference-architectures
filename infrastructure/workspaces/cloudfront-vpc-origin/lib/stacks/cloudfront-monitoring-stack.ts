@@ -7,6 +7,7 @@ import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Props for {@link CloudfrontMonitoringStack}: naming, the distribution to watch and an optional notification email. */
 export interface CloudfrontMonitoringStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -32,8 +33,9 @@ export interface CloudfrontMonitoringStackProps extends cdk.StackProps {
  * `publicAlbFailover` escape hatch (see the main stack / README Troubleshooting).
  */
 export class CloudfrontMonitoringStack extends cdk.Stack {
-  public readonly alarmTopic: sns.Topic;
-  public readonly alarm: cloudwatch.Alarm;
+  public readonly alarmTopic: sns.ITopic;
+  public readonly alarm: cloudwatch.IAlarm;
+  /** Creates the alarm topic (with an optional email subscription) and the 5xxErrorRate alarm that notifies it. */
   constructor(scope: Construct, id: string, props: CloudfrontMonitoringStackProps) {
     super(scope, id, props);
 
@@ -63,7 +65,7 @@ export class CloudfrontMonitoringStack extends cdk.Stack {
       statistic: cloudwatch.Stats.AVERAGE,
     });
 
-    this.alarm = new cloudwatch.Alarm(this, 'CloudFront5xxErrorRateAlarm', {
+    const alarm = new cloudwatch.Alarm(this, 'CloudFront5xxErrorRateAlarm', {
       alarmName: `${props.project}-${props.environment}-cloudfront-5xx-error-rate`,
       alarmDescription: 'CloudFront 5xx error rate is elevated. Check whether VPC Origin connectivity ' +
         'is degraded (AWS Health Dashboard) and consider enabling the publicAlbFailover parameter as a ' +
@@ -77,8 +79,9 @@ export class CloudfrontMonitoringStack extends cdk.Stack {
       comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
       treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
     });
-    this.alarm.addAlarmAction(new cloudwatch_actions.SnsAction(this.alarmTopic));
-    this.alarm.addOkAction(new cloudwatch_actions.SnsAction(this.alarmTopic));
+    alarm.addAlarmAction(new cloudwatch_actions.SnsAction(this.alarmTopic));
+    alarm.addOkAction(new cloudwatch_actions.SnsAction(this.alarmTopic));
+    this.alarm = alarm;
 
     new cdk.CfnOutput(this, 'AlarmTopicArn', {
       value: this.alarmTopic.topicArn,

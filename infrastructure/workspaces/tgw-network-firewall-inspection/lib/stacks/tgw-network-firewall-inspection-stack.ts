@@ -7,6 +7,7 @@ import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { EnvParams } from 'parameters/environments';
 
+/** Props for {@link TgwNetworkFirewallInspectionStack}: naming, removal behaviour and per-environment parameters. */
 export interface TgwNetworkFirewallInspectionStackProps extends cdk.StackProps {
   readonly project: string;
   readonly environment: Environment;
@@ -28,6 +29,7 @@ export interface TgwNetworkFirewallInspectionStackProps extends cdk.StackProps {
  * One AZ keeps the reference cheap; production needs a firewall endpoint and NAT gateway per AZ.
  */
 export class TgwNetworkFirewallInspectionStack extends cdk.Stack {
+  /** Creates the spoke and inspection VPCs, the Transit Gateway with its route tables, and the Network Firewall. */
   constructor(scope: Construct, id: string, props: TgwNetworkFirewallInspectionStackProps) {
     super(scope, id, props);
 

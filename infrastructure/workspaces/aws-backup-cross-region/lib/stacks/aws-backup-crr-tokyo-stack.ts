@@ -33,9 +33,10 @@ export interface AwsBackupCrrTokyoStackProps extends cdk.StackProps {
  * here. This is the same approach the ECR Cross-Region Replication pattern uses.
  */
 export class AwsBackupCrrTokyoStack extends cdk.Stack {
-    public readonly vault: backup.BackupVault;
-    public readonly plan: backup.BackupPlan;
+    public readonly vault: backup.IBackupVault;
+    public readonly plan: backup.IBackupPlan;
 
+    /** Creates the sample workload, the primary vault and KMS key, the backup plan with its copy rule, and the tag-based selection. */
     constructor(scope: Construct, id: string, props: AwsBackupCrrTokyoStackProps) {
         super(scope, id, props);
 
@@ -80,12 +81,13 @@ export class AwsBackupCrrTokyoStack extends cdk.Stack {
         });
         const destinationVault = backup.BackupVault.fromBackupVaultArn(this, 'DestinationVault', destinationVaultArn);
 
-        this.plan = new backup.BackupPlan(this, 'Plan', {
+        const plan = new backup.BackupPlan(this, 'Plan', {
             backupPlanName: `${props.project}-${props.environment}-backup-plan`,
             backupVault: this.vault,
         });
+        this.plan = plan;
 
-        this.plan.addRule(
+        plan.addRule(
             new backup.BackupPlanRule({
                 ruleName: 'DailyBackup',
                 scheduleExpression: events.Schedule.expression(scheduleExpression),
@@ -116,7 +118,7 @@ export class AwsBackupCrrTokyoStack extends cdk.Stack {
         // tag in this region — EC2, RDS, and S3 from SampleWorkloadConstruct above, plus the
         // AWS::CloudFormation::Stack recovery point for the sibling SampleAppStack — with no
         // per-service selection needed.
-        this.plan.addSelection('TagBasedSelection', {
+        plan.addSelection('TagBasedSelection', {
             role: backupRole,
             resources: [backup.BackupResource.fromTag(backupTagKey, backupTagValue)],
             allowRestores: true,
