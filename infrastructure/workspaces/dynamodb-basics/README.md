@@ -21,6 +21,8 @@ In this pattern you learn:
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
 aws lambda invoke ──> Lambda (Python, inline)  ──PutItem / Query──>  DynamoDB table  <name>-orders (TableV2)
                        example-<env>-orders-api                         PK / SK      (base table)

@@ -20,6 +20,8 @@ In this pattern, you learn:
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
   EventBridge rule (rate 1 minute)
         │

@@ -19,6 +19,8 @@ In this pattern, you learn:
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
                       SigV4-signed HTTPS (IAM auth)
   caller ───────────────────────────────────────────>  Function URL (qualifier: live)

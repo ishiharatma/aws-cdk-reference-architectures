@@ -20,6 +20,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
   EventBridge ルール（rate 1 分）
         │

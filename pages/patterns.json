@@ -714,6 +714,7 @@
     "categories": ["basics", "api-backend"],
     "title": "Lambda Basics with CDK",
     "description": "Your first Lambda function done right: own log group and role, live alias on a published version, IAM-auth Function URL, async retries with an SQS on-failure destination, and Errors/Throttles alarms.",
+    "image": "lambda-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -746,6 +747,7 @@
     "categories": ["basics", "monitoring-ops"],
     "title": "CloudWatch Alarms & Dashboard Basics with CDK",
     "description": "CloudWatch basics on a small Lambda sample: static, metric math (error rate), anomaly detection, log metric filter and heartbeat alarms with treatMissingData explained, EMF custom metrics, ALARM/OK actions to a KMS-encrypted SNS topic, a saved Logs Insights query and a dashboard.",
+    "image": "cloudwatch-alarms-dashboard-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -794,6 +796,7 @@
     "categories": ["basics", "api-backend"],
     "title": "DynamoDB Basics with TableV2",
     "description": "Single-table design with partition/sort keys, a GSI, TTL, point-in-time recovery, deletion protection, encryption choices and least-privilege Lambda access using DynamoDB TableV2.",
+    "image": "dynamodb-basics/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",

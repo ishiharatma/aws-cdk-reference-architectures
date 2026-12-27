@@ -21,6 +21,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
 aws lambda invoke ──> Lambda (Python, インライン) ──PutItem / Query──> DynamoDB テーブル <name>-orders (TableV2)
                        example-<env>-orders-api                         PK / SK        (ベーステーブル)
