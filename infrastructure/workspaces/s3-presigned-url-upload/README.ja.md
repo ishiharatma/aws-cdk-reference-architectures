@@ -19,6 +19,8 @@
 
 ## 🏗️ アーキテクチャ概要
 
+![構成図](./overview.png)
+
 ```text
  ブラウザ (https://app.example.com)
    │ 1. POST /uploads {"contentType":"image/png"}

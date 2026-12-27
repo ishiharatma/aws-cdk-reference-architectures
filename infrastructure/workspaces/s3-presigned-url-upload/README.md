@@ -19,6 +19,8 @@ In this pattern, you learn:
 
 ## 🏗️ Architecture Overview
 
+![Architecture](./overview.png)
+
 ```text
  Browser (https://app.example.com)
    │ 1. POST /uploads {"contentType":"image/png"}

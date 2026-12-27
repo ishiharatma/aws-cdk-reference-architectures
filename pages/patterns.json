@@ -382,6 +382,7 @@
     "categories": ["api-backend", "security-governance"],
     "title": "API Gateway HTTP API + Cognito JWT Authorizer",
     "description": "Protect an API Gateway HTTP API with its built-in JWT authorizer and a Cognito user pool: a public SPA app client (no secret, authorization code + PKCE, SRP), a resource server with route-level OAuth scopes, a secure-by-default API with one explicit public health route, Lambda proxy integrations (payload format 2.0), CORS, JSON access logs and stage throttling. Includes an HTTP API vs REST API comparison.",
+    "image": "apigw-http-api-jwt/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
@@ -576,6 +577,7 @@
     "categories": ["web-app", "api-backend"],
     "title": "S3 Presigned URL Upload (Direct Browser Uploads)",
     "description": "Direct browser uploads to a private S3 bucket: an HTTP API + Lambda issue presigned POSTs for a server-chosen key with content-type and content-length-range conditions, and an EventBridge-triggered Lambda validates files before moving them to accepted/.",
+    "image": "s3-presigned-url-upload/overview.drawio.svg",
     "tags": [
       "CDK",
       "TypeScript",
