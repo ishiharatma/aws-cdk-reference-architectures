@@ -8,16 +8,18 @@ import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cloudfront_origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 
+/** Properties for {@link AppStack}. */
 export interface AppStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
     readonly isAutoDeleteObject: boolean;
     readonly vpc: ec2.IVpc;
-    readonly auroraCluster: rds.DatabaseCluster;
-    readonly auroraSecret: rds.DatabaseSecret;
+    readonly auroraCluster: rds.IDatabaseCluster;
+    readonly auroraSecret: secretsmanager.ISecret;
     /**
      * CloudFront managed prefix list ID for ALB SG ingress.
      * Falls back to VPC CIDR when omitted.
@@ -37,10 +39,11 @@ export interface AppStackProps extends cdk.StackProps {
  * CloudFront uses an Origin Group: VPC Origin (primary) → S3 error page (fallback on 5xx).
  */
 export class AppStack extends cdk.Stack {
-    public readonly asg: autoscaling.AutoScalingGroup;
-    public readonly alb: elbv2.ApplicationLoadBalancer;
-    public readonly distribution: cloudfront.Distribution;
+    public readonly asg: autoscaling.IAutoScalingGroup;
+    public readonly alb: elbv2.IApplicationLoadBalancer;
+    public readonly distribution: cloudfront.IDistribution;
 
+    /** Creates the ASG, internal ALB, S3 fallback page and the CloudFront distribution. */
     constructor(scope: Construct, id: string, props: AppStackProps) {
         super(scope, id, props);
 
@@ -122,7 +125,7 @@ export class AppStack extends cdk.Stack {
 
         // --- Auto Scaling Group ---
 
-        this.asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
+        const asg = new autoscaling.AutoScalingGroup(this, 'AppAsg', {
             vpc: props.vpc,
             instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.SMALL),
             machineImage: ec2.MachineImage.latestAmazonLinux2023(),
@@ -150,19 +153,21 @@ export class AppStack extends cdk.Stack {
                 },
             ],
         });
+        this.asg = asg;
 
         // Tag instances for FIS targeting (C-1, C-2, C-4)
-        cdk.Tags.of(this.asg).add('fis-target', 'app-instance');
+        cdk.Tags.of(asg).add('fis-target', 'app-instance');
 
         // --- Internal ALB ---
 
-        this.alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
+        const alb = new elbv2.ApplicationLoadBalancer(this, 'Alb', {
             vpc: props.vpc,
             internetFacing: false,
             securityGroup: albSg,
             vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
         });
-        cdk.Tags.of(this.alb).add('Role', 'fis-chaos-c-internal-alb');
+        this.alb = alb;
+        cdk.Tags.of(alb).add('Role', 'fis-chaos-c-internal-alb');
 
         const albLogBucket = new s3.Bucket(this, 'AlbLogBucket', {
             removalPolicy: props.isAutoDeleteObject
@@ -171,9 +176,9 @@ export class AppStack extends cdk.Stack {
             autoDeleteObjects: props.isAutoDeleteObject,
             enforceSSL: true,
         });
-        this.alb.logAccessLogs(albLogBucket);
+        alb.logAccessLogs(albLogBucket);
 
-        const albListener = this.alb.addListener('HttpListener', {
+        const albListener = alb.addListener('HttpListener', {
             port: 80,
             open: false,
         });
@@ -194,7 +199,7 @@ export class AppStack extends cdk.Stack {
         });
 
         albListener.addTargetGroups('AsgTargets', { targetGroups: [targetGroup] });
-        this.asg.attachToApplicationTargetGroup(targetGroup);
+        asg.attachToApplicationTargetGroup(targetGroup);
 
         // --- S3 fallback error page ---
 
@@ -220,7 +225,7 @@ export class AppStack extends cdk.Stack {
         // Primary: VPC Origin → Internal ALB
         // Fallback: S3 error page on 502/503/504
 
-        const vpcOrigin = cloudfront_origins.VpcOrigin.withApplicationLoadBalancer(this.alb, {
+        const vpcOrigin = cloudfront_origins.VpcOrigin.withApplicationLoadBalancer(alb, {
             httpPort: 80,
             protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
             readTimeout: cdk.Duration.seconds(10),
@@ -257,11 +262,11 @@ export class AppStack extends cdk.Stack {
             description: 'CloudFront distribution domain name',
         });
         new cdk.CfnOutput(this, 'AlbDnsName', {
-            value: this.alb.loadBalancerDnsName,
+            value: alb.loadBalancerDnsName,
             description: 'Internal ALB DNS name (VPC-only)',
         });
         new cdk.CfnOutput(this, 'AsgName', {
-            value: this.asg.autoScalingGroupName,
+            value: asg.autoScalingGroupName,
             description: 'Auto Scaling Group name',
         });
     }

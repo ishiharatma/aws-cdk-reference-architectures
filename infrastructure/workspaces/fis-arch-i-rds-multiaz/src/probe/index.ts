@@ -15,11 +15,13 @@ import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-sec
  * condition alarms are built on. The handler returns a summary of every outage window.
  */
 
+/** Invocation payload: how long to probe and how often. */
 interface ProbeEvent {
     durationSeconds?: number;
     intervalMs?: number;
 }
 
+/** One outage window observed on a target (end/seconds stay null while it is still down). */
 interface Outage {
     start: string;
     end: string | null;
@@ -27,6 +29,7 @@ interface Outage {
     error: string;
 }
 
+/** Running probe state and counters for one target endpoint. */
 interface TargetState {
     name: string;
     host: string;
@@ -42,6 +45,7 @@ interface TargetState {
 
 const secrets = new SecretsManagerClient({});
 
+/** Opens a new connection to `host`, runs one query and returns the server IP and whether it is read-only. */
 async function probeOnce(
     host: string,
     password: string,
@@ -72,6 +76,7 @@ async function probeOnce(
     }
 }
 
+/** Writes one ProbeFailure (0 or 1) data point for `target` as a CloudWatch EMF log line. */
 function emitMetric(target: string, failure: 0 | 1): void {
     console.log(
         JSON.stringify({
@@ -91,6 +96,7 @@ function emitMetric(target: string, failure: 0 | 1): void {
     );
 }
 
+/** Probes one target every `intervalMs` until the deadline, recording outages and IP changes in `state`. */
 async function runTarget(
     state: TargetState,
     password: string,
@@ -141,14 +147,18 @@ async function runTarget(
     }
 }
 
+/**
+ * Probes both endpoints for `durationSeconds` and returns the outage windows seen on each.
+ * SECRET_ARN, INSTANCE_ENDPOINT and CLUSTER_ENDPOINT are always set by ProbeStack.
+ */
 export const handler = async (event: ProbeEvent = {}) => {
     const durationSeconds = event.durationSeconds ?? 420;
     const intervalMs = event.intervalMs ?? 1000;
 
     const secret = await secrets.send(
-        new GetSecretValueCommand({ SecretId: process.env.SECRET_ARN! }),
+        new GetSecretValueCommand({ SecretId: process.env.SECRET_ARN as string }),
     );
-    const password = (JSON.parse(secret.SecretString!) as { password: string }).password;
+    const password = (JSON.parse(secret.SecretString as string) as { password: string }).password;
 
     const mk = (name: string, host: string): TargetState => ({
         name,
@@ -163,8 +173,8 @@ export const handler = async (event: ProbeEvent = {}) => {
         ipChanges: [],
     });
     const states = [
-        mk('instance', process.env.INSTANCE_ENDPOINT!),
-        mk('cluster', process.env.CLUSTER_ENDPOINT!),
+        mk('instance', process.env.INSTANCE_ENDPOINT as string),
+        mk('cluster', process.env.CLUSTER_ENDPOINT as string),
     ];
 
     const startedAt = new Date().toISOString();

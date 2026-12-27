@@ -29,7 +29,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots AppStack Complete CloudFormation t
     },
     "ExportsOutputFnGetAttAlb16C2F182LoadBalancerFullName73BA17C5": {
       "Export": {
-        "Name": "TestAppStack:ExportsOutputFnGetAttAlb16C2F182LoadBalancerFullName73BA17C5",
+        "Name": "TestApp:ExportsOutputFnGetAttAlb16C2F182LoadBalancerFullName73BA17C5",
       },
       "Value": {
         "Fn::GetAtt": [
@@ -87,10 +87,10 @@ exports[`FIS Chaos Scenario C Stack Snapshots AppStack Complete CloudFormation t
         ],
         "Subnets": [
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
         "Tags": [
@@ -362,7 +362,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots AppStack Complete CloudFormation t
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
@@ -407,7 +407,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots AppStack Complete CloudFormation t
           {
             "Key": "Name",
             "PropagateAtLaunch": true,
-            "Value": "TestAppStack/AppAsg",
+            "Value": "TestApp/AppAsg",
           },
           {
             "Key": "Project",
@@ -422,10 +422,10 @@ exports[`FIS Chaos Scenario C Stack Snapshots AppStack Complete CloudFormation t
         ],
         "VPCZoneIdentifier": [
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
           },
           {
-            "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+            "Fn::ImportValue": "TestBase:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
           },
         ],
       },
@@ -533,7 +533,7 @@ systemctl enable nginx",
         "TargetType": "instance",
         "UnhealthyThresholdCount": 3,
         "VpcId": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
@@ -781,7 +781,7 @@ systemctl enable nginx",
             "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
             "Compress": true,
             "OriginRequestPolicyId": "216adef6-5c7f-47e4-b989-5492eafa07d3",
-            "TargetOriginId": "TestAppStackDistributionOriginGroup13E597615",
+            "TargetOriginId": "TestAppDistributionOriginGroup1E0CB1A92",
             "ViewerProtocolPolicy": "redirect-to-https",
           },
           "DefaultRootObject": "index.html",
@@ -801,14 +801,14 @@ systemctl enable nginx",
                     "Quantity": 3,
                   },
                 },
-                "Id": "TestAppStackDistributionOriginGroup13E597615",
+                "Id": "TestAppDistributionOriginGroup1E0CB1A92",
                 "Members": {
                   "Items": [
                     {
-                      "OriginId": "TestAppStackDistributionOrigin1DE868A70",
+                      "OriginId": "TestAppDistributionOrigin14E966359",
                     },
                     {
-                      "OriginId": "TestAppStackDistributionOrigin20DC4DADB",
+                      "OriginId": "TestAppDistributionOrigin2894B87D0",
                     },
                   ],
                   "Quantity": 2,
@@ -825,7 +825,7 @@ systemctl enable nginx",
                   "DNSName",
                 ],
               },
-              "Id": "TestAppStackDistributionOrigin1DE868A70",
+              "Id": "TestAppDistributionOrigin14E966359",
               "VpcOriginConfig": {
                 "OriginKeepaliveTimeout": 5,
                 "OriginReadTimeout": 10,
@@ -844,7 +844,7 @@ systemctl enable nginx",
                   "RegionalDomainName",
                 ],
               },
-              "Id": "TestAppStackDistributionOrigin20DC4DADB",
+              "Id": "TestAppDistributionOrigin2894B87D0",
               "OriginAccessControlId": {
                 "Fn::GetAtt": [
                   "DistributionOrigin2S3OriginAccessControlDC470594",
@@ -887,7 +887,7 @@ systemctl enable nginx",
             "Ref": "Alb16C2F182",
           },
           "HTTPPort": 80,
-          "Name": "TestAppStackDistributionOrigin1VpcOrigin51C895A5",
+          "Name": "TestAppDistributionOrigin1VpcOriginF3F5BC97",
           "OriginProtocolPolicy": "http-only",
           "OriginSSLProtocols": [
             "TLSv1.2",
@@ -899,7 +899,7 @@ systemctl enable nginx",
     "DistributionOrigin2S3OriginAccessControlDC470594": {
       "Properties": {
         "OriginAccessControlConfig": {
-          "Name": "TestAppStackDistributionOrigin2S3OriginAccessControl3FA608B6",
+          "Name": "TestAppDistributionOrigin2S3OriginAccessControl85AFAD53",
           "OriginAccessControlOriginType": "s3",
           "SigningBehavior": "always",
           "SigningProtocol": "sigv4",
@@ -941,7 +941,7 @@ systemctl enable nginx",
             "Value": "true",
           },
           {
-            "Key": "aws-cdk:cr-owned:cea1c3b9",
+            "Key": "aws-cdk:cr-owned:354ed25c",
             "Value": "true",
           },
           {
@@ -1175,7 +1175,7 @@ systemctl enable nginx",
               ],
               "Effect": "Allow",
               "Resource": {
-                "Fn::ImportValue": "TestBaseStack:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
+                "Fn::ImportValue": "TestBase:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
               },
             },
           ],
@@ -1226,12 +1226,12 @@ systemctl enable nginx",
           },
         ],
         "VpcId": {
-          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+          "Fn::ImportValue": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
         },
       },
       "Type": "AWS::EC2::SecurityGroup",
     },
-    "InstanceSecurityGroupfromTestAppStackAlbSecurityGroup87FDC56380A76F7300": {
+    "InstanceSecurityGroupfromTestAppAlbSecurityGroup0FA3B66E80368D62DB": {
       "Properties": {
         "Description": "Load balancer to target",
         "FromPort": 80,
@@ -1339,7 +1339,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefAurora2CBAB212533F1A7B": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefAurora2CBAB212533F1A7B",
+        "Name": "TestBase:ExportsOutputRefAurora2CBAB212533F1A7B",
       },
       "Value": {
         "Ref": "Aurora2CBAB212",
@@ -1347,7 +1347,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefAuroraSecret41E6E877B1EAA24F": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
+        "Name": "TestBase:ExportsOutputRefAuroraSecret41E6E877B1EAA24F",
       },
       "Value": {
         "Ref": "AuroraSecret41E6E877",
@@ -1355,7 +1355,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpc49347EA926D099AB": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpc49347EA926D099AB",
+        "Name": "TestBase:ExportsOutputRefVpc49347EA926D099AB",
       },
       "Value": {
         "Ref": "Vpc49347EA9",
@@ -1363,7 +1363,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
+        "Name": "TestBase:ExportsOutputRefVpcPrivateSubnet1Subnet7BECC33A2ECF0B6C",
       },
       "Value": {
         "Ref": "VpcPrivateSubnet1Subnet7BECC33A",
@@ -1371,7 +1371,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
     },
     "ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793": {
       "Export": {
-        "Name": "TestBaseStack:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
+        "Name": "TestBase:ExportsOutputRefVpcPrivateSubnet2Subnet5504099791F78793",
       },
       "Value": {
         "Ref": "VpcPrivateSubnet2Subnet55040997",
@@ -1881,7 +1881,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet1",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet1",
           },
           {
             "Key": "Project",
@@ -1914,7 +1914,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet1",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet1",
           },
           {
             "Key": "Project",
@@ -1936,7 +1936,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet2",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet2",
           },
           {
             "Key": "Project",
@@ -1980,7 +1980,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/IsolatedSubnet2",
+            "Value": "TestBase/Vpc/Resource/IsolatedSubnet2",
           },
           {
             "Key": "Project",
@@ -2035,7 +2035,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet1",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet1",
           },
           {
             "Key": "Project",
@@ -2079,7 +2079,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet1",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet1",
           },
           {
             "Key": "Project",
@@ -2113,7 +2113,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet2",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet2",
           },
           {
             "Key": "Project",
@@ -2157,7 +2157,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PrivateSubnet2",
+            "Value": "TestBase/Vpc/Resource/PrivateSubnet2",
           },
           {
             "Key": "Project",
@@ -2207,7 +2207,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -2226,7 +2226,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -2270,7 +2270,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet1",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet1",
           },
           {
             "Key": "Project",
@@ -2307,7 +2307,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet2",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet2",
           },
           {
             "Key": "Project",
@@ -2351,7 +2351,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots BaseStack Complete CloudFormation 
           },
           {
             "Key": "Name",
-            "Value": "TestBaseStack/Vpc/Resource/PublicSubnet2",
+            "Value": "TestBase/Vpc/Resource/PublicSubnet2",
           },
           {
             "Key": "Project",
@@ -2536,7 +2536,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots FisStack Complete CloudFormation t
           {
             "Name": "LoadBalancer",
             "Value": {
-              "Fn::ImportValue": "TestAppStack:ExportsOutputFnGetAttAlb16C2F182LoadBalancerFullName73BA17C5",
+              "Fn::ImportValue": "TestApp:ExportsOutputFnGetAttAlb16C2F182LoadBalancerFullName73BA17C5",
             },
           },
         ],
@@ -2726,7 +2726,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots FisStack Complete CloudFormation t
                         },
                         ":rds:ap-northeast-1:123456789012:cluster:",
                         {
-                          "Fn::ImportValue": "TestBaseStack:ExportsOutputRefAurora2CBAB212533F1A7B",
+                          "Fn::ImportValue": "TestBase:ExportsOutputRefAurora2CBAB212533F1A7B",
                         },
                       ],
                     ],
@@ -2973,7 +2973,7 @@ exports[`FIS Chaos Scenario C Stack Snapshots FisStack Complete CloudFormation t
                     },
                     ":rds:ap-northeast-1:123456789012:cluster:",
                     {
-                      "Fn::ImportValue": "TestBaseStack:ExportsOutputRefAurora2CBAB212533F1A7B",
+                      "Fn::ImportValue": "TestBase:ExportsOutputRefAurora2CBAB212533F1A7B",
                     },
                   ],
                 ],

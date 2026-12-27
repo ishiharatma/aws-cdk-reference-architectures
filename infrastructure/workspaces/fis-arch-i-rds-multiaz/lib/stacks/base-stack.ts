@@ -1,11 +1,13 @@
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as rds from 'aws-cdk-lib/aws-rds';
+import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
 import { Environment } from '@common/parameters/environments';
 import { VpcConfig } from '@common/types';
 import { VpcConstruct } from '@common/constructs/vpc/vpc';
 
+/** Properties for {@link BaseStack}. */
 export interface BaseStackProps extends cdk.StackProps {
     readonly project: string;
     readonly environment: Environment;
@@ -28,13 +30,14 @@ export interface BaseStackProps extends cdk.StackProps {
  */
 export class BaseStack extends cdk.Stack {
     public readonly vpc: ec2.IVpc;
-    public readonly dbSecurityGroup: ec2.SecurityGroup;
-    public readonly dbSecret: rds.DatabaseSecret;
-    public readonly multiAzInstance: rds.DatabaseInstance;
+    public readonly dbSecurityGroup: ec2.ISecurityGroup;
+    public readonly dbSecret: secretsmanager.ISecret;
+    public readonly multiAzInstance: rds.IDatabaseInstance;
     public readonly multiAzClusterIdentifier: string;
     public readonly multiAzClusterArn: string;
     public readonly multiAzClusterEndpoint: string;
 
+    /** Creates the VPC, the DB security group and secret, and both RDS Multi-AZ topologies. */
     constructor(scope: Construct, id: string, props: BaseStackProps) {
         super(scope, id, props);
 
