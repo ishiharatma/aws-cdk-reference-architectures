@@ -72,6 +72,49 @@ if [ "$is_gh_write" != "true" ]; then
   exit 0
 fi
 
+# --- PR create/edit/comment without an explicit target ---
+#
+# Without -R, a URL or GH_REPO, gh acts on the repository of the working
+# directory, so the target can be read from its git remotes. This applies only
+# when create/edit/comment on a PR are the only gh writes in the command: merge,
+# close, delete, gist, api and so on still go through the checks below.
+
+PR_SAFE='gh[[:space:]]+pr[[:space:]]+(create|edit|comment)([[:space:]]|$)'
+GH_OTHER='gh[[:space:]]+(issue|release|gist|repo|api|pr[[:space:]]+(review|close|reopen|merge|lock))([[:space:]]|$)'
+EXPLICIT='(^|[[:space:]])(-R|--repo)|GH_REPO|GH_HOST|github\.[^/[:space:]]+/'
+
+if echo "$command" | grep -qE "$PR_SAFE" &&
+  ! echo "$command" | grep -qE "$GH_OTHER" &&
+  ! echo "$command" | grep -qE "$EXPLICIT"; then
+  dir=$(echo "$input" | jq -r '.cwd // empty')
+  dir="${dir:-$PWD}"
+  # A directory change is followed only if there is exactly one, to a literal
+  # absolute path. Anything else leaves the target unknown.
+  cd_count=$(echo "$command" | grep -oE '(^|[;&|({[:space:]])(cd|pushd)[[:space:]]' | wc -l)
+  if [ "$cd_count" -eq 1 ]; then
+    dir=$(echo "$command" | grep -oE '(^|[;&|({[:space:]])cd[[:space:]]+/[A-Za-z0-9_./-]+' | head -1 | sed -E 's/.*cd[[:space:]]+//')
+  elif [ "$cd_count" -gt 1 ]; then
+    dir=""
+  fi
+  if [ -n "$dir" ] && [ -d "$dir" ]; then
+    # Every remote must belong to an own owner, because gh may pick any of them
+    # as the base repository (e.g. "upstream" in a fork).
+    remote_owners=$(git -C "$dir" remote -v 2>/dev/null | awk '{print $2}' |
+      sed -nE 's#^(https://([^@/]*@)?github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+)/.*#\3#p; t; s#.*#?#p' | sort -u)
+    all_own=true
+    [ -n "$remote_owners" ] || all_own=false
+    for r in $remote_owners; do
+      case " $OWN_OWNERS " in
+        *" $r "*) ;;
+        *) all_own=false ;;
+      esac
+    done
+    if [ "$all_own" = "true" ]; then
+      exit 0
+    fi
+  fi
+fi
+
 # --- Extract the target repository owner ---
 
 # 1. -R / --repo flag
