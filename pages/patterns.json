@@ -1477,5 +1477,27 @@
     "level": 300,
     "date": "2026-12-25",
     "articles": {}
+  },
+  {
+    "id": "vpc-regional-nat-gateway",
+    "categories": ["networking"],
+    "title": "VPC with a Regional NAT Gateway (private subnets only)",
+    "description": "A VPC with private subnets only whose egress goes through one VPC-level Regional NAT Gateway built with NatProvider.regionalGateway() (aws-cdk-lib 2.272.0+). Shows the three ways to give it Elastic IPs (AWS-managed, one fixed EIP, availabilityZoneAddresses per AZ) and the L2 traps: natGateways is ignored and 0 is rejected, createInternetGateway: false silently creates no gateway, and manual mode must list every AZ that has a private subnet. Not yet deploy-verified.",
+    "image": "vpc-regional-nat-gateway/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Networking",
+      "VPC",
+      "NAT Gateway",
+      "Regional NAT Gateway",
+      "Elastic IP"
+    ],
+    "link": "vpc-regional-nat-gateway",
+    "difficulty": "intermediate",
+    "level": 200,
+    "date": "2026-12-29",
+    "draft": true,
+    "articles": {}
   }
 ]
