@@ -10,7 +10,7 @@ does **not** work just because the calling principal (e.g., a custom resource's 
 role) has `s3:GetObject`/`s3:GetObjectAcl`/`s3:PutObjectAcl` on the object, and does
 **not** work just because the Amplify App's `iamServiceRole` has read access to the
 object either. AWS's own documentation
-([Creating a bucket policy to deploy a static website from S3](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-sdks.html))
+([Creating a bucket policy to deploy a static website from S3](https://docs.aws.amazon.com/amplify/hosting/userguide/deploy-with-sdks.html))
 states plainly: *"If you deploy your website using an SDK, you must create your own
 bucket policy that grants Amplify Hosting permission to retrieve the objects in your
 S3 bucket"* — a **resource-based** policy on the bucket itself, granting the

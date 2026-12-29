@@ -80,7 +80,7 @@ ecs-fargate-alb/
 │   │   ├── base-stack.ts                   # VPC and Security Groups
 │   │   ├── ecr-stack.ts                    # ECR repositories
 │   │   ├── ecs-fargate-alb-stack.ts        # ECS Fargate and ALB
-│   │   └── cicd-stack.ts                   # CodePipeline for infra CI/CD
+│   │   └── cicd-stack.ts                   # CodePipeline that checks the CDK code (no deploy)
 │   └── stages/
 │       └── ecs-fargate-alb-stage.ts        # Deployment orchestration
 ├── parameters/
@@ -162,7 +162,7 @@ const ecsFargateStack = new EcsFargateAlbStack(this, 'EcsFargateAlb', {
   repositories: ecrStack.repositories,
 });
 
-// CICD Stack - CodePipeline that redeploys this infrastructure on future commits
+// CICD Stack - CodePipeline that lints, synthesizes and tests the CDK code on new commits (no deploy stage)
 const cicdStack = new CICDStack(this, 'Cicd', {
   codecommitAccountId: codecommitParams.codecommitAccountId,
 });
@@ -170,21 +170,21 @@ const cicdStack = new CICDStack(this, 'Cicd', {
 
 ### 2. ECR Bootstrap Mode
 
-Two deployment modes are supported:
+Two deployment modes are supported. The commands run from `infrastructure/` and read `PROJECT` and `ENV` (see the [Deployment Guide](#deployment-guide)):
 
 **Bootstrap Mode** (Initial deployment from CDK):
 ```bash
-CDK_ECR_BOOTSTRAP=true npm run deploy:all -- --project=your-project --env=dev
+CDK_ECR_BOOTSTRAP=true npm run stage:deploy:all -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
 
 The CDK builds Docker images from source code and pushes them to ECR during deployment.
 
 **CI/CD Mode** (After initial deployment):
 ```bash
-npm run deploy:all -- --project=your-project --env=dev
+npm run stage:deploy:all -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
 
-Expects images to already exist in ECR (pushed by CI/CD pipeline).
+Expects an image tagged with the short hash of the current commit to already exist in ECR. Push it yourself or from your own application pipeline: the `Cicd` stack only checks the CDK code and pushes no images.
 
 <details>
 <summary>📝 ECR Configuration</summary>
@@ -368,11 +368,13 @@ vpcConfig: {
 
 **Cost Comparison (ap-northeast-1)**:
 
-| Solution | Instance Type | Monthly Cost |
-| -------- | ------------- | ------------ |
-| NAT Gateway | - | ~$32 (24/7) |
-| NAT Instance (t3.nano) | Always on | ~$10 |
-| NAT Instance (scheduled 3h/day) | With schedule | ~$1.2 |
+| Solution | Calculation | Monthly Cost |
+| -------- | ----------- | ------------ |
+| NAT Gateway (24/7) | $0.062/h × 730 h, plus $0.062/GB processed | ~$45.3 + data |
+| NAT Instance (t4g.micro, 24/7) | $0.0108/h × 730 h + 8 GB gp3 | ~$8.7 |
+| NAT Instance (t4g.micro, scheduled 3h/day) | $0.0108/h × 91 h + 8 GB gp3 | ~$1.8 |
+
+Each option also needs one public IPv4 address ($0.005/h, ~$3.65/month), which is billed even while the instance is stopped.
 
 ---
 
@@ -395,8 +397,11 @@ const devParams: EnvParams = {
 
 ### Step 2: Bootstrap CDK (First time only)
 
+Run the commands from `infrastructure/`. They read the project and environment from `PROJECT` and `ENV`, and use the AWS CLI profile `<PROJECT>-<ENV>` (here `your-project-dev`):
+
 ```bash
-npm run bootstrap -- --project=your-project --env=dev
+export PROJECT=your-project ENV=dev
+npm run bootstrap -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
 
 ### Step 3: Initial Deployment (Bootstrap Mode)
@@ -404,8 +409,10 @@ npm run bootstrap -- --project=your-project --env=dev
 Build and push Docker images during CDK deployment:
 
 ```bash
-CDK_ECR_BOOTSTRAP=true npm run deploy:all -- --project=your-project --env=dev
+CDK_ECR_BOOTSTRAP=true npm run stage:deploy:all -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
+
+> **Note**: Use the `stage:` scripts. The stacks live inside a CDK `Stage`, so `deploy:all` (`cdk deploy --all`) stops with `No stack found in the main cloud assembly`.
 
 This will:
 1. Create VPC and security groups
@@ -421,8 +428,9 @@ After deployment, find the ALB DNS name in the CloudFormation outputs:
 ```bash
 # Get ALB DNS name
 aws cloudformation describe-stacks \
-  --stack-name YourProject-Dev-EcsFargateAlb \
-  --query 'Stacks[0].Outputs[?OutputKey==`AlbDnsName`].OutputValue' \
+  --stack-name EcsFargateAlbDev-YourProjectEcsFargateAlb \
+  --query 'Stacks[0].Outputs[?contains(OutputKey, `AlbDnsName`)].OutputValue' \
+  --profile your-project-dev \
   --output text
 ```
 
@@ -437,15 +445,15 @@ curl https://your-project.dev.example.com/health
 
 ### Step 5: Subsequent Deployments (CI/CD Mode)
 
-After initial deployment, use CI/CD to build and push images:
+After the initial deployment, build and push the image outside CDK, tagged with the short hash of the current commit. The `Cicd` stack does not do this: its pipeline has no build or deploy stage for the application.
 
 ```bash
-# CI/CD pipeline pushes new image to ECR
-docker buildx build --platform linux/amd64 -t <ECR-URL>:<COMMIT-HASH> .
-docker push <ECR-URL>:<COMMIT-HASH>
+# Push a new image to ECR (after `docker login` to the registry)
+TAG=$(git rev-parse --short HEAD)
+docker buildx build --platform linux/amd64 -t <ECR-URL>:$TAG ../backend/example-nodejs-api --push
 
-# CDK deployment uses existing image
-COMMIT_HASH=<COMMIT-HASH> npm run deploy:all -- --project=your-project --env=dev
+# CDK deployment uses the existing image; the script sets COMMIT_HASH to the same short hash
+npm run stage:deploy:all -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
 
 ---
@@ -543,25 +551,29 @@ albConditions: {
 
 | Service | Usage | Monthly Cost |
 | -------- | ------ | -------- |
-| ECS Fargate (Spot) | 0.25 vCPU, 0.5GB, 60h/month | ~$0.90 |
-| NAT Instance (t3.nano) | 60h/month | ~$1.20 |
-| ALB | Basic usage | ~$16.00 |
+| ECS Fargate (Spot) | 0.5 vCPU, 1GB, 60h/month | ~$0.60 |
+| NAT Instance (t4g.micro) | 91h/month + 8GB gp3 | ~$1.80 |
+| ALB | 730h, little traffic | ~$17.70 |
+| Public IPv4 | 3 addresses (ALB x2, NAT x1) | ~$11.00 |
 | ECR | 5GB storage | ~$0.50 |
-| CloudWatch Logs | 5GB | ~$0.27 |
+| CloudWatch Logs | 5GB ingested and stored | ~$4.00 |
 
-**Development Total: ~$19/month**
+**Development Total: ~$36/month**
 
 ### Production Environment (24/7)
 
 | Service | Usage | Monthly Cost |
 | -------- | ------ | -------- |
-| ECS Fargate (Standard) | 0.25 vCPU, 0.5GB, 2 tasks | ~$26.40 |
-| NAT Gateway (x2 AZs) | 10GB transfer | ~$65.00 |
-| ALB | 100GB processed | ~$23.00 |
+| ECS Fargate (Standard) | 0.25 vCPU, 0.5GB, 2 tasks | ~$22.50 |
+| NAT Gateway (x2 AZs) | 10GB processed | ~$91.10 |
+| ALB | 730h, 100GB processed | ~$18.50 |
+| Public IPv4 | 4 addresses (ALB x2, NAT x2) | ~$14.60 |
 | ECR | 10GB storage | ~$1.00 |
-| CloudWatch Logs | 20GB | ~$1.08 |
+| CloudWatch Logs | 20GB ingested and stored | ~$15.90 |
 
-**Production Total: ~$116/month**
+**Production Total: ~$164/month**
+
+List prices for ap-northeast-1 from the AWS Price List API (2026-12-29), 730 hours/month, without the free tier, tax, internet data transfer or X-Ray. Fargate Spot prices change with supply; the table assumes the advertised "up to 70%" discount. Check the pricing pages before relying on these figures.
 
 </details>
 
@@ -721,7 +733,7 @@ aws scheduler get-schedule --name <SCHEDULE-NAME>
 To delete all resources:
 
 ```bash
-npm run destroy:all -- --project=your-project --env=dev
+npm run stage:destroy:all -w workspaces/ecs-fargate-alb-StackSynthesizer
 ```
 
 **Note**: If termination protection is enabled, disable it first in the AWS Console.
@@ -737,7 +749,7 @@ Manual cleanup may be required for:
 
 Key learnings from this pattern:
 
-1. **Multi-Stack Architecture**: Separation of VPC, ECR, ECS/ALB, and CI/CD (CodePipeline) for modularity
+1. **Multi-Stack Architecture**: Separation of VPC, ECR, ECS/ALB, and the CodePipeline that checks the CDK code, for modularity
 2. **Bootstrap vs CI/CD Mode**: Flexibility in deployment approach
 3. **Cost Optimization**: Fargate Spot + NAT Instance + Schedulers
 4. **Security-First**: Network isolation, security groups, HTTPS
