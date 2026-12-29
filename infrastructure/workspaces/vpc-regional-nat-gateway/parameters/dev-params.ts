@@ -15,7 +15,7 @@ const devParams: EnvParams = {
   },
 
   nat: {
-    // 'auto' | 'fixedEip' | 'perAzEips'
+    // 'auto' | 'perAzEips'
     eipMode: 'auto',
     eipsPerAz: 1,
     maxDrainDurationSeconds: 120,

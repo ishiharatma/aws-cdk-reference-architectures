@@ -8,9 +8,9 @@
 
 ゾーナル NAT ゲートウェイは 1 つの AZ の 1 つのパブリックサブネットに置かれます。そのため高可用な VPC には、AZ ごとにパブリックサブネットと NAT ゲートウェイ、さらに AZ ごとのルートテーブルが必要でした。**リージョナル NAT ゲートウェイ**は VPC 単位で作られます。パブリックサブネットは不要で、ワークロードのある AZ にまたがって動き、すべてのプライベートサブネットが `0.0.0.0/0` を同じゲートウェイ ID に向けます。
 
-aws-cdk-lib v2.272.0 から、L2 の `Vpc` に `natGatewayProvider: ec2.NatProvider.regionalGateway()` を渡すとこれを作れます。このワークスペースは**プライベートサブネットだけ**の VPC とリージョナル NAT ゲートウェイを構築し、Elastic IP の 3 つの渡し方（AWS 管理、固定 EIP 1 つ、`availabilityZoneAddresses` による AZ ごとの EIP）と、L2 と組み合わせたときの落とし穴を示します。
+aws-cdk-lib v2.272.0 から、L2 の `Vpc` に `natGatewayProvider: ec2.NatProvider.regionalGateway()` を渡すとこれを作れます。このワークスペースは**プライベートサブネットだけ**の VPC とリージョナル NAT ゲートウェイを構築し、Elastic IP の 2 つの渡し方（AWS 管理、または `availabilityZoneAddresses` による AZ ごとの自前の EIP）と、L2 と組み合わせたときの落とし穴を示します。テンプレートを見ても分からない落とし穴として、**リージョナルゲートウェイでは `eip` / `allocationId` を指定しても使われません**。
 
-> **状態: 未デプロイ。** aws-cdk-lib 2.276.0 で synth・ユニット・スナップショット・CDK Nag のテストが通ることを確認済みです。実アカウントでデプロイして検証するまでは `draft` として登録しています。
+> **デプロイ検証済み**（2026-12-29、ap-northeast-1、aws-cdk-lib 2.276.0）。結果は[実測結果](#-実測結果)を参照してください。
 
 ![アーキテクチャ](./overview.drawio.svg)
 
@@ -23,6 +23,7 @@ aws-cdk-lib v2.272.0 から、L2 の `Vpc` に `natGatewayProvider: ec2.NatProvi
 - [セキュリティ](#-セキュリティ)
 - [前提条件](#-前提条件)
 - [デプロイ](#-デプロイ)
+- [実測結果](#-実測結果)
 - [テスト戦略](#-テスト戦略)
 - [カスタマイズ](#️-カスタマイズ)
 - [トラブルシューティングと制限](#-トラブルシューティングと制限)
@@ -39,7 +40,7 @@ aws-cdk-lib v2.272.0 から、L2 の `Vpc` に `natGatewayProvider: ec2.NatProvi
 | インターネットゲートウェイ | `ec2.Vpc` が作成・アタッチ（既定の `createInternetGateway: true`） | パブリックなリージョナル NAT ゲートウェイは VPC のインターネットゲートウェイ経由で外に出る |
 | リージョナル NAT ゲートウェイ | `AWS::EC2::NatGateway`（`AvailabilityMode: regional`、`ConnectivityType: public`、`SubnetId` なし） | 全 AZ で 1 つのゲートウェイ ID |
 | ルート | プライベートサブネットごとのルートテーブルに `0.0.0.0/0` → 同じ NAT ゲートウェイ | `ec2.Vpc` が作成 |
-| Elastic IP | `nat.eipMode`: `auto`（スタックでは作らない）、`fixedEip`（1 つ）、`perAzEips`（`eipsPerAz` × AZ 数） | [設計判断 3](#3-アドレスの渡し方は-3-通り) を参照 |
+| Elastic IP | `nat.eipMode`: `auto`（スタックでは作らない）、`perAzEips`（`eipsPerAz` × AZ 数） | [設計判断 3](#3-アドレスの渡し方は-2-通りeip-は使えない) を参照 |
 | ドレイン | `maxDrainDuration` 120 秒（dev） | 外したアドレスが既存の接続を待つ時間 |
 | フローログ | REJECT を CloudWatch Logs へ、保持 7 日 | 他の VPC ワークスペースと同じ基本構成 |
 
@@ -70,15 +71,24 @@ const vpc = new ec2.Vpc(this, 'Vpc', {
 
 リージョナルのプロバイダーを渡すと、`ec2.Vpc` は常にゲートウェイを 1 つ作ります。`natGateways: 3` でも `AWS::EC2::NatGateway` は 1 つです。一方で 1 未満の値や未解決のトークンは synth 時に**エラー**になります（`natGateways must be at least 1 ...`）。設定したゲートウェイを黙って無効にしてしまうためです。環境によって `natGateways: 0` をパラメーターで渡している既存の VPC を切り替えるときに効いてきます。その環境では `natGatewayProvider` を外してください。このスタックは `natGateways` を渡していません。
 
-### 3. アドレスの渡し方は 3 通り
+### 3. アドレスの渡し方は 2 通り。`eip` は使えない
 
 | `nat.eipMode` | プロパティ | AZ のカバー範囲 | 使いどころ |
 | --- | --- | --- | --- |
 | `auto`（既定） | `regionalGateway()` | ENI が現れた AZ に AWS が自動で広げ、使われなくなれば縮める | 接続先で IP 制限をしない |
-| `fixedEip` | `regionalGateway({ eip })`（または `allocationId`） | 自動 | 接続先がスタック管理の 1 アドレスを許可リストに入れる |
-| `perAzEips` | `regionalGateway({ availabilityZoneAddresses })` | **書いた AZ だけ**（手動モード） | AZ ごとのアドレスを決めたい、または接続数のために AZ あたり複数アドレスが要る |
+| `perAzEips` | `regionalGateway({ availabilityZoneAddresses })` | **書いた AZ だけ**（手動モード） | 接続先がアドレスを許可リストに入れる、または接続数のために AZ あたり複数アドレスが要る |
+
+#### リージョナルゲートウェイに `eip` / `allocationId` を指定しない
+
+`regionalGateway({ eip })` は、送信元アドレスを 1 つに固定する方法に見えます。`AllocationId` が合成され、デプロイは成功し、CDK の警告も出ませんが、EC2 はこのアドレスを使いません。実機では、CloudTrail の `CreateNatGateway` に `AllocationId` が渡っていたにもかかわらず、ゲートウェイは AWS 管理のアドレスを持つ自動モードで作られました。EIP はどこにも関連付けられず、料金だけがかかります。インスタンスの送信元は、スタックの出力にないアドレスでした。ワークロードのない新しい VPC でも、インスタンスのある VPC でも結果は同じです。VPC・EC2 API・CloudFormation のドキュメントに、この組み合わせの説明はありません。
+
+接続先で許可リストを使う場合は `perAzEips` を選び、`NatPublicIps` の**すべて**のアドレス（AZ ごとに 1 つ以上）を登録してください。このワークスペースに EIP 1 つのモードがないのはこのためです。
 
 `eip` と `allocationId` は同時に指定できません（synth エラー）。`availabilityZoneAddresses` を指定すると、どちらも警告つきで無視されます。
+
+#### モードを変えるとゲートウェイが置き換わる
+
+`perAzEips` から自動モードへの変更（`eip` を指定した構成で測定）では、NAT ゲートウェイが置き換わりました。送信元アドレスが変わり、3 AZ のうち 2 AZ のインスタンスは約 14 秒と約 33 秒、外部に接続できませんでした。既存の接続は維持されません。モードは運用開始前に決めるか、メンテナンス時間に変更してください。
 
 #### 手動モードではプライベートサブネットのある AZ をすべて書く
 
@@ -107,7 +117,7 @@ AZ 名と物理的なゾーンの対応はアカウントごとに違います�
 
 ### 5. ゲートウェイはインターネットゲートウェイのアタッチを待つ
 
-`ec2.Vpc` はリージョナルゲートウェイをインターネットゲートウェイのリソースに依存させますが、`AWS::EC2::VPCGatewayAttachment` には依存させません。ゾーナルゲートウェイはパブリックサブネットのデフォルトルート経由で間接的にこの順序が付きますが、パブリックサブネットのない VPC では順序を付けるものがありません。このスタックは依存関係を明示的に追加しています（`natGateway.addResourceDependency(attachment)`）。デプロイではまだ確認していない、予防的な順序付けです。
+`ec2.Vpc` はリージョナルゲートウェイをインターネットゲートウェイのリソースに依存させますが、`AWS::EC2::VPCGatewayAttachment` には依存させません。ゾーナルゲートウェイはパブリックサブネットのデフォルトルート経由で間接的にこの順序が付きますが、パブリックサブネットのない VPC では順序を付けるものがありません。このスタックは依存関係を明示的に追加しています（`natGateway.addResourceDependency(attachment)`）。この順序でデプロイに成功しました。依存関係がない場合に失敗するかは試していません。
 
 ## 🏛️ Well-Architected との対応
 
@@ -115,20 +125,26 @@ AZ 名と物理的なゾーンの対応はアカウントごとに違います�
 | --- | --- |
 | 運用上の優秀性 | 全 AZ で 1 つのゲートウェイ ID・1 つのルート先。EIP の方式・AZ・ドレインを型付きパラメーターで管理。カバー範囲・個数・ドレインを synth 時に検証 |
 | セキュリティ | VPC にパブリックサブネットがないため、誤ってパブリック IP つきで配置されることがない。REJECT のフローログ。許可リスト用の EIP は保持できる |
-| 信頼性 | 自動モードではゲートウェイが AZ にまたがる。手動モードではプライベートサブネットのある AZ をすべて書いたことを synth で確認 |
+| 信頼性 | 自動モードではゲートウェイが AZ にまたがる（実測では拡張に約 10 分）。手動モードではプライベートサブネットのある AZ をすべて書いたことを synth で確認 |
 | パフォーマンス効率 | AZ あたり最大 32 アドレス（`perAzEips`）、アドレスと宛先ごとに同時接続 55,000 |
 | コスト最適化 | 課金はゲートウェイが動いている AZ に従う。AZ ごとの使わないパブリックサブネットがない |
 | 持続可能性 | AZ ごとの構成ではなく 1 つのマネージドゲートウェイ |
 
 ## 💰 コスト
 
-[Amazon VPC 料金ページ](https://aws.amazon.com/vpc/pricing/)（米国東部（オハイオ）の例、2026-12-29 に確認）より:
+ap-northeast-1（東京）の単価は AWS の価格表（2026-12-01 適用分）、AZ ごとの課金ルールは [Amazon VPC 料金ページ](https://aws.amazon.com/vpc/pricing/)によります。
 
-- リージョナル NAT ゲートウェイは、**設定されている AZ ごとに 1 時間単位**で課金されます。例では AZ あたり $0.045/時で、3 AZ なら $0.135/時です。
-- データ処理料金はゾーナルゲートウェイと同じ（例では $0.045/GB）で、通常のデータ転送料金がかかります。
+| 項目 | 単価 | 3 AZ、730 時間 |
+| --- | --- | --- |
+| リージョナル NAT ゲートウェイ | $0.062 / AZ・時 | $135.78 |
+| パブリック IPv4（AZ ごとに 1 つ） | $0.005 / アドレス・時 | $10.95 |
+| **固定費の合計** | | **$146.73** |
+| データ処理 | $0.062 / GB | 通信量による |
+
+- リージョナル NAT ゲートウェイは、**設定されている AZ ごとに 1 時間単位**で課金されます。データ処理料金はゾーナルゲートウェイと同じで、通常のデータ転送料金が加わります。
 - ゲートウェイがある AZ を処理しなくなると（自動の縮小）、その AZ の料金は止まります。
 
-つまり 3 AZ の時間料金はゾーナル NAT ゲートウェイ 3 台と同じで、dev でよく使うゾーナル 1 台と比べると**約 3 倍**です。代わりに得られるのは、パブリックサブネットや AZ ごとのルートテーブルを持たず、1 台のゾーナルゲートウェイへの AZ 間依存もない、AZ 単位の可用性です。料金ページに東京の数字はないので、見積もりの前に Pricing API で ap-northeast-1 の価格を確認してください。パブリック IPv4 アドレス（`auto` モードで AWS が割り当てるものも含む EIP）は別途、アドレスごとの時間料金がかかります。
+つまり 3 AZ の時間料金はゾーナル NAT ゲートウェイ 3 台と同じで、dev でよく使うゾーナル 1 台と比べると**約 3 倍**です。代わりに得られるのは、パブリックサブネットや AZ ごとのルートテーブルを持たず、1 台のゾーナルゲートウェイへの AZ 間依存もない、AZ 単位の可用性です。`auto` モードで AWS が割り当てるアドレスにも、パブリック IPv4 の料金がかかります。
 
 ## 🔒 セキュリティ
 
@@ -137,7 +153,7 @@ AZ 名と物理的なゾーンの対応はアカウントごとに違います�
 - `retainEips: true` にするとスタック削除後も EIP が残るので、スタックを作り直しても許可リストのアドレスを失いません。不要になったら手動で解放してください（割り当て中は課金されます）。
 - リージョナル NAT ゲートウェイはプライベート NAT に対応していません。プライベート接続（CIDR が重なるオンプレミスとの接続など）にはゾーナルのプライベート NAT ゲートウェイを使います。
 
-CDK Nag（`AwsSolutionsChecks`）は 3 つのモードすべてで抑制なしで通ります。
+CDK Nag（`AwsSolutionsChecks`）は両方のモードで抑制なしで通ります。
 
 ## 📋 前提条件
 
@@ -158,16 +174,32 @@ npm run stage:deploy:all
 aws ec2 describe-nat-gateways --nat-gateway-ids <RegionalNatGatewayId> --profile ${PROJECT}-${ENV}
 ```
 
+## 🔬 実測結果
+
+AZ ごとに `t4g.nano` を 1 台置き、5 秒ごとに `https://checkip.amazonaws.com` へアクセスして、アドレスが変わった時刻を記録しました（各 1 回の測定）。
+
+| 確認内容 | 結果 |
+| --- | --- |
+| スタックの作成 | `auto` 196 秒、`perAzEips` 163 秒 |
+| `auto`、VPC にワークロードなし | 1 つの AZ（1a）に 1 アドレスだけを持って `available` になる |
+| `auto`、3 AZ でインスタンスを起動 | 3 台とも最初から 1a のアドレスで外部に接続できた。起動の約 **10 分**後にゲートウェイが 1c と 1d に広がり、各インスタンスの送信元は自分の AZ のアドレスに変わった。切り替え時のリクエスト失敗はなし |
+| `auto`、1d のインスタンスを終了 | 測定を終えた 40 分後も 1d のアドレスが残っていた。縮小は確認できていないため、短時間での料金削減は見込まない |
+| `perAzEips` | 最初のリクエストから、各インスタンスが自分の AZ の EIP で外部に接続 |
+| `regionalGateway({ eip })` | EIP は関連付けられない。[設計判断 3](#3-アドレスの渡し方は-2-通りeip-は使えない) を参照 |
+| ルートテーブル | ゲートウェイ自身のルートテーブル（`0.0.0.0/0` → インターネットゲートウェイ）を AWS が作る。テンプレートには現れない |
+
+モードは `describe-nat-gateways` で確認できます。`AutoProvisionZones` と `AutoScalingIps` は、`auto` では `enabled`、`perAzEips` では `disabled` です。
+
 ## 🧪 テスト戦略
 
 ```bash
 npm test                # 全スイート
-npm run test:unit       # 3 モードのプロパティと、この README が前提にする aws-cdk-lib の挙動
+npm run test:unit       # 両モードのプロパティと、この README が前提にする aws-cdk-lib の挙動
 npm run test:snapshot   # EIP モードごとのスナップショット
 npm run test:compliance # EIP モードごとの CDK Nag
 ```
 
-ユニットテストは上で説明した aws-cdk-lib の挙動も固定しています。`natGateways: 3` でもゲートウェイは 1 つ、`natGateways: 0` はエラー、`createInternetGateway: false` ではゲートウェイが作られない、手動モードで書いていない AZ はエラー、`availabilityZoneId` のエントリーは検査されない、`eip` と `allocationId` の同時指定はエラー、の 6 点です。aws-cdk-lib の更新でどれかが変わればテストが失敗するので、README も直してください。
+ユニットテストは上で説明した aws-cdk-lib の挙動も固定しています。`natGateways: 3` でもゲートウェイは 1 つ、`natGateways: 0` はエラー、`createInternetGateway: false` ではゲートウェイが作られない、手動モードで書いていない AZ はエラー、`availabilityZoneId` のエントリーは検査されない、`eip` は警告なしで `AllocationId` になる、`eip` と `allocationId` の同時指定はエラー、の 7 点です。aws-cdk-lib の更新でどれかが変わればテストが失敗するので、README も直してください。
 
 ## ⚙️ カスタマイズ
 
@@ -176,7 +208,7 @@ npm run test:compliance # EIP モードごとの CDK Nag
 | `network.vpcCidr` | `10.96.0.0/16` | |
 | `network.availabilityZones` | `1a`、`1c`、`1d` | `availabilityZoneAddresses` にも同じリストを使う |
 | `network.privateSubnetCidrMask` | `22` | |
-| `nat.eipMode` | `auto` | `auto` / `fixedEip` / `perAzEips` |
+| `nat.eipMode` | `auto` | `auto` / `perAzEips` |
 | `nat.eipsPerAz` | `1` | `perAzEips` のみ。1〜32 |
 | `nat.maxDrainDurationSeconds` | `120` | `undefined` でサービス既定（350） |
 | `nat.retainEips` | `false` | 許可リストに入れるアドレスなら `true` |
@@ -192,6 +224,7 @@ npm run test:compliance # EIP モードごとの CDK Nag
 | `Subnet is in Availability Zone ... not listed in availabilityZoneAddresses` | 手動モードでプライベートサブネットのある AZ を書き漏らしている。AZ を足すか、自動モードにする |
 | テンプレートに `AWS::EC2::NatGateway` がない | `createInternetGateway: false`、または isolated サブネットしかない |
 | 新しい AZ の通信がしばらく別の AZ から出ていく | 自動モードは新しい AZ に広がるまで**最大 60 分**かかることがあり、その間は既存の AZ で処理される（AZ をまたぐ） |
+| 指定した EIP と違うアドレスから出ていく | リージョナルゲートウェイでは `eip` / `allocationId` が使われない。`availabilityZoneAddresses` を使う |
 | ゾーナルからリージョナルに移すと既存の接続が切れる | 切り替えると接続はリセットされる。メンテナンス時間に行う。ゾーナルの EIP を使い回すなら先にゾーナルゲートウェイを削除する必要がある |
 
 ## 🧹 クリーンアップ

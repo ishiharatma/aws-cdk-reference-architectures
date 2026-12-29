@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
-import { Template } from 'aws-cdk-lib/assertions';
+import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { MAX_EIPS_PER_AZ, validateNatParams } from 'lib/stacks/vpc-regional-nat-gateway-stack';
 import { buildStack, testEnv, testParams } from '../helpers/stack';
 
@@ -89,22 +89,6 @@ describe('VpcRegionalNatGatewayStack', () => {
     });
   });
 
-  describe('fixedEip mode', () => {
-    const template = Template.fromStack(buildStack({ nat: { eipMode: 'fixedEip' } }));
-
-    test('gives one stack-managed EIP to the gateway', () => {
-      template.resourceCountIs('AWS::EC2::EIP', 1);
-      const [eipId] = Object.keys(template.findResources('AWS::EC2::EIP'));
-      const { resource } = natGateway(template);
-      expect(resource.Properties.AllocationId).toEqual({ 'Fn::GetAtt': [eipId, 'AllocationId'] });
-      expect(resource.Properties.AvailabilityZoneAddresses).toBeUndefined();
-    });
-
-    test('outputs the public IP', () => {
-      template.hasOutput('NatPublicIps', {});
-    });
-  });
-
   describe('perAzEips mode', () => {
     test('lists every AZ of the VPC with its own EIPs', () => {
       const template = Template.fromStack(
@@ -116,6 +100,11 @@ describe('VpcRegionalNatGatewayStack', () => {
       const addresses = resource.Properties.AvailabilityZoneAddresses;
       expect(addresses.map((a: any) => a.AvailabilityZone)).toEqual(AZS);
       addresses.forEach((a: any) => expect(a.AllocationIds).toHaveLength(2));
+    });
+
+    test('outputs the public IPs', () => {
+      const template = Template.fromStack(buildStack({ nat: { eipMode: 'perAzEips' } }));
+      template.hasOutput('NatPublicIps', {});
     });
 
     test('follows the AZ list given to the VPC', () => {
@@ -138,7 +127,7 @@ describe('VpcRegionalNatGatewayStack', () => {
   describe('options', () => {
     test('retains the EIPs when asked', () => {
       const template = Template.fromStack(
-        buildStack({ nat: { eipMode: 'fixedEip', retainEips: true } })
+        buildStack({ nat: { eipMode: 'perAzEips', retainEips: true } })
       );
       template.hasResource('AWS::EC2::EIP', {
         DeletionPolicy: 'Retain',
@@ -244,6 +233,20 @@ describe('aws-cdk-lib behaviour of NatProvider.regionalGateway()', () => {
           }),
         })
     ).not.toThrow();
+  });
+
+  // EC2 accepts this AllocationId and then ignores it (deploy-verified), and CDK does not warn.
+  test('passes eip through as AllocationId without a warning', () => {
+    const stack = newStack();
+    const eip = new ec2.CfnEIP(stack, 'Eip');
+    new ec2.Vpc(stack, 'Vpc', {
+      availabilityZones: AZS,
+      subnetConfiguration: privateOnly,
+      natGatewayProvider: ec2.NatProvider.regionalGateway({ eip }),
+    });
+    const { resource } = natGateway(Template.fromStack(stack));
+    expect(resource.Properties.AllocationId).toEqual({ 'Fn::GetAtt': ['Eip', 'AllocationId'] });
+    Annotations.fromStack(stack).hasNoWarning('*', Match.anyValue());
   });
 
   test('rejects allocationId together with eip', () => {

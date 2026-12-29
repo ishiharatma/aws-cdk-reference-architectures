@@ -5,12 +5,13 @@ import { Environment, EnvironmentConfig } from '@common/parameters/environments'
  *
  * - `auto`: AWS allocates the EIPs and expands the gateway to every AZ that has a workload
  *   (automatic mode, the AWS-recommended default).
- * - `fixedEip`: one EIP created by this stack is given to the gateway, so the egress address
- *   can be allow-listed by a third party. AZ coverage stays automatic.
  * - `perAzEips`: `availabilityZoneAddresses` (manual mode). One or more EIPs per listed AZ;
- *   the gateway serves only the listed AZs and does not expand by itself.
+ *   the gateway serves only the listed AZs and does not expand by itself. Use this when a
+ *   third party allow-lists the egress addresses.
+ *
+ * There is no "one fixed EIP" mode: EC2 ignores `AllocationId` on a regional NAT gateway.
  */
-export type RegionalNatEipMode = 'auto' | 'fixedEip' | 'perAzEips';
+export type RegionalNatEipMode = 'auto' | 'perAzEips';
 
 /** Network settings. */
 export interface NetworkParams {

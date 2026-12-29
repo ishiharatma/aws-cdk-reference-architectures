@@ -76,16 +76,11 @@ export class VpcRegionalNatGatewayStack extends cdk.Stack {
     switch (p.nat.eipMode) {
       case 'auto':
         // Automatic mode: AWS allocates the addresses and expands to every AZ with a workload.
+        // Do not pass `eip` / `allocationId` here: EC2 accepts the ID but does not use it for a
+        // regional gateway, so the EIP stays unassociated and egress leaves from other addresses.
         this.eips = [];
         natGatewayProvider = ec2.NatProvider.regionalGateway({ maxDrainDuration });
         break;
-      case 'fixedEip': {
-        // One stack-managed address; AZ coverage stays automatic.
-        const eip = createEip('NatEip');
-        this.eips = [eip];
-        natGatewayProvider = ec2.NatProvider.regionalGateway({ eip, maxDrainDuration });
-        break;
-      }
       case 'perAzEips': {
         // Manual mode: the gateway serves only the listed AZs and never expands by itself,
         // so the list is built from the same AZs that are given to the VPC below.

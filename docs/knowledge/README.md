@@ -61,6 +61,7 @@ checked `aws fis list-actions`).
 - [cloudwatch-alarm-notifications.md](cloudwatch-alarm-notifications.md) — alarms that notify nobody: `enforceSSL` on the SNS topic replaces the default policy (check the alarm's `Action` history), ALB metric delay (2-minute rule = 4.5 min), false alarm at stack creation, ECS service action events vs circuit breaker timing, how to reproduce ECS failures
 - [ssm-run-command.md](ssm-run-command.md) — Run Command from Step Functions: `allowedPattern` is RE2 (repeat count 1000), `TimeoutSeconds` is delivery only, 100-character comment, stopped instance fails at once + `redrive-execution`, `trap EXIT` with `local` variables
 - [rds-automated-backup-replication.md](rds-automated-backup-replication.md) — RDS automated backup replication Tokyo to Osaka measured: time to `replicating`, recovery point, restore time, lag vs RPO, `Fn::GetStackOutput`, what stack deletion leaves behind
+- [regional-nat-gateway.md](regional-nat-gateway.md) — Regional NAT Gateway measured: `AllocationId` / CDK `eip` accepted then ignored (use `availabilityZoneAddresses` for allow-listing), automatic AZ expansion in ~10 min, mode change replaces the gateway, the gateway's own route table
 
 ## Convention: when and how to add to this directory
 
