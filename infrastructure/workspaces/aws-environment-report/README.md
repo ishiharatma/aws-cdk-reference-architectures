@@ -21,6 +21,20 @@ Compared with letting DevOps Agent investigate the environment, this pattern **c
 
 *Generated from the synthetic data in `src/report-builder/tests/fixtures.py`.*
 
+## 📑 Table of Contents
+
+- [Architecture Overview](#️-architecture-overview)
+- [Design Decisions](#-design-decisions)
+- [Security Considerations](#-security-considerations)
+- [Cost](#-cost)
+- [Prerequisites](#-prerequisites)
+- [Deployment](#-deployment)
+- [Testing](#-testing)
+- [Customization](#️-customization)
+- [Observed results](#-observed-results-2026-10-24--2026-10-25)
+- [Not yet verified](#️-not-yet-verified)
+- [References](#-references)
+
 ## 🏗️ Architecture Overview
 
 ![Architecture Overview](overview.drawio.svg)

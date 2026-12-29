@@ -2,8 +2,7 @@ name: Check workspaces
 
 # Reports workspaces that miss the mechanically checkable completion criteria
 # (README pair with matching sections, test/snapshot and test/unit, the
-# restrictDefaultSecurityGroup flag). Warnings only for now: add --strict to
-# the run step once the existing findings are cleared.
+# restrictDefaultSecurityGroup flag). Any finding fails the job.
 
 on:
   pull_request:
@@ -25,4 +24,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node scripts/check-workspaces.js
+      - run: node scripts/check-workspaces.js --strict
