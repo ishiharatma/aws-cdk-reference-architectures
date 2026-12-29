@@ -1,0 +1,1276 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CanaryAppStack Snapshot (error) Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "Canary Lambda deployed with cdk deploy --rollback-trigger-alarm-arns",
+  "Outputs": {
+    "CanaryFunctionName": {
+      "Value": {
+        "Ref": "Canary11957FE2",
+      },
+    },
+    "DeployDelaySeconds": {
+      "Value": "0",
+    },
+    "FailureMode": {
+      "Value": "error",
+    },
+    "Revision": {
+      "Value": "v1",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "Canary11957FE2": {
+      "DependsOn": [
+        "CanaryRoleDefaultPolicyC179670E",
+        "CanaryRole4BD5F96A",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import os
+
+def handler(event, context):
+    mode = os.environ["FAILURE_MODE"]
+    revision = os.environ["REVISION"]
+    if mode == "error":
+        raise RuntimeError(f"Injected failure (revision {revision})")
+    print(f"healthy (revision {revision})")
+    return {"status": "ok", "revision": revision}
+",
+        },
+        "Description": "Rollback-trigger canary: fails on purpose when FAILURE_MODE=error",
+        "Environment": {
+          "Variables": {
+            "FAILURE_MODE": "error",
+            "REVISION": "v1",
+          },
+        },
+        "FunctionName": "test-test-rollback-canary",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "CanaryLogGroup456AEF49",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CanaryRole4BD5F96A",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CanaryEventInvokeConfigBB340834": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Canary11957FE2",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "CanaryLogGroup456AEF49": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "CanaryRole4BD5F96A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "CanaryRoleDefaultPolicyC179670E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CanaryLogGroup456AEF49",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "CanaryRoleDefaultPolicyC179670E",
+        "Roles": [
+          {
+            "Ref": "CanaryRole4BD5F96A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "DeploymentDelay": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "CanaryEventInvokeConfigBB340834",
+        "Canary11957FE2",
+        "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4",
+        "Schedule83A77FD1",
+      ],
+      "Properties": {
+        "DelaySeconds": "0",
+        "FailureMode": "error",
+        "Revision": "v1",
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerC0FD44A1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::DeploymentDelay",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerC0FD44A1": {
+      "DependsOn": [
+        "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "DeploymentDelayHandlerRoleCB81166B",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import time
+import urllib.request
+
+MAX_SECONDS = 600
+
+def respond(event, context, status, reason):
+    body = json.dumps({
+        "Status": status,
+        "Reason": reason,
+        "PhysicalResourceId": "deployment-delay",
+        "StackId": event["StackId"],
+        "RequestId": event["RequestId"],
+        "LogicalResourceId": event["LogicalResourceId"],
+        "Data": {},
+    }).encode()
+    request = urllib.request.Request(
+        event["ResponseURL"], data=body, method="PUT",
+        headers={"Content-Type": "", "Content-Length": str(len(body))},
+    )
+    urllib.request.urlopen(request, timeout=30)
+
+def handler(event, context):
+    status, reason = "SUCCESS", "ok"
+    try:
+        if event["RequestType"] in ("Create", "Update"):
+            seconds = int(event["ResourceProperties"].get("DelaySeconds", "0"))
+            seconds = max(0, min(seconds, MAX_SECONDS))
+            print(f"{event['RequestType']}: sleeping {seconds} s")
+            time.sleep(seconds)
+    except Exception as error:
+        status, reason = "FAILED", str(error)[:200]
+    respond(event, context, status, reason)
+",
+        },
+        "Description": "Holds the stack operation open for DelaySeconds (rollback-trigger tests)",
+        "FunctionName": "test-test-rollback-canary-delay",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeploymentDelayHandlerLogGroupE5235C9E",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerRoleCB81166B",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 660,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "DeploymentDelayHandlerEventInvokeConfig979E9C09": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "DeploymentDelayHandlerC0FD44A1",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "DeploymentDelayHandlerLogGroupE5235C9E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary-delay",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerRoleCB81166B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary-delay",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DeploymentDelayHandlerRoleDefaultPolicyDAE18750": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeploymentDelayHandlerLogGroupE5235C9E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "Roles": [
+          {
+            "Ref": "DeploymentDelayHandlerRoleCB81166B",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "Schedule83A77FD1": {
+      "Properties": {
+        "Description": "Invokes the rollback-trigger canary every minute",
+        "Name": "test-test-rollback-canary-schedule",
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "Canary11957FE2",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 0,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Canary11957FE2",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Schedule83A77FD1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`CanaryAppStack Snapshot (error) Resource types and counts 1`] = `
+{
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::Lambda::EventInvokeConfig": 2,
+  "AWS::Lambda::Function": 2,
+  "AWS::Lambda::Permission": 1,
+  "AWS::Logs::LogGroup": 2,
+  "Custom::DeploymentDelay": 1,
+}
+`;
+
+exports[`CanaryAppStack Snapshot (none) Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "Canary Lambda deployed with cdk deploy --rollback-trigger-alarm-arns",
+  "Outputs": {
+    "CanaryFunctionName": {
+      "Value": {
+        "Ref": "Canary11957FE2",
+      },
+    },
+    "DeployDelaySeconds": {
+      "Value": "0",
+    },
+    "FailureMode": {
+      "Value": "none",
+    },
+    "Revision": {
+      "Value": "v1",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "Canary11957FE2": {
+      "DependsOn": [
+        "CanaryRoleDefaultPolicyC179670E",
+        "CanaryRole4BD5F96A",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import os
+
+def handler(event, context):
+    mode = os.environ["FAILURE_MODE"]
+    revision = os.environ["REVISION"]
+    if mode == "error":
+        raise RuntimeError(f"Injected failure (revision {revision})")
+    print(f"healthy (revision {revision})")
+    return {"status": "ok", "revision": revision}
+",
+        },
+        "Description": "Rollback-trigger canary: fails on purpose when FAILURE_MODE=error",
+        "Environment": {
+          "Variables": {
+            "FAILURE_MODE": "none",
+            "REVISION": "v1",
+          },
+        },
+        "FunctionName": "test-test-rollback-canary",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "CanaryLogGroup456AEF49",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CanaryRole4BD5F96A",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CanaryEventInvokeConfigBB340834": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Canary11957FE2",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "CanaryLogGroup456AEF49": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "CanaryRole4BD5F96A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "CanaryRoleDefaultPolicyC179670E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CanaryLogGroup456AEF49",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "CanaryRoleDefaultPolicyC179670E",
+        "Roles": [
+          {
+            "Ref": "CanaryRole4BD5F96A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "DeploymentDelay": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "CanaryEventInvokeConfigBB340834",
+        "Canary11957FE2",
+        "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4",
+        "Schedule83A77FD1",
+      ],
+      "Properties": {
+        "DelaySeconds": "0",
+        "FailureMode": "none",
+        "Revision": "v1",
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerC0FD44A1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::DeploymentDelay",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerC0FD44A1": {
+      "DependsOn": [
+        "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "DeploymentDelayHandlerRoleCB81166B",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import time
+import urllib.request
+
+MAX_SECONDS = 600
+
+def respond(event, context, status, reason):
+    body = json.dumps({
+        "Status": status,
+        "Reason": reason,
+        "PhysicalResourceId": "deployment-delay",
+        "StackId": event["StackId"],
+        "RequestId": event["RequestId"],
+        "LogicalResourceId": event["LogicalResourceId"],
+        "Data": {},
+    }).encode()
+    request = urllib.request.Request(
+        event["ResponseURL"], data=body, method="PUT",
+        headers={"Content-Type": "", "Content-Length": str(len(body))},
+    )
+    urllib.request.urlopen(request, timeout=30)
+
+def handler(event, context):
+    status, reason = "SUCCESS", "ok"
+    try:
+        if event["RequestType"] in ("Create", "Update"):
+            seconds = int(event["ResourceProperties"].get("DelaySeconds", "0"))
+            seconds = max(0, min(seconds, MAX_SECONDS))
+            print(f"{event['RequestType']}: sleeping {seconds} s")
+            time.sleep(seconds)
+    except Exception as error:
+        status, reason = "FAILED", str(error)[:200]
+    respond(event, context, status, reason)
+",
+        },
+        "Description": "Holds the stack operation open for DelaySeconds (rollback-trigger tests)",
+        "FunctionName": "test-test-rollback-canary-delay",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeploymentDelayHandlerLogGroupE5235C9E",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerRoleCB81166B",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 660,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "DeploymentDelayHandlerEventInvokeConfig979E9C09": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "DeploymentDelayHandlerC0FD44A1",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "DeploymentDelayHandlerLogGroupE5235C9E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary-delay",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerRoleCB81166B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary-delay",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DeploymentDelayHandlerRoleDefaultPolicyDAE18750": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeploymentDelayHandlerLogGroupE5235C9E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "Roles": [
+          {
+            "Ref": "DeploymentDelayHandlerRoleCB81166B",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "Schedule83A77FD1": {
+      "Properties": {
+        "Description": "Invokes the rollback-trigger canary every minute",
+        "Name": "test-test-rollback-canary-schedule",
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "ENABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "Canary11957FE2",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 0,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Canary11957FE2",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Schedule83A77FD1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`CanaryAppStack Snapshot (none) Resource types and counts 1`] = `
+{
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::Lambda::EventInvokeConfig": 2,
+  "AWS::Lambda::Function": 2,
+  "AWS::Lambda::Permission": 1,
+  "AWS::Logs::LogGroup": 2,
+  "Custom::DeploymentDelay": 1,
+}
+`;
+
+exports[`CanaryAppStack Snapshot (stop) Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "Canary Lambda deployed with cdk deploy --rollback-trigger-alarm-arns",
+  "Outputs": {
+    "CanaryFunctionName": {
+      "Value": {
+        "Ref": "Canary11957FE2",
+      },
+    },
+    "DeployDelaySeconds": {
+      "Value": "0",
+    },
+    "FailureMode": {
+      "Value": "stop",
+    },
+    "Revision": {
+      "Value": "v1",
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "Canary11957FE2": {
+      "DependsOn": [
+        "CanaryRoleDefaultPolicyC179670E",
+        "CanaryRole4BD5F96A",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import os
+
+def handler(event, context):
+    mode = os.environ["FAILURE_MODE"]
+    revision = os.environ["REVISION"]
+    if mode == "error":
+        raise RuntimeError(f"Injected failure (revision {revision})")
+    print(f"healthy (revision {revision})")
+    return {"status": "ok", "revision": revision}
+",
+        },
+        "Description": "Rollback-trigger canary: fails on purpose when FAILURE_MODE=error",
+        "Environment": {
+          "Variables": {
+            "FAILURE_MODE": "stop",
+            "REVISION": "v1",
+          },
+        },
+        "FunctionName": "test-test-rollback-canary",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "CanaryLogGroup456AEF49",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "CanaryRole4BD5F96A",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 10,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "CanaryEventInvokeConfigBB340834": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Canary11957FE2",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "CanaryLogGroup456AEF49": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "CanaryRole4BD5F96A": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "CanaryRoleDefaultPolicyC179670E": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "CanaryLogGroup456AEF49",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "CanaryRoleDefaultPolicyC179670E",
+        "Roles": [
+          {
+            "Ref": "CanaryRole4BD5F96A",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "DeploymentDelay": {
+      "DeletionPolicy": "Delete",
+      "DependsOn": [
+        "CanaryEventInvokeConfigBB340834",
+        "Canary11957FE2",
+        "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4",
+        "Schedule83A77FD1",
+      ],
+      "Properties": {
+        "DelaySeconds": "0",
+        "FailureMode": "stop",
+        "Revision": "v1",
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerC0FD44A1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "Custom::DeploymentDelay",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerC0FD44A1": {
+      "DependsOn": [
+        "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "DeploymentDelayHandlerRoleCB81166B",
+      ],
+      "Properties": {
+        "Architectures": [
+          "arm64",
+        ],
+        "Code": {
+          "ZipFile": "
+import json
+import time
+import urllib.request
+
+MAX_SECONDS = 600
+
+def respond(event, context, status, reason):
+    body = json.dumps({
+        "Status": status,
+        "Reason": reason,
+        "PhysicalResourceId": "deployment-delay",
+        "StackId": event["StackId"],
+        "RequestId": event["RequestId"],
+        "LogicalResourceId": event["LogicalResourceId"],
+        "Data": {},
+    }).encode()
+    request = urllib.request.Request(
+        event["ResponseURL"], data=body, method="PUT",
+        headers={"Content-Type": "", "Content-Length": str(len(body))},
+    )
+    urllib.request.urlopen(request, timeout=30)
+
+def handler(event, context):
+    status, reason = "SUCCESS", "ok"
+    try:
+        if event["RequestType"] in ("Create", "Update"):
+            seconds = int(event["ResourceProperties"].get("DelaySeconds", "0"))
+            seconds = max(0, min(seconds, MAX_SECONDS))
+            print(f"{event['RequestType']}: sleeping {seconds} s")
+            time.sleep(seconds)
+    except Exception as error:
+        status, reason = "FAILED", str(error)[:200]
+    respond(event, context, status, reason)
+",
+        },
+        "Description": "Holds the stack operation open for DelaySeconds (rollback-trigger tests)",
+        "FunctionName": "test-test-rollback-canary-delay",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogGroup": {
+            "Ref": "DeploymentDelayHandlerLogGroupE5235C9E",
+          },
+        },
+        "MemorySize": 128,
+        "Role": {
+          "Fn::GetAtt": [
+            "DeploymentDelayHandlerRoleCB81166B",
+            "Arn",
+          ],
+        },
+        "Runtime": "python3.15",
+        "Timeout": 660,
+      },
+      "Type": "AWS::Lambda::Function",
+    },
+    "DeploymentDelayHandlerEventInvokeConfig979E9C09": {
+      "Properties": {
+        "FunctionName": {
+          "Ref": "DeploymentDelayHandlerC0FD44A1",
+        },
+        "MaximumRetryAttempts": 0,
+        "Qualifier": "$LATEST",
+      },
+      "Type": "AWS::Lambda::EventInvokeConfig",
+    },
+    "DeploymentDelayHandlerLogGroupE5235C9E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/test-test-rollback-canary-delay",
+        "RetentionInDays": 7,
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "DeploymentDelayHandlerRoleCB81166B": {
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com",
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "Description": "Execution role of test-test-rollback-canary-delay",
+      },
+      "Type": "AWS::IAM::Role",
+    },
+    "DeploymentDelayHandlerRoleDefaultPolicyDAE18750": {
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents",
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DeploymentDelayHandlerLogGroupE5235C9E",
+                  "Arn",
+                ],
+              },
+            },
+          ],
+          "Version": "2012-10-17",
+        },
+        "PolicyName": "DeploymentDelayHandlerRoleDefaultPolicyDAE18750",
+        "Roles": [
+          {
+            "Ref": "DeploymentDelayHandlerRoleCB81166B",
+          },
+        ],
+      },
+      "Type": "AWS::IAM::Policy",
+    },
+    "Schedule83A77FD1": {
+      "Properties": {
+        "Description": "Invokes the rollback-trigger canary every minute",
+        "Name": "test-test-rollback-canary-schedule",
+        "ScheduleExpression": "rate(1 minute)",
+        "State": "DISABLED",
+        "Targets": [
+          {
+            "Arn": {
+              "Fn::GetAtt": [
+                "Canary11957FE2",
+                "Arn",
+              ],
+            },
+            "Id": "Target0",
+            "RetryPolicy": {
+              "MaximumRetryAttempts": 0,
+            },
+          },
+        ],
+      },
+      "Type": "AWS::Events::Rule",
+    },
+    "ScheduleAllowEventRuleRollbackTriggersTestTestCanaryAppCanary3BC29FE188138AF4": {
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Canary11957FE2",
+            "Arn",
+          ],
+        },
+        "Principal": "events.amazonaws.com",
+        "SourceArn": {
+          "Fn::GetAtt": [
+            "Schedule83A77FD1",
+            "Arn",
+          ],
+        },
+      },
+      "Type": "AWS::Lambda::Permission",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`CanaryAppStack Snapshot (stop) Resource types and counts 1`] = `
+{
+  "AWS::Events::Rule": 1,
+  "AWS::IAM::Policy": 2,
+  "AWS::IAM::Role": 2,
+  "AWS::Lambda::EventInvokeConfig": 2,
+  "AWS::Lambda::Function": 2,
+  "AWS::Lambda::Permission": 1,
+  "AWS::Logs::LogGroup": 2,
+  "Custom::DeploymentDelay": 1,
+}
+`;
+
+exports[`RollbackAlarmsStack Snapshot Complete CloudFormation template snapshot 1`] = `
+{
+  "Description": "CloudWatch alarms used as cdk deploy rollback triggers",
+  "Outputs": {
+    "ErrorAlarmArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ErrorAlarmC73DBEA2",
+          "Arn",
+        ],
+      },
+    },
+    "HeartbeatAlarmArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "HeartbeatAlarmAC5F691A",
+          "Arn",
+        ],
+      },
+    },
+    "RollbackTriggerAlarmArns": {
+      "Description": "Space-separated, for: cdk deploy <stack> --rollback-trigger-alarm-arns <these>",
+      "Value": {
+        "Fn::Join": [
+          " ",
+          [
+            {
+              "Fn::GetAtt": [
+                "ErrorAlarmC73DBEA2",
+                "Arn",
+              ],
+            },
+            {
+              "Fn::GetAtt": [
+                "HeartbeatAlarmAC5F691A",
+                "Arn",
+              ],
+            },
+          ],
+        ],
+      },
+    },
+  },
+  "Parameters": {
+    "BootstrapVersion": {
+      "Default": "/cdk-bootstrap/hnb659fds/version",
+      "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
+      "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+  },
+  "Resources": {
+    "ErrorAlarmC73DBEA2": {
+      "Properties": {
+        "AlarmDescription": "Rollback trigger: the canary failed at least once in a minute",
+        "AlarmName": "test-test-rollback-canary-errors",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "DatapointsToAlarm": 1,
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "test-test-rollback-canary",
+          },
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Errors",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+    "HeartbeatAlarmAC5F691A": {
+      "Properties": {
+        "AlarmDescription": "Rollback trigger: the canary has not been invoked for several minutes",
+        "AlarmName": "test-test-rollback-canary-heartbeat",
+        "ComparisonOperator": "LessThanThreshold",
+        "DatapointsToAlarm": 3,
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "test-test-rollback-canary",
+          },
+        ],
+        "EvaluationPeriods": 3,
+        "MetricName": "Invocations",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Threshold": 1,
+        "TreatMissingData": "breaching",
+      },
+      "Type": "AWS::CloudWatch::Alarm",
+    },
+  },
+  "Rules": {
+    "CheckBootstrapVersion": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Contains": [
+                  [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                  ],
+                  {
+                    "Ref": "BootstrapVersion",
+                  },
+                ],
+              },
+            ],
+          },
+          "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI.",
+        },
+      ],
+    },
+  },
+}
+`;
+
+exports[`RollbackAlarmsStack Snapshot Resource types and counts 1`] = `
+{
+  "AWS::CloudWatch::Alarm": 2,
+}
+`;

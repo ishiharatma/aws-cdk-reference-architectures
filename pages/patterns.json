@@ -1499,5 +1499,30 @@
     "date": "2026-12-29",
     "draft": true,
     "articles": {}
+  },
+  {
+    "id": "cdk-deploy-rollback-triggers",
+    "categories": [
+      "cicd",
+      "monitoring-ops"
+    ],
+    "title": "cdk deploy rollback triggers: roll back on a CloudWatch alarm",
+    "description": "Test bench for cdk deploy --rollback-trigger-alarm-arns and --monitoring-time-minutes (aws-cdk CLI 2.1146.0+). A canary Lambda is deployed broken on purpose and a script checks that CloudFormation rolls back during the operation, during the monitoring time, and on missing data (breaching heartbeat alarm), that saved triggers persist when the option is left out, and that none clears them. Not yet deploy-verified.",
+    "image": "cdk-deploy-rollback-triggers/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "CloudFormation",
+      "Rollback Triggers",
+      "CloudWatch",
+      "Lambda",
+      "Deployment Safety"
+    ],
+    "link": "cdk-deploy-rollback-triggers",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-29",
+    "draft": true,
+    "articles": {}
   }
 ]
