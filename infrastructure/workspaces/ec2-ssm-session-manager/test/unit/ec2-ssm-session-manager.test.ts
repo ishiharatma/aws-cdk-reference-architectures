@@ -140,6 +140,17 @@ describe('Ec2SsmSessionManagerStack', () => {
                 ]),
             },
         });
+        template.hasResourceProperties('AWS::IAM::ManagedPolicy', {
+            PolicyDocument: {
+                Statement: Match.arrayWith([
+                    Match.objectLike({
+                        Sid: 'ManageOwnSessions',
+                        Action: ['ssm:TerminateSession', 'ssm:ResumeSession'],
+                        Condition: { StringEquals: { 'ssm:resourceTag/aws:ssmmessages:session-id': '${aws:userid}' } },
+                    }),
+                ]),
+            },
+        });
         template.resourceCountIs('AWS::IAM::User', 0);
         template.resourceCountIs('AWS::IAM::Group', 0);
     });

@@ -10,12 +10,12 @@
 CloudFormation can watch up to five CloudWatch alarms while it creates or updates a stack, and for a set time afterwards, and roll the whole operation back if one of them goes to `ALARM`. Since aws-cdk CLI 2.1146.0, `cdk deploy` sets this with two options:
 
 ```bash
-cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn> [<alarm-arn> ...] --monitoring-time-minutes 10
+cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn-1> --rollback-trigger-alarm-arns <alarm-arn-2> --monitoring-time-minutes 15
 ```
 
 This workspace is a test bench for those options. A canary Lambda function is deployed with the triggers; you deploy a broken version of it on purpose and watch CloudFormation roll the stack back, once while the operation is still running and once during the monitoring time after it. A script runs each scenario and says whether the stack behaved as expected.
 
-> **Status: not yet deployed.** Synth, unit, snapshot and CDK Nag tests pass with aws-cdk-lib 2.276.0, and the CLI behaviour below was read from the aws-cdk 2.1152.0 source and `--help`. The scenarios have not been run against a real account; the pattern is registered as `draft` until they have.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29 with aws-cdk-lib 2.276.0 and CLI 2.1146.0. See [Observed results](#-observed-results). Rows marked "source" below were read from the aws-cdk 2.1152.0 source.
 
 ![Architecture](./overview.drawio.svg)
 
@@ -25,6 +25,7 @@ This workspace is a test bench for those options. A canary Lambda function is de
 - [Architecture Overview](#️-architecture-overview)
 - [Design Decisions](#-design-decisions)
 - [Scenarios](#-scenarios)
+- [Observed results](#-observed-results)
 - [Cost](#-cost)
 - [Security Considerations](#-security-considerations)
 - [Prerequisites](#-prerequisites)
@@ -42,12 +43,13 @@ Checked against the [CDK CLI reference](https://docs.aws.amazon.com/cdk/v2/guide
 |---|---|---|
 | First CLI version | `--rollback-trigger-alarm-arns` is in aws-cdk **2.1146.0** and later; 2.1145.0 does not have it | npm packages |
 | Number of alarms | At most 5; more fails after synthesis and the account lookup, before CloudFormation is called (same for a bad ARN or a monitoring time over 180) | CLI docs, toolkit source |
+| More than one alarm | **Repeat the option for every ARN.** With `--rollback-trigger-alarm-arns A B` only `A` is saved; `B` is dropped without an error or a warning, and CloudFormation never looks at it | CLI source (`nargs: 1`), seen in this deployment test |
 | Alarm type | Every ARN is sent as `AWS::CloudWatch::Alarm`. CloudFormation also accepts composite alarms, but the CLI has no way to say so (the toolkit API does) | CLI docs, source |
 | ARN format | Checked against `arn:<partition>:cloudwatch:<region>:<account>:alarm:<name>` before deploying | toolkit source |
-| `--monitoring-time-minutes` | Whole number 0-180; default 0 = watch only while the operation runs. Without `--rollback-trigger-alarm-arns` the CLI stops with an error before synthesis | CLI docs, source, run locally |
-| `none` | `--rollback-trigger-alarm-arns none` (a single value, any case) sends an empty trigger list, which removes the saved triggers | CLI docs, source |
+| `--monitoring-time-minutes` | Whole number 0-180; default 0 = watch only while the operation runs. If you leave it out, a value saved by an earlier deployment stays in effect. Without `--rollback-trigger-alarm-arns` the CLI stops with an error before synthesis | CLI docs, source, run locally |
+| `none` | `--rollback-trigger-alarm-arns none` (a single value, any case) sends an empty trigger list, which removes the saved triggers. The saved **monitoring time stays**: add `--monitoring-time-minutes 0`, or every later deployment still waits for it with nothing to watch | CLI docs, source, seen in this deployment test |
 | Option left out | The CLI sends no rollback configuration, and CloudFormation **keeps using the triggers saved on the stack** | CLI source, API reference |
-| Unchanged stack | `cdk deploy` skips a stack whose template and rollback configuration are unchanged. If only the rollback configuration changed, CloudFormation returns an empty change set, which the CLI deletes, so the new configuration is (as far as the source shows) not applied | toolkit source (not deploy-verified) |
+| Unchanged stack | `cdk deploy` skips a stack whose template and rollback configuration are unchanged. A change of only the rollback configuration **is applied**: the stack goes through an update, waits for the monitoring time and saves the new triggers | toolkit source, seen in this deployment test |
 | `cdk.json` | Not read from `cdk.json`: the CLI takes both values only from the command line | CLI source (`args.rollbackTriggerAlarmArns`), not mentioned in the docs |
 | Several stacks | The options apply to **every stack the command selects** | CLI source |
 | `INSUFFICIENT_DATA` | Never rolls back. An alarm that must fire when data stops has to treat missing data as `breaching` | CloudFormation user guide |
@@ -101,8 +103,8 @@ Run them in this order. Each one first waits until both alarms are `OK` (the doc
 |---|---|---|---|---|
 | 0 | `baseline` | healthy | `none` (clears saved triggers) | deploys |
 | 1 | `deploy-time` | `error`, delay 240 s | both alarms, monitoring 0 | rollback while `UPDATE_IN_PROGRESS` |
-| 2 | `monitoring` | `error`, no delay | both alarms, monitoring 10 min | rollback during the monitoring time |
-| 3 | `missing-data` | `stop`, no delay | both alarms, monitoring 10 min | rollback by the Heartbeat alarm (missing data = breaching) |
+| 2 | `monitoring` | `error`, no delay | both alarms, monitoring 15 min | rollback during the monitoring time |
+| 3 | `missing-data` | `stop`, no delay | both alarms, monitoring 15 min | rollback by the Heartbeat alarm (missing data = breaching) |
 | 4 | `persisted` | `error`, delay 240 s | **left out** | rollback, because CloudFormation keeps the triggers saved by 1-3 |
 | 5 | `control` | `error`, delay 240 s | `none` | **no** rollback; the canary stays broken |
 | 6 | `baseline` | healthy | `none` | restores the canary |
@@ -120,7 +122,7 @@ export PROJECT=myproj ENV=dev   # profile: myproj-dev (override with PROFILE=...
 ./scripts/rollback-scenario.sh status   # saved rollback configuration, alarm states, canary mode
 ```
 
-A scenario passes when, for a rollback, `cdk deploy` exits non-zero, the stack ends in `UPDATE_ROLLBACK_COMPLETE` and the canary is back to `FAILURE_MODE=none`; for `control`, `cdk deploy` succeeds and the canary keeps the broken mode. The script also prints the rollback events with their reasons. `DELAY` and `MONITORING` override the 240 s delay and the 10-minute monitoring time.
+A scenario passes when, for a rollback, `cdk deploy` exits non-zero, the stack ends in `UPDATE_ROLLBACK_COMPLETE` and the canary is back to `FAILURE_MODE=none`; for `control`, `cdk deploy` succeeds and the canary keeps the broken mode. The script also prints the rollback events with their reasons. `DELAY` and `MONITORING` override the 240 s delay and the 15-minute monitoring time.
 
 The commands the script runs look like this:
 
@@ -131,15 +133,25 @@ ARNS=$(aws cloudformation describe-stacks --stack-name myproj-dev-rollback-trigg
 npx cdk deploy '**/*CanaryApp' -c project=myproj -c env=dev --profile myproj-dev \
   -c failureMode=error -c deployDelaySeconds=0 -c revision=r2 \
   --require-approval never \
-  --rollback-trigger-alarm-arns $ARNS --monitoring-time-minutes 10
+  $(printf -- '--rollback-trigger-alarm-arns %s ' $ARNS) --monitoring-time-minutes 15
 ```
 
-What this pattern does not settle (left for the deployment test):
+## 📊 Observed results
 
-- Whether `cdk deploy` keeps waiting through the monitoring time, and what it prints while it does.
-- How quickly CloudFormation notices the alarm (240 s of delay is an estimate with margin).
-- The exact event text CloudFormation writes for a trigger-caused rollback.
-- What happens when only the rollback configuration changes (expected from the source: nothing is applied).
+| Test | Result |
+|---|---|
+| `deploy-time`: broken canary, 240 s delay | Rollback 92 s after the update started (about 150 s in a second run), while the custom resource was still waiting; `UPDATE_ROLLBACK_COMPLETE` 14 s later |
+| `monitoring`: broken canary, no delay | The resources were done in 16 s; rollback 76 s later, during the monitoring time |
+| `missing-data`: schedule stopped | Rollback by the heartbeat alarm 9 min 4 s after the update started |
+| `persisted`: option left out | Rollback after 92 s; the triggers of the earlier deployment were still saved |
+| `control`: `none` | No rollback, although the errors alarm was in ALARM; the canary stayed broken |
+| Event on the stack | `UPDATE_ROLLBACK_IN_PROGRESS` with `The following CloudWatch Alarms were in ALARM state: <alarm name>` |
+| What `cdk deploy` does during the monitoring time | It waits. With no alarm it returns only after the full monitoring time (10 min 24 s for a 10-minute setting) and prints nothing new meanwhile; after a rollback it exits with 1 and `UPDATE_ROLLBACK_COMPLETE` |
+| How often CloudFormation looks | About every 30 s (`DescribeAlarms` calls in CloudTrail); it reacted 5 to 30 s after the alarm changed |
+
+- **Give each ARN its own `--rollback-trigger-alarm-arns`.** The first version of the script passed both ARNs after one option. Only the errors alarm was saved, the heartbeat alarm went to ALARM during the monitoring time, and the broken deployment still succeeded. The script now prints the number of saved triggers.
+- **Missing data is noticed late.** The heartbeat alarm needs 3 empty minutes, but went to ALARM only about 8 minutes after the last invocation, because CloudWatch also looks at older data points. A 10-minute monitoring time leaves little margin, so the default is 15.
+- **Not tested**: an alarm that is already in ALARM at the start, composite alarms, more than two alarms, and `--express`.
 
 ## 💰 Cost
 
@@ -165,7 +177,7 @@ cd workspaces/cdk-deploy-rollback-triggers
 PROJECT=myproj ENV=dev ./scripts/rollback-scenario.sh baseline
 ```
 
-Using it in your own pipeline: deploy the alarms first, then run `cdk deploy <app stack> --rollback-trigger-alarm-arns ...` for the application stack only. Pass the same list on every deployment (or rely on the saved triggers and pass `none` when you want them gone), and remember that a deployment with no template change does not change the triggers.
+Using it in your own pipeline: deploy the alarms first, then run `cdk deploy <app stack> --rollback-trigger-alarm-arns ...` for the application stack only. Pass the same list on every deployment (or rely on the saved triggers and pass `none` when you want them gone); a change of only the trigger options is applied too.
 
 ## 🧪 Testing Strategy
 
@@ -182,10 +194,11 @@ npm run test:compliance     # CDK Nag AwsSolutions on both stacks, every failure
 |---|---|
 | The option is not recognised | CLI older than 2.1146.0 |
 | `--monitoring-time-minutes requires --rollback-trigger-alarm-arns` | Monitoring time given alone |
-| A plain `cdk deploy` rolls back although no trigger option was given | Triggers saved by an earlier deployment; pass `--rollback-trigger-alarm-arns none` with a template change |
+| A plain `cdk deploy` rolls back although no trigger option was given | Triggers saved by an earlier deployment; pass `--rollback-trigger-alarm-arns none` |
 | The deployment never rolls back although the alarm shows no data | The alarm is in `INSUFFICIENT_DATA`; treat missing data as `breaching` |
 | The alarms stack was rolled back too | It was selected together with the app stack (for example `--all`) |
-| `none` did not remove the triggers | The template did not change; change `revision` (or anything else) in the same deployment |
+| Every deployment waits for minutes after all resources are done | A saved monitoring time; `none` does not reset it. Pass `--rollback-trigger-alarm-arns none --monitoring-time-minutes 0` |
+| Only the first alarm causes a rollback | Several ARNs after one `--rollback-trigger-alarm-arns`; repeat the option for each ARN |
 
 ## 🧹 Cleanup
 

@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **synth まで検証済み、未デプロイです。** 型チェック、ESLint、ユニット／スナップショット／cdk-nag テスト、`cdk synth` は通っています。AWS アカウントへのデプロイはまだ行っていないので、下のデプロイ・動作確認手順は未検証として扱ってください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 Lambda の `/tmp` は実行環境ごとに独立しており、S3 はファイルシステムではなくオブジェクトストレージです。複数の関数（あるいは関数と ECS タスクや EC2 インスタンス）が**同じファイルを通常のファイル API で読み書きしたい**ときのマネージドな選択肢が Amazon EFS です。このパターンでは、安全に使うための最小構成を示します。暗号化したファイルシステム、POSIX ユーザーとルートディレクトリを固定する**アクセスポイント**、TLS なし・未認可のマウントを拒否する**ファイルシステムポリシー**、利用側からの NFS（TCP 2049）だけを許可するセキュリティグループです。
 
@@ -152,7 +152,7 @@ sudo mount -t efs -o tls,iam,accesspoint=<AccessPointId> <FileSystemId>:/ /mnt/s
 | `function.mountPath` | `/mnt/shared` | `/mnt/<名前>` であること（Lambda の要件） |
 | `function.memorySize` / `timeoutSeconds` | `256` / `30` | Lambda の設定 |
 
-## 🚀 デプロイと手動での動作確認（未検証）
+## 🚀 デプロイと手動での動作確認
 
 ```bash
 cd infrastructure
@@ -173,7 +173,21 @@ aws lambda invoke --function-name $FN --cli-binary-format raw-in-base64-out \
   --payload '{"action":"list"}' /dev/stdout
 ```
 
-期待する結果: `list` で `notes.txt` の所有者が `uid 1001 / gid 1001`、`processUid`/`processGid` も 1001 になります（Lambda が実際にどのユーザーで動いていても）。`write` を何度か（または同じアクセスポイントをマウントする別の関数から）呼ぶと、`read` ですべての行が返ります。
+期待する結果: `list` で `notes.txt` の所有者が `uid 1001 / gid 1001` になります。`processUid`/`processGid` には Lambda が実際に動いているユーザーが出ます（確認時は 993/990）。アクセスポイントが置き換えるのは NFS 側の ID で、プロセスの ID ではありません。`write` を何度か（または同じアクセスポイントをマウントする別の関数から）呼ぶと、`read` ですべての行が返ります。
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| `write` を3回、その後 `read` と `list` | `read` で3行すべてが返る。`notes.txt` の所有者は `1001:1001`、プロセスは `993:990` で動作 |
+| 1つのファイルへ10並列で `write` | 互いに上書きせず追記される（先頭8行を確認） |
+| `../` を含むファイル名 | ハンドラーが拒否（`name must match …`） |
+| 速度 | Init 86 ms。この小さなファイルでは1回 5〜20 ms、最初の `list` は 6 ms |
+| ファイルシステム | 暗号化、`elastic`、マウントターゲット2つ、ライフサイクルポリシー2つ、バックアップ `ENABLED` |
+| デプロイ | 約5分 |
+
+- スタックの作成は5分でしたが、削除には22分かかりました。Lambda がネットワークインターフェイスを解放するのを CloudFormation が待つためです。
+- **未確認**: IAM や TLS なしのマウント、ECS と EC2 からの利用、低頻度アクセスへの移行、バックアップの復元。
 
 ## 🧪 テスト
 

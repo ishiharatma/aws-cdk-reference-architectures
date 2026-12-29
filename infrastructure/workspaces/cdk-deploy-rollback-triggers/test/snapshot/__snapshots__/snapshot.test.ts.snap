@@ -1164,7 +1164,7 @@ exports[`RollbackAlarmsStack Snapshot Complete CloudFormation template snapshot 
       },
     },
     "RollbackTriggerAlarmArns": {
-      "Description": "Space-separated, for: cdk deploy <stack> --rollback-trigger-alarm-arns <these>",
+      "Description": "Space-separated. Pass each ARN with its own --rollback-trigger-alarm-arns",
       "Value": {
         "Fn::Join": [
           " ",

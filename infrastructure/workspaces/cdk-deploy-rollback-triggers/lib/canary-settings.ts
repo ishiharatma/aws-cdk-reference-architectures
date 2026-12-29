@@ -31,8 +31,7 @@ export interface CanarySettings {
   readonly deployDelaySeconds: number;
   /**
    * Free text written into the template. Change it to force a template change: `cdk deploy`
-   * skips a stack whose template and rollback configuration have not changed, and an empty change
-   * set does not update the rollback configuration either.
+   * skips a stack whose template and rollback configuration have not changed.
    */
   readonly revision: string;
 }

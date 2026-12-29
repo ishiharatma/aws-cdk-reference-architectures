@@ -29,7 +29,7 @@
     "id": "aurora-serverless-v2-basics",
     "categories": ["api-backend", "cost"],
     "title": "Aurora Serverless v2 Basics: Scale to Zero, Data API and Capacity Alarms",
-    "description": "The smallest useful Aurora PostgreSQL Serverless v2 cluster: ACU min/max capacity with scale to zero (0 ACU auto-pause) and its resume-latency trade-off, a generated Secrets Manager secret, isolated subnets without a NAT gateway, and a Python Lambda outside the VPC that queries through the RDS Data API and retries while the cluster resumes. Alarms on ACUUtilization and ServerlessDatabaseCapacity; deletion protection, backup retention and an optional tier-1 reader per environment. Synth-verified only.",
+    "description": "The smallest useful Aurora PostgreSQL Serverless v2 cluster: ACU min/max capacity with scale to zero (0 ACU auto-pause) and its resume-latency trade-off, a generated Secrets Manager secret, isolated subnets without a NAT gateway, and a Python Lambda outside the VPC that queries through the RDS Data API and retries while the cluster resumes. Alarms on ACUUtilization and ServerlessDatabaseCapacity; deletion protection, backup retention and an optional tier-1 reader per environment. Deploy-verified.",
     "image": "aurora-serverless-v2-basics/overview.drawio.svg",
     "tags": [
       "CDK",
@@ -205,7 +205,7 @@
     "id": "elasticache-serverless-valkey",
     "categories": ["api-backend", "cost"],
     "title": "ElastiCache Serverless for Valkey: Usage Limits, IAM Auth and Cache-Aside",
-    "description": "ElastiCache Serverless for Valkey with the L1 CfnServerlessCache (no L2 in aws-cdk-lib): isolated subnets, TLS in transit and a customer managed KMS key at rest, data storage and ECPU-per-second usage limits as the cost ceiling with alarms before them, daily snapshots, RBAC with the default user switched off and an IAM-authenticated application user, a security group open on 6379 only to the consumer security group, and a Python Lambda in the VPC doing cache-aside over raw RESP with a SigV4 token. Synth-verified only.",
+    "description": "ElastiCache Serverless for Valkey with the L1 CfnServerlessCache (no L2 in aws-cdk-lib): isolated subnets, TLS in transit and a customer managed KMS key at rest, data storage and ECPU-per-second usage limits as the cost ceiling with alarms before them, daily snapshots, RBAC with an IAM-authenticated application user and no default user, a security group open on 6379 only to the consumer security group, and a Python Lambda in the VPC doing cache-aside over raw RESP with a SigV4 token. Deploy-verified.",
     "image": "elasticache-serverless-valkey/overview.drawio.svg",
     "tags": [
       "CDK",
@@ -1564,7 +1564,7 @@
       "monitoring-ops"
     ],
     "title": "cdk deploy rollback triggers: roll back on a CloudWatch alarm",
-    "description": "Test bench for cdk deploy --rollback-trigger-alarm-arns and --monitoring-time-minutes (aws-cdk CLI 2.1146.0+). A canary Lambda is deployed broken on purpose and a script checks that CloudFormation rolls back during the operation, during the monitoring time, and on missing data (breaching heartbeat alarm), that saved triggers persist when the option is left out, and that none clears them. Not yet deploy-verified.",
+    "description": "Test bench for cdk deploy --rollback-trigger-alarm-arns and --monitoring-time-minutes (aws-cdk CLI 2.1146.0+). A canary Lambda is deployed broken on purpose and a script checks that CloudFormation rolls back during the operation, during the monitoring time, and on missing data (breaching heartbeat alarm), that saved triggers persist when the option is left out, and that none clears them. Deploy-verified.",
     "image": "cdk-deploy-rollback-triggers/overview.drawio.svg",
     "tags": [
       "CDK",
@@ -1579,7 +1579,6 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-12-29",
-    "draft": true,
     "articles": {}
   }
 ]

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-ElastiCache%20Serverless%20%7C%20Valkey%20%7C%20Lambda%20%7C%20KMS%20%7C%20CloudWatch-purple?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニット・スナップショット・CDK Nag テストと `cdk synth` で確認しています。AWS アカウントへのデプロイはまだ行っていないため、実測値（レイテンシ、コスト）はこの README にはありません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ## はじめに
 
@@ -14,7 +14,7 @@
 - **サーバーレスとノードベース**の違い：ノードタイプ・シャード・レプリカのサイジングが不要で、保存データ量（GB 時間）とリクエスト（ECPU）に課金
 - データ容量と秒間 ECPU の**使用量上限**（`CacheUsageLimits`）をコストの天井にし、上限に**達する前に**アラーム
 - **カスタマー管理 KMS キー**による保管時の暗号化。サーバーレスキャッシュでは転送時の TLS は常に有効
-- **IAM 認証による RBAC**：`default` ユーザーは無効化し、アプリケーションユーザーはパスワードなしで IAM ロールが署名した SigV4 トークンで接続
+- **IAM 認証による RBAC**：ユーザーグループに `default` ユーザーを入れず、アプリケーションユーザーはパスワードなしで IAM ロールが署名した SigV4 トークンで接続
 - 6379 を**コンシューマー SG からのみ**許可するセキュリティグループ。NAT ゲートウェイなしの isolated サブネット
 - VPC 内の Lambda 関数による**キャッシュアサイド**
 
@@ -31,7 +31,7 @@ aws-cdk-lib 2.276 には ElastiCache の L2 コンストラクトがないため
 │  │                                                                                           │  │
 │  │  Lambda (Python, コンシューマー SG)          ElastiCache Serverless for Valkey (キャッシュ SG) │
 │  │    1. IAM トークンをローカルで署名 (SigV4) ──TLS 6379──▶ プライマリエンドポイント (リーダー: 6380) │
-│  │    2. AUTH app-user <token>                     ユーザーグループ: default (off), app-user (iam) │
+│  │    2. AUTH app-user <token>                     ユーザーグループ: app-user (iam)、default なし  │
 │  │    3. GET app:<id> → ミス → SET EX 300          使用量上限: データ GB / 秒間 ECPU           │  │
 │  │                                                 保管時 KMS CMK、日次スナップショット        │  │
 │  └───────────────────────────────────────────────────────────────────────────────────────────┘  │
@@ -47,7 +47,7 @@ aws-cdk-lib 2.276 には ElastiCache の L2 コンストラクトがないため
 |---|---|---|
 | VPC | `AWS::EC2::VPC`（isolated サブネットのみ）+ REJECT フローログ | キャッシュとコンシューマーのプライベートネットワーク |
 | キャッシュ | `AWS::ElastiCache::ServerlessCache`（`engine: valkey`、メジャーバージョン 8） | 使用量上限・CMK・スナップショット付きのキャッシュ |
-| ユーザー | `AWS::ElastiCache::User` × 2、`AWS::ElastiCache::UserGroup` | `default` は無効、IAM 認証のアプリケーションユーザー |
+| ユーザー | `AWS::ElastiCache::User`、`AWS::ElastiCache::UserGroup` | IAM 認証のアプリケーションユーザー（`default` なし） |
 | キー | `AWS::KMS::Key`（ローテーション有効） | キャッシュのデータとスナップショットを暗号化 |
 | セキュリティグループ | キャッシュ SG、コンシューマー SG | 6379 はコンシューマー SG からのみ。コンシューマーは 6379 にだけ接続可 |
 | コンシューマー | `AWS::Lambda::Function`（Python 3.15、VPC 内） | クライアントライブラリなしのキャッシュアサイドのサンプル |
@@ -84,7 +84,7 @@ ElastiCache Processing Unit（ECPU）はコマンドごとに、vCPU 時間と�
 - サーバーレスキャッシュ向けトークンには `ResourceType=ServerlessCache` を含める
 - IAM 認証の接続は 12 時間で切断されるため、長時間接続するクライアントは新しいトークンで再接続が必要
 
-`default` ユーザー（`AUTH` なしのクライアントが使うユーザー）は `off -@all` でユーザーグループに入れており、名前付きユーザーなしでは接続できません。アプリケーションユーザーは `appKeyPattern`（`~app:*`）に一致するキーと、read/write/connection のコマンドだけを使えます（`-@all +@read +@write +@connection`）。
+`AUTH` なしのクライアントは `default` ユーザーとして扱われます。Valkey のユーザーグループに `default` は不要なので（Redis OSS では必須）、入れていません。名前付きユーザーなしではコマンドを実行できません。無効化した `default` を CloudFormation で追加することはできません。Valkey のユーザーでは `NoPasswordRequired` が拒否されます（`No-password-required is not allowed for a user with engine Valkey`）。アプリケーションユーザーは `appKeyPattern`（`~app:*`）に一致するキーと、read/write/connection のコマンドだけを使えます（`-@all +@read +@write +@connection`）。
 
 ### 5. ネットワーク：キャッシュに届くのはコンシューマーだけ
 
@@ -143,7 +143,7 @@ dev パラメータ・ごく軽いトラフィックでの月額の**概算**で
 - Node.js 22 以上とリポジトリの依存関係（`infrastructure/` で `npm ci`）
 - CDK ブートストラップ済みの AWS アカウントと AWS CLI プロファイル `${PROJECT}-${ENV}`
 
-## 🚀 デプロイと動作確認（未実施）
+## 🚀 デプロイと動作確認
 
 ```bash
 cd infrastructure/workspaces/elasticache-serverless-valkey
@@ -159,6 +159,21 @@ aws lambda invoke --function-name "$FN" --payload '{"id":"42"}' --cli-binary-for
 ```
 
 期待結果は `"hit": false` の次に `"hit": true` です。`AUTH` エラーは多くの場合、`elasticache:Connect` 権限かユーザー ID／ユーザー名の組み合わせの誤りです。
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| 同じ ID で4回呼び出し | 1回目は `hit: false`、以降は `hit: true`。ミスは `SET` 込みで 141 ms、ヒットは約 10 ms（TLS と `AUTH` を除く） |
+| 呼び出し全体 | 課金時間は初回 1,155 ms、以降は約 275 ms。このサンプルは毎回 TLS 接続とトークンの署名を行うため |
+| `AUTH` なしのコマンド | `PING` も含めて `NOAUTH Authentication required` |
+| `app-user` で `app:*` 以外のキー | `NOPERM No permissions to access a key` |
+| `app-user` で `FLUSHALL` | `NOPERM`。データは消えない |
+| キャッシュ | Valkey 8.1、上限 1 GB と毎秒 5,000 ECPU、3つのアラームは `OK` |
+| デプロイ | 約6分 |
+
+- **接続は再利用してください。** ヒット時の時間の大半は、キャッシュではなく TLS ハンドシェイクと `AUTH` にかかっています。実際のクライアントでは、呼び出しをまたいで接続を保持します。
+- **未確認**: アラームと使用量上限での動作、スナップショットの復元、IAM ユーザーの12時間の接続制限。
 
 ## 🧪 テスト
 

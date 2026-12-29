@@ -67,12 +67,9 @@ describe('ElastiCache Serverless for Valkey', () => {
 describe('access control', () => {
     const template = Template.fromStack(buildStack());
 
-    test('the default user is switched off', () => {
-        template.hasResourceProperties('AWS::ElastiCache::User', {
-            UserName: 'default',
-            AccessString: 'off -@all',
-            Engine: 'valkey',
-        });
+    test('there is no default user, so a client without AUTH has no access', () => {
+        template.resourceCountIs('AWS::ElastiCache::User', 1);
+        template.resourcePropertiesCountIs('AWS::ElastiCache::User', { UserName: 'default' }, 0);
     });
 
     test('the application user authenticates with IAM (user ID = user name) and is limited to its key prefix', () => {
@@ -84,10 +81,10 @@ describe('access control', () => {
         });
     });
 
-    test('the cache uses the user group with both users', () => {
+    test('the cache uses the user group with the application user', () => {
         template.hasResourceProperties('AWS::ElastiCache::UserGroup', {
             Engine: 'valkey',
-            UserIds: [{ Ref: 'DefaultUser' }, { Ref: 'AppUser' }],
+            UserIds: [{ Ref: 'AppUser' }],
         });
         template.hasResourceProperties('AWS::ElastiCache::ServerlessCache', { UserGroupId: { Ref: 'UserGroup' } });
     });

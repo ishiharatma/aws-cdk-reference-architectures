@@ -5,8 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-EC2%20%7C%20Systems%20Manager%20%7C%20VPC%20Endpoints%20%7C%20CloudWatch%20Logs%20%7C%20KMS-purple?style=flat-square)
 
-> [!NOTE]
-> このパターンは **synth まで検証済み・未デプロイ** です。型チェック、ESLint、ユニット／スナップショット／cdk-nag テスト、`cdk synth` は通っていますが、実際の AWS アカウントにはまだデプロイしていません。使う前にサンドボックスアカウントで確認してください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#実測結果)にまとめました。
 
 ## はじめに
 
@@ -102,7 +101,7 @@ Session Manager の設定は、アカウント・リージョンごとに 1 つ�
 
 ### オペレーターの権限
 
-`ssm:StartSession` はこのインスタンスと 2 つのドキュメント、`SSM-SessionManagerRunShell`（シェル）と `AWS-StartPortForwardingSession` に限定しています。条件キー `ssm:SessionDocumentAccessCheck` により、要求したドキュメントを使う権限があるかを Session Manager が確認します。`TerminateSession`／`ResumeSession` はセッション ID が `${aws:userid}` で始まるものに限定しています。セッション ID は呼び出し元の名前（IAM ユーザー名またはロールセッション名）で始まるので、実環境でプレフィックスを確認し、IAM ユーザーなら必要に応じて `${aws:username}` に切り替えてください。
+`ssm:StartSession` はこのインスタンスと 2 つのドキュメント、`SSM-SessionManagerRunShell`（シェル）と `AWS-StartPortForwardingSession` に限定しています。条件キー `ssm:SessionDocumentAccessCheck` により、要求したドキュメントを使う権限があるかを Session Manager が確認します。`TerminateSession`／`ResumeSession` は、タグ `aws:ssmmessages:session-id` の条件で自分のセッションに限定しています。このタグには、Session Manager が呼び出し元の `aws:userid` を設定します。セッション ARN を `session/${aws:userid}-*` で照合する方法は、IAM ロールでは機能しません。セッション ID はロールセッション名で始まりますが、`aws:userid` は `<ロール ID>:<セッション名>` だからです。
 
 ## 比較: 踏み台サーバー vs Session Manager vs EC2 Instance Connect Endpoint
 
@@ -139,7 +138,7 @@ Session Manager の設定は、アカウント・リージョンごとに 1 つ�
 | `session.encryptSessionData` | `true` | セッションストリームの KMS 暗号化（`kms` エンドポイントを追加） |
 | `session.linuxShellProfile` | `cd ~ && exec bash` | Linux セッション開始時に実行するコマンド |
 
-## デプロイと動作確認（後で手動で実施）
+## デプロイと動作確認
 
 ```bash
 cd infrastructure/workspaces/ec2-ssm-session-manager
@@ -172,6 +171,22 @@ aws ssm start-session --target <InstanceId> \
 ### `SSM-SessionManagerRunShell` が既にある場合
 
 `session.createPreferencesDocument: false` でデプロイしてから、コンソール（Session Manager → 設定 → 編集）か `aws ssm update-document --name SSM-SessionManagerRunShell --content file://prefs.json --document-version '$LATEST'` で既存の設定を新しいロググループに向けます。
+
+## 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| デプロイ後のインスタンス | 起動から1分以内に Systems Manager で `Online`。パブリック IP なし、キーペアなし、IMDSv2 必須、インバウンドルール0件 |
+| シェルセッション | `ssm-user` で動作し、`This session is encrypted using AWS KMS` と表示。インターネットには出られない |
+| オペレーターポリシーだけでのポート80へのポートフォワーディング | インバウンドルールなしで成功 |
+| オペレーターポリシー: 別のドキュメント、Run Command | どちらも `AccessDeniedException` |
+| オペレーターポリシー: セッションの終了 | 自分のセッションは終了でき、他のユーザーのセッションは終了できない |
+| セッションログ | シェルセッションごとに1ストリーム。呼び出し元の ARN と出力を含む JSON |
+| 操作しないセッション | 20分12秒後に `Your session timed out due to inactivity` で切断 |
+| デプロイ | 約4分 |
+
+- **ポートフォワーディングのセッションは記録されません。** ログストリームができたのはシェルセッションだけでした。
+- **未確認**: `createPreferencesDocument: false`、`ResumeSession`、最大セッション時間、IAM ユーザーをオペレーターにした場合。
 
 ## コスト見積もり
 
