@@ -3,8 +3,7 @@
 Accumulated, verified operational knowledge from building and deploy-verifying the
 architectures in this repository — the non-obvious gotchas, root causes, and AWS
 behaviors that took real investigation to uncover. This directory is **git-tracked**
-(unlike `.agent/` and `.claude/`, which hold local AI-tooling config and are
-gitignored), so it survives across clones and is visible to any contributor —
+(unlike AI-agent skills and plugins, which are local tooling and gitignored), so it survives across clones and is visible to any contributor —
 human or AI — working in this repo.
 
 ## Why this exists, and how it differs from other docs
@@ -14,7 +13,8 @@ human or AI — working in this repo.
 | `docs/knowledge/` (here) | ✅ | Durable, reusable facts and gotchas — "what we learned and verified" |
 | `docs/.tmp/` | ❌ (gitignored) | Session scratch: dev.to drafts, one-off verification reports |
 | `.project-context.md` (repo root) | ❌ (gitignored) | Personal/local running log of project history and decisions |
-| `.agent/skills/`, `.claude/` | ❌ (gitignored) | Local AI-agent tooling config (skills, plugins) |
+| `.agent/AGENT.md`, `.agent/reference/` | ✅ | Rules that AI agents follow in this repo |
+| `.agent/skills/`, `.agent/plugins/`, `.claude/skills/` | ❌ (gitignored) | Local AI-agent tooling (skills, plugins) |
 | Each workspace's `README.md` | ✅ | The finished, curated story for that one architecture |
 
 A workspace's README explains *that* architecture. This directory captures knowledge
