@@ -22,6 +22,12 @@ See also [`.agent/skills/deploy-verification/SKILL.md`](../../.agent/skills/depl
    account+region (`aws cloudformation list-stacks`) — several workspaces in this repo
    share fixed resource names (e.g. `<project>-<env>-aurora-secret`,
    `<project>-<env>-fis-role`) and are documented as "deploy only one at a time."
+   When deploying several patterns in parallel, also compare the physical names inside
+   them (`grep -rnE "(table|queue|topic|function)Name:" <workspace>/lib`). `cdk synth` and
+   the tests cannot see a clash between two stacks: `stepfunctions-basics` failed with
+   `AlreadyExists` because `dynamodb-basics` used the same table name (December 2026).
+   `sns-sqs-fanout-filter` and `sqs-lambda-dlq-redrive` both use
+   `<project>-<env>-orders-consumer`, so deploy only one of those two at a time.
 
 3. **Deploy** with `cdk deploy '**'` (never `--all` across a `cdk.Stage` — see
    [aws-cdk-deploy-operations.md](aws-cdk-deploy-operations.md)). Deploy in the
@@ -58,12 +64,20 @@ See also [`.agent/skills/deploy-verification/SKILL.md`](../../.agent/skills/depl
      (the ASG replacing a healthy-looking instance, a DLQ populating faster than
      expected) were only visible by watching state change over time, not from a single
      snapshot.
+   - Run the commands exactly as the README shows them, including the write paths. The
+     `500` in `apigw-http-api-jwt` appeared only with the README's own `curl -d`.
+   - Send malformed input too (a non-JSON body, a tampered token). It showed that the
+     subscription DLQ in `sns-sqs-fanout-filter` did not behave as its README said.
+   - Start slow checks first (a DLQ after three visibility timeouts, URL expiry, alarms)
+     and do the quick ones while they run. Peeking at a queue uses up `maxReceiveCount`.
 
 7. **Tear down** every deployed resource afterward
    (`cdk destroy '**'` / `stage:destroy:all`), even for a workspace that will stay
    `draft:true` a while longer. Confirm the stacks are actually gone
    (`aws cloudformation describe-stacks` returning empty for that prefix), not just
-   that the destroy command exited 0.
+   that the destroy command exited 0. Read the workspace's Cleanup section first: a
+   bucket without `autoDeleteObjects` must be emptied, or the stack ends in
+   `DELETE_FAILED`.
 
 8. **Document what was found**, in this order of durability:
    - **This directory** (`docs/knowledge/`) — durable, cross-workspace gotchas (see
