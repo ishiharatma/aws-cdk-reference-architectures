@@ -1,0 +1,28 @@
+name: Check workspaces
+
+# Reports workspaces that miss the mechanically checkable completion criteria
+# (README pair with matching sections, test/snapshot and test/unit, the
+# restrictDefaultSecurityGroup flag). Warnings only for now: add --strict to
+# the run step once the existing findings are cleared.
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "infrastructure/workspaces/**"
+      - "scripts/check-workspaces.js"
+      - ".github/workflows/check-workspaces.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-workspaces.js
