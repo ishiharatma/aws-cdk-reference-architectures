@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-Lambda%20%7C%20CloudWatch%20%7C%20SQS%20%7C%20SNS-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and cdk-nag tests and by `cdk synth`; it has not been deployed to an AWS account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 `new lambda.Function(...)` with three properties works, but it leaves several things to chance: logs that never expire, a role that may write to any log group, callers that always hit `$LATEST`, async events that disappear after two retries, and no alarm. This pattern builds one small Python function and adds, one by one, the settings a function needs before anyone depends on it.
 
@@ -191,6 +191,20 @@ aws logs tail /aws/lambda/$FN --since 15m
 ```
 
 After step 3, the `errors` alarm and then the `async-failures` alarm should go to ALARM.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Invoke the `live` alias | `200`, version `1` |
+| Function URL, unsigned / SigV4-signed | `403` / `200` |
+| Async failure (`{"fail": true}`) | Attempts at 0 s, 61 s and 172 s, then the event reached the failure queue right after the third one |
+| Failure record | `condition: RetriesExhausted`, `approximateInvokeCount: 3`, plus the original payload and the error |
+| `errors` alarm | ALARM 51 s after the first failure; published to the topic |
+| `async-failures` alarm | ALARM 2 min 19 s after the event reached the queue; published to the topic |
+| Logs | Every application line is JSON with `level` and `requestId` |
+
+- **Not tested**: throttling and its alarm, and e-mail delivery.
 
 ## 🧪 Tests
 

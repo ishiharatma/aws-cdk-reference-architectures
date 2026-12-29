@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
 > [!NOTE]
-> **Synth-verified only, not yet deployed.** This pattern is checked with type checking, unit / snapshot tests, cdk-nag (AwsSolutions) and `cdk synth`. It has not been deployed to a real AWS account yet. Run the manual test below in a sandbox account before you rely on it.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 An AWS Step Functions **Standard** workflow for a small order flow, written with CDK and the **JSONata** query language. It walks through the state types you use every day (Pass, Task, Choice, Parallel, Map, Wait, Succeed, Fail), shows two ways to call DynamoDB **without Lambda**, and puts Retry (exponential backoff + jitter) and Catch (failure notification to SNS) in the places where they belong. Execution history goes to CloudWatch Logs, executions are traced with X-Ray, and an alarm fires on failed executions.
 
@@ -15,6 +15,7 @@ An AWS Step Functions **Standard** workflow for a small order flow, written with
 - [Design Decisions](#-design-decisions)
 - [Parameters](#️-parameters)
 - [Deployment and Manual Test](#-deployment-and-manual-test)
+- [Observed results](#-observed-results)
 - [Testing Strategy](#-testing-strategy)
 - [Cost Estimate](#-cost-estimate)
 - [Cleanup](#-cleanup)
@@ -39,7 +40,7 @@ StartExecution (CLI / console / EventBridge / API Gateway ...)
 │   │ valid = true                                                    │                                       │
 │   ▼                                                                 │                                       │
 │ PersistOrder (Parallel)  Catch: States.ALL ─────────────────────────┤                                       │
-│   ├─ SaveOrderHeader (Task: dynamodb:putItem, optimized) ──► DynamoDB <project>-<env>-orders  ORDER#id/META │
+│   ├─ SaveOrderHeader (Task: dynamodb:putItem, optimized) ──► DynamoDB <project>-<env>-order-flow-orders  ORDER#id/META │
 │   └─ SaveOrderLines (Map over items, MaxConcurrency 5)                                                      │
 │        └─ PutOrderLine (Task: aws-sdk:dynamodb:putItem) ──► DynamoDB  ORDER#id/LINE#sku                     │
 │   ▼                                                                 ▼                                       │
@@ -59,7 +60,7 @@ CloudWatch Logs                        AWS X-Ray        Alarm: ExecutionsFailed 
 |---|---|
 | State machine (Standard, JSONata) | The order flow. Timeout 5 minutes, X-Ray tracing on, logging to CloudWatch Logs |
 | Lambda `validate-order` (Python, inline) | Checks the order and computes the total. Returns `valid: false` for business errors, raises `TransientValidationError` only for retryable technical errors |
-| DynamoDB `orders` (on-demand, PITR) | Single table: the order header (`ORDER#<id>` / `META`) and its lines (`ORDER#<id>` / `LINE#<sku>`) |
+| DynamoDB `order-flow-orders` (on-demand, PITR) | Single table: the order header (`ORDER#<id>` / `META`) and its lines (`ORDER#<id>` / `LINE#<sku>`) |
 | SNS topic (KMS customer managed key) | Failure notifications from the workflow and from the alarm; optional e-mail subscription |
 | CloudWatch alarm | `ExecutionsFailed + ExecutionsTimedOut + ExecutionsAborted >= 1` in 5 minutes, notifies the topic (ALARM and OK) |
 
@@ -186,11 +187,26 @@ aws stepfunctions start-execution --state-machine-arn "$SM_ARN" --input '{
 
 # Check the result and the items written
 aws stepfunctions describe-execution --execution-arn <executionArn> --query '{status:status,output:output}'
-aws dynamodb query --table-name example-dev-orders \
+aws dynamodb query --table-name example-dev-order-flow-orders \
   --key-condition-expression 'pk = :pk' --expression-attribute-values '{":pk":{"S":"ORDER#o-1001"}}'
 ```
 
 In the console, open the execution's **Graph view** and **Events** to see the retries (with their jittered wait times) and the variables, and the X-Ray trace map for the end-to-end trace.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Valid order | `SUCCEEDED` in 10.6 s (10 s of it is the Wait state); output `{"orderId":"o-1001","status":"ACCEPTED","total":2200}` |
+| Items written | One `META` item and two `LINE#` items |
+| Order without items | `FAILED` with `OrderRejected` in 0.2 s; nothing written, no `NotifyFailure` |
+| `simulateTransientError` | 4 attempts, then `NotifyFailure` and `OrderFlowFailed` after 5.2 s |
+| Alarm | `executions-failed` went to ALARM 16 s after the last failure and published to the topic |
+| Logs and traces | Execution events in the vended log group, one X-Ray trace per execution |
+
+- **Full jitter can mean almost no wait.** The three waits before the retries were 2.1 s, 0.02 s and 2.1 s. Do not rely on a minimum interval between attempts.
+- **The alarm also counts business rejections.** `OrderRejected` ends in `FAILED`, so `ExecutionsFailed` includes it even though the workflow sends no notification of its own. End that branch in a Succeed state if a rejection should not page anyone.
+- **Not tested**: the state machine timeout, a failure inside the Parallel state, and e-mail delivery.
 
 ## 🧪 Testing Strategy
 

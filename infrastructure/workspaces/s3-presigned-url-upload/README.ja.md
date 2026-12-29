@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-S3%20%7C%20API%20Gateway%20%7C%20Lambda%20%7C%20EventBridge%20%7C%20SQS-orange?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニット／スナップショット／cdk-nag テストと `cdk synth` で確認していますが、AWS アカウントへのデプロイはまだ行っていません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ファイルを API 経由（ブラウザ → API Gateway → Lambda → S3）でアップロードすると、すぐに上限に当たります。API Gateway のペイロードは 10 MB、Lambda の同期呼び出しのペイロードは 6 MB まで、しかも中継するバイト数の分だけ Lambda の実行時間を払います。一般的な解決策は、バックエンドが発行する短命の **署名付き（presigned）** リクエストで、ブラウザから **S3 に直接** アップロードさせることです。このパターンはその流れを、必要なガードレール（サーバーが決めるキー、サイズと Content-Type の条件、1 オリジンだけに CORS を許可したプライベートバケット、受け入れ前の非同期検証）付きで構築します。
 
@@ -189,7 +189,7 @@ args += ['-F', 'file=@sample.png', p['url']]
 subprocess.run(args)   # 204 = 保存された
 EOF
 
-# 3. 異常系: 別の Content-Type フィールドや maxUploadBytes を超えるファイル -> S3 が 403
+# 3. 異常系: 別の Content-Type フィールド -> 403、maxUploadBytes を超えるファイル -> 400（EntityTooLarge）
 # 4. 数秒後、オブジェクトが accepted/ 配下に移る
 aws s3 ls s3://<BucketName>/accepted/ --profile example-dev
 ```
@@ -204,6 +204,20 @@ Object.entries(fields).forEach(([k, v]) => form.append(k, v));
 form.append('file', file); // 最後のフィールドにする
 await fetch(url, { method: 'POST', body: form }); // 成功時は 204 No Content
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| `text/html` を指定したリクエスト | API が `400` を返す |
+| 正しい PNG | `204`。12秒以内に `accepted/` へ移動 |
+| 中身が HTML で `image/png` と申告 | S3 は `204`。その後 `validation=rejected` タグが付き、`uploads/` に残る |
+| `Content-Type` フィールドや `key` を変更 | `403 AccessDenied`（`Policy Condition failed`） |
+| `maxUploadBytes` を超えるファイル / 空ファイル | `400 EntityTooLarge` / `400 EntityTooSmall` |
+| 許可したオリジン / 別のオリジンからのプリフライト | `access-control-allow-origin` あり / なし |
+| フォームを 285 秒後 / 310 秒後に再利用 | `204` / `403 AccessDenied`（`Policy expired`） |
+
+- **未確認**: ライフサイクルルールによる拒否オブジェクトの削除、ルールの DLQ、実際のブラウザからのアップロード。
 
 ## 🧪 テスト
 

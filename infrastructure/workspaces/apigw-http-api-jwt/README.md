@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-API%20Gateway%20HTTP%20API%20%7C%20Cognito%20%7C%20Lambda%20%7C%20CloudWatch%20Logs-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and cdk-nag tests and by `cdk synth`; it has not been deployed to an AWS account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#observed-results).
 
 An HTTP API (API Gateway v2) is the cheaper, simpler API Gateway. It has no Cognito-specific authorizer: instead it has a **built-in JWT authorizer** that validates any OIDC token by issuer and audience and checks OAuth scopes per route, with no Lambda authorizer to write. This pattern puts it in front of two Lambda functions and wires it to a Cognito user pool built for a browser SPA.
 
@@ -128,7 +128,7 @@ Choose HTTP API for a Lambda/HTTP backend protected by OIDC tokens. Choose REST 
 | `throttle.rateLimit` / `burstLimit` | `50` / `100` | Default route throttling of the stage |
 | `logRetentionDays` | `14` | Retention of the access log group and the function log groups |
 
-## Deploy and test (manual, not yet run)
+## Deploy and test
 
 ```bash
 cd infrastructure/workspaces/apigw-http-api-jwt
@@ -165,10 +165,26 @@ TOKEN=$(curl -s -X POST "${HOSTED}/oauth2/token" -H 'Content-Type: application/x
   | jq -r .access_token)
 
 curl -i -H "Authorization: Bearer $TOKEN" "${API}items"                       # 200 (items.read)
-curl -i -H "Authorization: Bearer $TOKEN" -X POST -d '{"name":"x"}' "${API}items" # 403 (no items.write)
+curl -i -H "Authorization: Bearer $TOKEN" -X POST -H 'Content-Type: application/json' -d '{"name":"x"}' "${API}items" # 403 (no items.write)
 ```
 
 Request `items-api/items.write` in the authorize URL as well to get `201` on `POST /items`. Sending the ID token instead of the access token returns `403` on both scoped routes. Check the access log group `/aws/apigateway/<project>-<env>-http-api-jwt/access` for `authorizerError`.
+
+## Observed results
+
+| Test | Result |
+| --- | --- |
+| `GET /health` without a token | `200` |
+| `GET /items`: no token / malformed token / tampered signature | `401` each |
+| Preflight from the allowed origin / another origin | CORS headers returned / no CORS headers |
+| Read-scope access token | `GET /items` `200`, `POST /items` `403` |
+| Read and write scopes | `POST /items` `201` |
+| ID token instead of the access token | `403` |
+| `POST /items` with a body that is not JSON | `400` |
+
+- **The access log says why a token was rejected.** `authorizerError` was `missing: token not provided`, `invalid_token: crypto/rsa: verification error` and `insufficient_scope: expected scopes: [items-api/items.write]`.
+- **A body can arrive base64-encoded.** `curl -d` without a `Content-Type` header sends `application/x-www-form-urlencoded`. The HTTP API then sets `isBase64Encoded: true`, and a function that passes `body` straight to `json.loads` fails with `500`. The items function decodes it first.
+- **Not tested**: throttling, token expiry, MFA enrollment, and sign-in from a real SPA (the PKCE flow was scripted).
 
 ## Cost estimate (ap-northeast-1, rough, monthly)
 

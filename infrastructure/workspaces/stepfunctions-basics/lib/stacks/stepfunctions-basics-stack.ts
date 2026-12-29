@@ -95,7 +95,7 @@ export class StepFunctionsBasicsStack extends cdk.Stack {
         // ------------------------------------------------------------------ Data
         // One table, two item types: ORDER#<id>/META (order header) and ORDER#<id>/LINE#<sku> (order lines).
         this.table = new dynamodb.Table(this, 'OrdersTable', {
-            tableName: `${prefix}-orders`,
+            tableName: `${prefix}-order-flow-orders`,
             partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
             sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
             billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
