@@ -23,7 +23,7 @@ const maskAssets = (template: Template): unknown =>
  *
  * One snapshot per EIP mode. Detailed property assertions live in test/unit/.
  */
-describe.each<RegionalNatEipMode>(['auto', 'fixedEip', 'perAzEips'])(
+describe.each<RegionalNatEipMode>(['auto', 'perAzEips'])(
   'VpcRegionalNatGatewayStack Snapshot (%s)',
   (eipMode) => {
     const template = Template.fromStack(buildStack({ nat: { eipMode } }));
