@@ -61,6 +61,7 @@ mkdir -p parameters src
 cp -r ${PARENT_DIR}/templates/init-workspace/. ${workspacesDir}/
 
 mv lib/${workspaces_name}-stack.ts lib/stacks/
+mkdir -p test/unit
 mv test/${workspaces_name}.test.ts test/unit/
 
 # get Stack class name from the app file
