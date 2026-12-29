@@ -80,6 +80,8 @@ export class ReplicationSourceStack extends cdk.Stack {
             replicationRules: [
                 {
                     id: REPLICATION_RULE_ID,
+                    // CDK omits Priority when there is only one rule, but S3 rejects a rule without it (InvalidRequest).
+                    priority: 1,
                     destination: destinationBucket,
                     kmsKey: replicaKey,
                     // Objects encrypted with SSE-KMS are skipped unless this is enabled.

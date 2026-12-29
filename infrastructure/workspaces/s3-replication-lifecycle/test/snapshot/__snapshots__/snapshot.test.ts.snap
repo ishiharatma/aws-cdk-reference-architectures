@@ -1098,6 +1098,7 @@ exports[`S3ReplicationLifecycle Snapshot Source stack Complete CloudFormation te
                 "Prefix": "",
               },
               "Id": "replicate-all-to-dr",
+              "Priority": 1,
               "SourceSelectionCriteria": {
                 "SseKmsEncryptedObjects": {
                   "Status": "Enabled",

@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-CloudWatch%20%7C%20CloudWatch%20Logs%20%7C%20SNS%20%7C%20KMS%20%7C%20Lambda-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and cdk-nag tests and by `cdk synth`; it has not been deployed to an AWS account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 Most AWS services publish metrics to CloudWatch for free, but nothing tells you when they go wrong until you add alarms, and the alarm settings (period, evaluation periods, datapoints to alarm, missing data) decide whether you are woken up for nothing or not at all. This pattern builds one tiny Python Lambda function that publishes a custom metric and JSON logs, and puts on it every basic CloudWatch building block, one of each kind.
 
@@ -103,7 +103,7 @@ The function writes its own JSON lines (`print(json.dumps(...))`) and keeps Lamb
 
 ### 6. A heartbeat alarm: alarm on silence
 
-The `no-orders` alarm checks the custom metric `OrdersProcessed < 1` with `treatMissingData: breaching`. If the schedule is disabled or the function stops reporting, data stops and the alarm fires. This is the only alarm here that catches "nothing happens", which none of the error alarms can see.
+The `no-orders` alarm checks the custom metric `OrdersProcessed < 1` with `treatMissingData: breaching`. If the schedule is disabled or the function stops reporting, data stops and the alarm fires. This is the only alarm here that catches "nothing happens", which none of the error alarms can see. It is slow, though: CloudWatch also looks at data points older than the 15-minute window before it counts periods as missing, so ALARM came about 20 minutes after the traffic stopped.
 
 ### 7. Notify on ALARM **and** OK, through an encrypted topic
 
@@ -197,7 +197,7 @@ QID=$(aws logs start-query --log-group-name /aws/lambda/$FN \
   --query queryId --output text)
 sleep 5 && aws logs get-query-results --query-id $QID
 
-# 4. See the heartbeat alarm fire: stop the sample traffic, wait 10-15 minutes, then start it again
+# 4. See the heartbeat alarm fire: stop the sample traffic, wait about 20 minutes, then start it again
 aws events disable-rule --name <project>-dev-cw-sample-traffic
 aws events enable-rule  --name <project>-dev-cw-sample-traffic
 
@@ -206,6 +206,21 @@ aws cloudwatch set-alarm-state --alarm-name $FN-errors --state-value ALARM --sta
 ```
 
 Open the dashboard `<project>-dev-cw-basics` in the CloudWatch console.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Sample traffic | 60 extra invocations gave 10 failures at `sampleErrorPercent: 10` |
+| EMF metric and metric filter | `OrdersProcessed` (`Service=orders`) and `ErrorLogLines` appeared without any `PutMetricData` permission |
+| Saved query | Returned the ERROR lines with `level`, `message` and `orderId` |
+| `set-alarm-state` on `errors` | The alarm published to the encrypted topic |
+| Heartbeat alarm after the deployment | ALARM within a minute of being created, OK about 6 minutes later |
+| Heartbeat alarm after disabling the traffic rule | ALARM 20 minutes after the traffic stopped; published to the topic |
+| `duration-anomaly` | Still `INSUFFICIENT_DATA` after 28 minutes |
+
+- **The heartbeat alarm fires once on every new deployment.** It exists before the first data point, and missing data is breaching. Expect one ALARM and OK pair.
+- **Not tested**: the anomaly detection alarm (the model needs more history), `errors` and `error-rate` crossing their thresholds with real failures, and e-mail delivery.
 
 ## 🧪 Tests
 

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-S3%20%7C%20KMS%20%7C%20CloudWatch-orange?style=flat-square)
 
-> **synth 検証のみ（未デプロイ）。** `cdk synth`、ユニット／スナップショットテスト、cdk-nag（AwsSolutions）は通過していますが、このワークスペースはまだ実アカウントにデプロイしていません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 東京（ap-northeast-1）のバージョニング有効な S3 バケットから、大阪（ap-northeast-3）のバケットへ全オブジェクトを **S3 Replication Time Control (RTC)**、**レプリケーションメトリクス**、**削除マーカーのレプリケーション** 付きで複製します。両バケットはそれぞれ別のカスタマー管理キーで **SSE-KMS** 暗号化し、バケットごとの **ライフサイクルルール** で安価なストレージクラスへの移行と古いバージョンの削除を行い、2 つの **CloudWatch アラーム** でレプリケーションを監視します。
 
@@ -149,7 +149,7 @@ ap-northeast-1（Source スタック）                            ap-northeast-
 
 `bin/s3-replication-lifecycle.ts` では `isAutoDeleteObject = true` です（サンプルのため、destroy 時に両バケットと全バージョンを削除）。実データでは `false` にしてください。
 
-## 🚀 デプロイと動作確認（手動、このパターンでは未実施）
+## 🚀 デプロイと動作確認
 
 ```bash
 cd infrastructure/workspaces/s3-replication-lifecycle
@@ -178,6 +178,19 @@ aws s3api list-object-versions --bucket $DST --prefix hello.txt --region ap-nort
 npm test                 # ユニット + スナップショット + cdk-nag
 npx cdk synth '**' -c project=example -c env=dev
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| 小さいオブジェクトのレプリケーション | 23秒で `COMPLETED` |
+| レプリカ | `REPLICA`、大阪のキーによる `aws:kms`、S3 バケットキー有効 |
+| ソースでの `DELETE` | 24秒で削除マーカーがレプリカに届く。オブジェクトのバージョンは残る |
+| ソースでのバージョンの完全削除 | 40秒後もレプリカにバージョンが残っている |
+| スタックの削除 | 両リージョンのバケットが空になり、削除される |
+
+- **ルールが1つでも S3 は `Priority` を要求します。** CDK はルールが1つのときに省略するため、バケットの作成が `Priority must be specified for this version of Cross Region Replication configuration schema` で失敗します。ルールに `priority: 1` を設定しています。
+- **未確認**: ライフサイクルによる移行、Object Lock、2つのアラームの発報、大きいオブジェクトや大量のオブジェクトのレプリケーション。
 
 ## 💰 コスト概算（概算、月額、ap-northeast-1 / ap-northeast-3）
 

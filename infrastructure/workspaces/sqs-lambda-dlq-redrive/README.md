@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template passes the unit, snapshot and cdk-nag tests and `cdk synth`, but it has not been deployed to an AWS account. Treat the commands below as untested until you run them.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 "Put a queue in front of a Lambda function" is easy. Making it *reliable* is where most of the settings live: one bad message must not send a whole batch back to the queue, a message that can never succeed must leave the queue instead of looping until it expires, someone must be told when that happens, and once the bug is fixed the messages must go back without a script. This pattern wires all of that with an SQS standard queue, a Lambda event source mapping with partial batch responses, a dead-letter queue (DLQ), two alarms, and an IAM policy for the operator who redrives the DLQ.
 
@@ -134,6 +134,19 @@ aws sqs send-message --queue-url "$QUEUE_URL" --message-body '{"orderId": "o-2",
 aws logs tail /aws/lambda/<project>-dev-orders-consumer --follow
 aws sqs get-queue-attributes --queue-url <DeadLetterQueueUrl> --attribute-names ApproximateNumberOfMessages
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Batch of two good messages and one poison message | The good ones were processed once and deleted; only the poison one came back |
+| Poison message | Received 3 times, about 3 minutes apart, and in the DLQ about 9 minutes after the send |
+| `orders-dlq-not-empty` alarm | ALARM about 12 minutes after the redrive, once the message had failed three more times; published to the topic |
+| `orders-oldest-message-age` alarm | ALARM about 10 minutes after the send: one poison message is enough, so check the DLQ too before you suspect the consumer |
+| Redrive without `--destination-arn` | `COMPLETED`, 1 message moved back to the source queue within 15 s |
+
+- **A redrive resets the receive count.** The poison message came back with `ApproximateReceiveCount` 1 and was tried another three times. Fix the cause first, or it makes the same trip again.
+- **Not tested**: the SSE-KMS variant, throttling at `maxConcurrency`, a redrive with only the operator policy, and e-mail delivery.
 
 ## 🧪 Tests
 

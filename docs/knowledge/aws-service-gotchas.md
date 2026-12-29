@@ -306,6 +306,48 @@ through API Gateway). Confirmed with
 `aws dynamodb describe-table --query 'Table.GlobalSecondaryIndexes[].{s:IndexStatus,b:Backfilling}'`.
 Wait for `ACTIVE` before smoke-testing a new query path, or treat that error as retryable.
 
+## S3 replication: a single rule still needs `Priority`
+
+Found while deploy-verifying `s3-replication-lifecycle` (December 2026). CDK's `Bucket` leaves
+`Priority` out when `replicationRules` has one entry. `cdk synth`, the unit tests and cdk-nag all
+pass, but the bucket fails to create:
+
+```
+Priority must be specified for this version of Cross Region Replication configuration schema.
+(Service: S3, Status Code: 400) HandlerErrorCode: InvalidRequest
+```
+
+Set `priority: 1` on the rule. Seen with aws-cdk-lib 2.276.0, delete marker replication, RTC and SSE-KMS
+on one rule without a filter.
+
+## CDK `SnsTopic` target: adds an unconditional KMS statement for EventBridge
+
+With aws-cdk-lib 2.276.0, `targets.SnsTopic` on a topic with a customer managed key adds
+`kms:Decrypt` / `kms:GenerateDataKey*` for `events.amazonaws.com` to the key policy, without `Sid` or
+condition (`ops-notification-baseline`). A hand-written statement limited by `aws:SourceAccount` next
+to it therefore limits nothing. It also means that removing only your own statement does not break
+delivery: check the whole key policy before testing a failure path.
+
+## EventBridge Scheduler: permission errors skip the retry policy
+
+In `eventbridge-scheduler-basics`, a target role without `lambda:InvokeFunction` sent the event to
+the DLQ at once (`ERROR_CODE: AccessDeniedException`, `RETRY_ATTEMPTS: 0`), although the policy
+allowed two retries. The retry policy does not give you time to fix a permission; redrive from the
+DLQ instead. A one-time `at()` schedule also stays listed as `ENABLED` after it has fired.
+
+## Lambda on Kinesis: `retryAttempts` can be used up in two seconds
+
+In `kinesis-streams-lambda` (partial batch response, bisect, `retryAttempts: 3`) a poison record was
+retried and discarded within about 2 seconds: there was no noticeable backoff. A downstream outage
+longer than that discards good records too. Use a higher `retryAttempts` with `maxRecordAge` as the
+real limit when short outages must be ridden out.
+
+## SQS: a DLQ redrive resets `ApproximateReceiveCount`
+
+After `StartMessageMoveTask`, the message arrived in the source queue with a receive count of 1 and
+got the full `maxReceiveCount` again (`sqs-lambda-dlq-redrive`). A poison message redriven before the
+fix makes the whole trip to the DLQ again.
+
 ## Resource Explorer: `ListResources` is authorized by `resource-explorer-2:Search`
 
 Found while deploy-verifying `aws-environment-report` (ap-northeast-1, October 2026). A Lambda

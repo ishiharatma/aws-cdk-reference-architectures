@@ -4,9 +4,8 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-EventBridge_Scheduler-purple?style=flat-square)
-![Status](https://img.shields.io/badge/Status-synth--verified_only-orange?style=flat-square)
 
-> **Status: synth-verified only, not yet deployed.** The stack passes the unit, snapshot and cdk-nag tests and `cdk synth`, but it has not been deployed to an AWS account yet. Run the checks in [Deploy and verify](#-deploy-and-verify) before you rely on it.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 ## Introduction
 
@@ -173,7 +172,7 @@ npm run synth
 npm run stage:deploy:all
 ```
 
-Things to check after deploying (not done yet):
+Things to check after deploying:
 
 ```bash
 # The schedules and their time zone
@@ -191,6 +190,21 @@ aws lambda invoke --function-name ${PROJECT}-${ENV}-scheduled-job --invocation-t
 # wait for the next tick plus 5 minutes, then
 aws sqs receive-message --queue-url <DeadLetterQueueUrl> --message-attribute-names All
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Heartbeat | The function received `scheduledTime` with the context attribute replaced; the first run came right after the schedule was created |
+| One-time reminder at a local time | Arrived 12 s after the set time in `Asia/Tokyo` |
+| `stop-instances` on a tagged instance | The instance was stopped within about 30 s of the set time, without Lambda |
+| Function failure (`{"fail": true}`) | `job-failure` queue with `RetriesExhausted` after 3 attempts; the alarm published to the topic |
+| Heartbeat role without `lambda:InvokeFunction` | Schedule DLQ with `ERROR_CODE: AccessDeniedException` and `RETRY_ATTEMPTS: 0`; the alarm published to the topic |
+
+- **A permission error is not retried.** The event went to the DLQ at once, although the policy allows 2 retries.
+- **A finished one-time schedule stays `ENABLED`.** It was still listed after it had fired, because `ActionAfterCompletion` is `NONE`.
+- For this test the heartbeat ran every minute and the two optional schedules were turned on.
+- **Not tested**: the daily report at 09:00 and its flexible window, a stop request for an instance without the tag, and the `schedule-dlq-delivery-failed` alarm.
 
 ## 🧪 Tests
 
