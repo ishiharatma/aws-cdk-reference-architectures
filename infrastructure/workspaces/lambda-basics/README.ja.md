@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-Lambda%20%7C%20CloudWatch%20%7C%20SQS%20%7C%20SNS-orange?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニット／スナップショット／cdk-nag テストと `cdk synth` で確認していますが、AWS アカウントへのデプロイはまだ行っていません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 `new lambda.Function(...)` にプロパティを 3 つ渡すだけでも関数は動きます。ただしそのままでは、期限のないログ、どのロググループにも書けるロール、常に `$LATEST` を呼ぶ呼び出し元、2 回のリトライ後に消える非同期イベント、アラームなし、という状態になります。このパターンでは小さな Python 関数を 1 つ作り、誰かが依存する前に必要な設定を 1 つずつ足していきます。
 
@@ -191,6 +191,20 @@ aws logs tail /aws/lambda/$FN --since 15m
 ```
 
 手順 3 の後、`errors` アラーム、続いて `async-failures` アラームが ALARM になるはずです。
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| `live` エイリアスの呼び出し | `200`、バージョン `1` |
+| Function URL（署名なし / SigV4 署名あり） | `403` / `200` |
+| 非同期の失敗（`{"fail": true}`） | 0 秒、61 秒、172 秒に試行し、3回目の直後に失敗キューへ到達 |
+| 失敗レコード | `condition: RetriesExhausted`、`approximateInvokeCount: 3`、元のペイロードとエラー内容 |
+| `errors` アラーム | 最初の失敗から 51 秒で ALARM になり、トピックへ発行 |
+| `async-failures` アラーム | イベントがキューに届いてから 2分19秒で ALARM になり、トピックへ発行 |
+| ログ | アプリケーションの行はすべて `level` と `requestId` を持つ JSON |
+
+- **未確認**: スロットリングとそのアラーム、メールの到達。
 
 ## 🧪 テスト
 

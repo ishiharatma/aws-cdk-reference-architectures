@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-DynamoDB%20%7C%20Lambda%20%7C%20KMS-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The templates are checked by unit, snapshot and cdk-nag tests and by `cdk synth`. The pattern has not been deployed to a real AWS account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 ## Introduction
 
@@ -100,7 +100,7 @@ Choose a customer managed key when a policy requires control over the key (separ
 
 ### 6. On-demand by default, with a request-unit cap
 
-On-demand bills per request and needs no capacity planning, which suits new, small or spiky workloads. `maxReadRequestUnits` / `maxWriteRequestUnits` cap throughput so a bug or a load test cannot run up the bill (requests above the cap are throttled). Provisioned capacity (`billing.mode: 'provisioned'`, fixed reads and auto-scaled writes in this sample) is cheaper for steady, predictable traffic.
+On-demand bills per request and needs no capacity planning, which suits new, small or spiky workloads. `maxReadRequestUnits` / `maxWriteRequestUnits` cap throughput so a bug or a load test cannot run up the bill (requests above the cap are throttled). The caps here apply to the table, not to `GSI1`. Provisioned capacity (`billing.mode: 'provisioned'`, fixed reads and auto-scaled writes in this sample) is cheaper for steady, predictable traffic.
 
 ### 7. `grantReadWriteData()` vs a fine-grained policy
 
@@ -126,7 +126,7 @@ With a customer managed key, a hand-written DynamoDB statement is not enough: th
 | `grantMode` | `fineGrained` / `readWriteData` |
 | `logRetentionDays` | Function log retention |
 
-## 🚀 Deploy and try it (not yet done by the author)
+## 🚀 Deploy and try it
 
 ```bash
 cd infrastructure
@@ -149,6 +149,19 @@ aws lambda invoke --function-name $FN --cli-binary-format raw-in-base64-out \
 
 aws dynamodb describe-continuous-backups --table-name example-dev-orders --profile $PROJECT-$ENV
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| `putOrder` ×2, `listCustomerOrders` | Both orders returned, newest first |
+| `listOrdersByStatus` (`PENDING`) | Only the pending order, with the projected attributes only (no `status`, `createdAt`, `entityType`) |
+| Expired item still in the table | A raw `Query` returned 3 items, `listCustomerOrders` returned only the 2 live ones |
+| Table settings | PITR `ENABLED` with 7 days, TTL on `expiresAt`, Contributor Insights `ENABLED`, on-demand caps 100 / 100 |
+| Function role (IAM policy simulation) | `PutItem` and `Query` allowed; `Scan` and `DeleteItem` denied |
+
+- **The on-demand caps cover the table only.** `describe-table` shows no cap on `GSI1`. Set one on the index as well if queries against it can run up the bill.
+- **Not tested**: deletion by TTL itself, a point-in-time restore, throttling at the cap, and the provisioned mode.
 
 ## 🧪 Tests
 

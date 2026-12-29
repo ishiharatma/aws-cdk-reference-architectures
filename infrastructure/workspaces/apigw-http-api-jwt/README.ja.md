@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-API%20Gateway%20HTTP%20API%20%7C%20Cognito%20%7C%20Lambda%20%7C%20CloudWatch%20Logs-orange?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニット／スナップショット／cdk-nag テストと `cdk synth` で確認していますが、AWS アカウントへのデプロイはまだ行っていません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#実測結果)にまとめました。
 
 HTTP API（API Gateway v2）は、より安くシンプルな API Gateway です。Cognito 専用のオーソライザーはありませんが、代わりに**組み込みの JWT オーソライザー**があり、任意の OIDC トークンを発行者（issuer）とオーディエンスで検証し、ルートごとに OAuth スコープを確認します。Lambda オーソライザーを書く必要はありません。このパターンでは、2 つの Lambda 関数の前に HTTP API を置き、ブラウザ SPA 向けに構成した Cognito ユーザープールと接続します。
 
@@ -128,7 +128,7 @@ OIDC トークンで保護する Lambda/HTTP バックエンドなら HTTP API �
 | `throttle.rateLimit` / `burstLimit` | `50` / `100` | ステージのデフォルトルートのスロットリング |
 | `logRetentionDays` | `14` | アクセスロググループと関数ロググループの保持期間 |
 
-## デプロイとテスト（手動、未実施）
+## デプロイとテスト
 
 ```bash
 cd infrastructure/workspaces/apigw-http-api-jwt
@@ -165,10 +165,26 @@ TOKEN=$(curl -s -X POST "${HOSTED}/oauth2/token" -H 'Content-Type: application/x
   | jq -r .access_token)
 
 curl -i -H "Authorization: Bearer $TOKEN" "${API}items"                       # 200（items.read）
-curl -i -H "Authorization: Bearer $TOKEN" -X POST -d '{"name":"x"}' "${API}items" # 403（items.write なし）
+curl -i -H "Authorization: Bearer $TOKEN" -X POST -H 'Content-Type: application/json' -d '{"name":"x"}' "${API}items" # 403（items.write なし）
 ```
 
 authorize URL で `items-api/items.write` も要求すると `POST /items` が `201` になります。アクセストークンの代わりに ID トークンを送ると、スコープ付きの両ルートで `403` になります。拒否理由はアクセスロググループ `/aws/apigateway/<project>-<env>-http-api-jwt/access` の `authorizerError` で確認できます。
+
+## 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| トークンなしの `GET /health` | `200` |
+| `GET /items`: トークンなし / 形式不正 / 署名を改ざん | いずれも `401` |
+| 許可したオリジン / 別のオリジンからのプリフライト | CORS ヘッダーあり / CORS ヘッダーなし |
+| 読み取りスコープのアクセストークン | `GET /items` は `200`、`POST /items` は `403` |
+| 読み取りと書き込みのスコープ | `POST /items` は `201` |
+| アクセストークンの代わりに ID トークン | `403` |
+| JSON ではない本文の `POST /items` | `400` |
+
+- **トークンが拒否された理由はアクセスログで分かります。** `authorizerError` には `missing: token not provided`、`invalid_token: crypto/rsa: verification error`、`insufficient_scope: expected scopes: [items-api/items.write]` が記録されました。
+- **本文は base64 で届くことがあります。** `Content-Type` ヘッダーなしの `curl -d` は `application/x-www-form-urlencoded` で送信します。このとき HTTP API は `isBase64Encoded: true` を付けるため、`body` をそのまま `json.loads` に渡す関数は `500` になります。items 関数は先にデコードします。
+- **未確認**: スロットリング、トークンの期限切れ、MFA の登録、実際の SPA からのサインイン（PKCE フローはスクリプトで実行）。
 
 ## コスト概算（ap-northeast-1、月額の目安）
 

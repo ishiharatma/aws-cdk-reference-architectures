@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-DynamoDB%20%7C%20Lambda%20%7C%20KMS-orange?style=flat-square)
 
-> **synth までの検証のみで、まだデプロイしていません。** テンプレートはユニットテスト・スナップショットテスト・cdk-nag テストと `cdk synth` で確認していますが、実際の AWS アカウントへのデプロイは未実施です。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ## はじめに
 
@@ -100,7 +100,7 @@ DynamoDB のテーブルはすべて保管時に暗号化されます。選ぶ�
 
 ### 6. 既定はオンデマンド、リクエストユニットの上限付き
 
-オンデマンドはリクエスト単位の課金でキャパシティ計画が不要なため、新規・小規模・スパイクのあるワークロードに向きます。`maxReadRequestUnits` / `maxWriteRequestUnits` でスループットに上限を設けると、バグや負荷試験で料金が膨らむのを防げます（上限を超えたリクエストはスロットリングされます）。安定して予測できるトラフィックにはプロビジョンド（`billing.mode: 'provisioned'`、このサンプルでは読み取り固定・書き込みオートスケーリング）の方が安くなります。
+オンデマンドはリクエスト単位の課金でキャパシティ計画が不要なため、新規・小規模・スパイクのあるワークロードに向きます。`maxReadRequestUnits` / `maxWriteRequestUnits` でスループットに上限を設けると、バグや負荷試験で料金が膨らむのを防げます（上限を超えたリクエストはスロットリングされます）。ここで設定する上限はテーブル本体のもので、`GSI1` には適用されません。安定して予測できるトラフィックにはプロビジョンド（`billing.mode: 'provisioned'`、このサンプルでは読み取り固定・書き込みオートスケーリング）の方が安くなります。
 
 ### 7. `grantReadWriteData()` と最小権限ポリシー
 
@@ -126,7 +126,7 @@ DynamoDB のテーブルはすべて保管時に暗号化されます。選ぶ�
 | `grantMode` | `fineGrained` / `readWriteData` |
 | `logRetentionDays` | 関数のログ保持期間 |
 
-## 🚀 デプロイと動作確認（作者は未実施）
+## 🚀 デプロイと動作確認
 
 ```bash
 cd infrastructure
@@ -149,6 +149,19 @@ aws lambda invoke --function-name $FN --cli-binary-format raw-in-base64-out \
 
 aws dynamodb describe-continuous-backups --table-name example-dev-orders --profile $PROJECT-$ENV
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| `putOrder` ×2、`listCustomerOrders` | 2件とも新しい順で返る |
+| `listOrdersByStatus`（`PENDING`） | `PENDING` の注文だけが、射影した属性だけで返る（`status`、`createdAt`、`entityType` は含まれない） |
+| 期限切れでまだ残っている項目 | 素の `Query` は3件、`listCustomerOrders` は有効な2件だけを返す |
+| テーブルの設定 | PITR `ENABLED`（7日）、`expiresAt` の TTL、Contributor Insights `ENABLED`、オンデマンドの上限 100 / 100 |
+| 関数のロール（IAM ポリシーシミュレーション） | `PutItem` と `Query` は許可、`Scan` と `DeleteItem` は拒否 |
+
+- **オンデマンドの上限はテーブル本体だけに効きます。** `describe-table` では `GSI1` に上限がありません。インデックスへのクエリで料金が膨らむ可能性があるなら、インデックスにも上限を設定してください。
+- **未確認**: TTL による実際の削除、ポイントインタイムリカバリからの復元、上限到達時のスロットリング、プロビジョンドモード。
 
 ## 🧪 テスト
 

@@ -24,6 +24,18 @@ the user is fully authenticated. Interactive users therefore need the hosted-UI 
 A machine token (`notes/read` only) calling a method that requires `notes/write` returned `401`.
 Reserve `403` for checks your Lambda performs itself.
 
+HTTP APIs differ: the JWT authorizer returns `403` for a valid token without the route's scope,
+and also for an ID token on a scoped route (seen in `apigw-http-api-jwt`, December 2026).
+Missing, malformed or tampered tokens are `401`. Log `$context.authorizer.error` in the access
+log to see the reason, e.g. `insufficient_scope: expected scopes: [items-api/items.write]`.
+
+## HTTP API: `curl -d` without a content type reaches Lambda base64-encoded
+
+`curl -d '{"name":"x"}'` sends `application/x-www-form-urlencoded`. An HTTP API passes that body
+to Lambda base64-encoded with `isBase64Encoded: true`, so `json.loads(event["body"])` raises
+`JSONDecodeError` and the client gets a `500`. With `Content-Type: application/json` the body is
+plain text. Decode when `isBase64Encoded` is true, and turn a parse error into a `400`.
+
 ## `cognito:groups` is a flattened string in REST API proxy events
 
 `event.requestContext.authorizer.claims['cognito:groups']` is `admin` or `[admin member]` — a

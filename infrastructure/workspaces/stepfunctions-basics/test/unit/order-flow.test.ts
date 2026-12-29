@@ -112,7 +112,7 @@ describe('Supporting resources', () => {
 
     test('orders table is on-demand with PITR and a pk/sk key', () => {
         template.hasResourceProperties('AWS::DynamoDB::Table', {
-            TableName: 'example-test-orders',
+            TableName: 'example-test-order-flow-orders',
             BillingMode: 'PAY_PER_REQUEST',
             KeySchema: [
                 { AttributeName: 'pk', KeyType: 'HASH' },

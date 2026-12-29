@@ -369,3 +369,19 @@ summaries) will present the samples as real incidents. One `CreateSampleFindings
   `arn:aws:ecr:<region>:<acct>:repository/<repo>/sha256:<digest>` for an ECR image and
   `arn:aws:lambda:<region>:<acct>:function:<name>:$LATEST` for Lambda. Strip the digest / the
   qualifier to match the Config ARN of the repository / function.
+
+## SNS: a non-JSON body on a `MessageBody` filter goes to the subscription DLQ
+
+Found while deploy-verifying `sns-sqs-fanout-filter` (December 2026). A subscription with
+`FilterPolicyScope: MessageBody` does not quietly filter out a message whose body is not JSON.
+SNS moves it to the subscription's DLQ (`RedrivePolicy`); subscriptions with an attribute
+filter or no filter receive the same message normally. Reproduced with two messages.
+
+- Metrics: `NumberOfNotificationsFilteredOut-InvalidMessageBody` and
+  `NumberOfNotificationsRedrivenToDlq` go up, `NumberOfNotificationsFailed` stays at 0. An alarm
+  on `NumberOfNotificationsFailed` misses it; alarm on the depth of the subscription DLQ.
+- With raw message delivery, the message in the subscription DLQ has only the original body and
+  message attributes. Nothing names the subscription, so a DLQ shared by several subscriptions
+  cannot tell you which one failed.
+- When checking such a queue by hand, every `receive-message` counts toward `maxReceiveCount`,
+  even with `--visibility-timeout 0`. Peeking a few times moves the messages to the queue's DLQ.

@@ -508,7 +508,7 @@ exports[`StepFunctionsBasicsStack Snapshot Complete CloudFormation template snap
         "SSESpecification": {
           "SSEEnabled": true,
         },
-        "TableName": "example-test-orders",
+        "TableName": "example-test-order-flow-orders",
       },
       "Type": "AWS::DynamoDB::Table",
       "UpdateReplacePolicy": "Delete",

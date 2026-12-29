@@ -66,6 +66,14 @@ describe('ApigwHttpApiJwtStack', () => {
         });
     });
 
+    describe('Items function', () => {
+        test('decodes base64 bodies: HTTP API encodes them when the content type is not textual', () => {
+            template.hasResourceProperties('AWS::Lambda::Function', {
+                Code: { ZipFile: Match.stringLikeRegexp('isBase64Encoded[\\s\\S]*b64decode') },
+            });
+        });
+    });
+
     describe('Routes', () => {
         test('exactly three routes, no explicit OPTIONS route (CORS preflight is answered by the API)', () => {
             template.resourceCountIs('AWS::ApiGatewayV2::Route', 3);

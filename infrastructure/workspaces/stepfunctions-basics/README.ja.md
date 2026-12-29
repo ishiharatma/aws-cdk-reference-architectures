@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
 > [!NOTE]
-> **synth までの検証のみで、まだデプロイしていません。** 型チェック、ユニット／スナップショットテスト、cdk-nag（AwsSolutions）、`cdk synth` で確認しています。実際の AWS アカウントへのデプロイは未実施です。利用する前に、検証用アカウントで下記の手動テストを実行してください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 小さな注文フローを AWS Step Functions の **Standard** ワークフローとして、CDK と **JSONata** クエリ言語で実装したパターンです。日常的に使うステートタイプ（Pass、Task、Choice、Parallel、Map、Wait、Succeed、Fail）を一通り使い、**Lambda を使わずに** DynamoDB を呼ぶ 2 つの方法を並べて示します。Retry（指数バックオフ＋ジッター）と Catch（SNS への失敗通知）は、本来置くべき場所に置いています。実行履歴は CloudWatch Logs に出力し、X-Ray でトレースし、実行失敗でアラームを発報します。
 
@@ -15,6 +15,7 @@
 - [設計判断](#-設計判断)
 - [パラメータ](#️-パラメータ)
 - [デプロイと手動テスト](#-デプロイと手動テスト)
+- [実測結果](#-実測結果)
 - [テスト戦略](#-テスト戦略)
 - [コスト試算](#-コスト試算)
 - [クリーンアップ](#-クリーンアップ)
@@ -39,7 +40,7 @@ StartExecution（CLI / コンソール / EventBridge / API Gateway など）
 │   │ valid = true                                                    │                                       │
 │   ▼                                                                 │                                       │
 │ PersistOrder (Parallel)  Catch: States.ALL ─────────────────────────┤                                       │
-│   ├─ SaveOrderHeader (Task: dynamodb:putItem, 最適化統合) ──► DynamoDB <project>-<env>-orders ORDER#id/META │
+│   ├─ SaveOrderHeader (Task: dynamodb:putItem, 最適化統合) ──► DynamoDB <project>-<env>-order-flow-orders ORDER#id/META │
 │   └─ SaveOrderLines (items を Map, MaxConcurrency 5)                                                        │
 │        └─ PutOrderLine (Task: aws-sdk:dynamodb:putItem) ──► DynamoDB  ORDER#id/LINE#sku                     │
 │   ▼                                                                 ▼                                       │
@@ -59,7 +60,7 @@ CloudWatch Logs                       AWS X-Ray        アラーム: ExecutionsF
 |---|---|
 | ステートマシン（Standard, JSONata） | 注文フロー本体。タイムアウト 5 分、X-Ray トレース有効、CloudWatch Logs へログ出力 |
 | Lambda `validate-order`（Python, インライン） | 注文をチェックし合計金額を計算。業務エラーは `valid: false` で返し、再試行すべき技術的エラーだけ `TransientValidationError` を送出 |
-| DynamoDB `orders`（オンデマンド, PITR） | シングルテーブル。注文ヘッダー（`ORDER#<id>` / `META`）と明細（`ORDER#<id>` / `LINE#<sku>`） |
+| DynamoDB `order-flow-orders`（オンデマンド, PITR） | シングルテーブル。注文ヘッダー（`ORDER#<id>` / `META`）と明細（`ORDER#<id>` / `LINE#<sku>`） |
 | SNS トピック（KMS カスタマーマネージドキー） | ワークフローとアラームからの失敗通知。メール購読は任意 |
 | CloudWatch アラーム | 5 分間で `ExecutionsFailed + ExecutionsTimedOut + ExecutionsAborted >= 1`。ALARM と OK の両方をトピックへ通知 |
 
@@ -186,11 +187,26 @@ aws stepfunctions start-execution --state-machine-arn "$SM_ARN" --input '{
 
 # 結果と書き込まれたアイテムを確認
 aws stepfunctions describe-execution --execution-arn <executionArn> --query '{status:status,output:output}'
-aws dynamodb query --table-name example-dev-orders \
+aws dynamodb query --table-name example-dev-order-flow-orders \
   --key-condition-expression 'pk = :pk' --expression-attribute-values '{":pk":{"S":"ORDER#o-1001"}}'
 ```
 
 コンソールで実行の **グラフビュー** と **イベント** を開くと、再試行（ジッターで揺らいだ待機時間）と変数を確認できます。X-Ray のトレースマップではエンドツーエンドのトレースを確認できます。
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| 正しい注文 | 10.6 秒で `SUCCEEDED`（うち 10 秒は Wait ステート）。出力は `{"orderId":"o-1001","status":"ACCEPTED","total":2200}` |
+| 書き込まれた項目 | `META` 1件と `LINE#` 2件 |
+| 明細のない注文 | 0.2 秒で `OrderRejected` の `FAILED`。書き込みも `NotifyFailure` もなし |
+| `simulateTransientError` | 4回試行した後、5.2 秒で `NotifyFailure` を経て `OrderFlowFailed` |
+| アラーム | 最後の失敗から 16 秒後に `executions-failed` が ALARM になり、トピックへ発行 |
+| ログとトレース | 実行イベントが vended ロググループに出力され、実行ごとに X-Ray トレースが1つできる |
+
+- **フルジッターでは待ち時間がほぼゼロになることがあります。** 再試行前の待ち時間は 2.1 秒、0.02 秒、2.1 秒でした。試行の間隔に下限があると考えないでください。
+- **アラームは業務上の却下も数えます。** `OrderRejected` は `FAILED` で終わるため、ワークフロー自身は通知しなくても `ExecutionsFailed` に含まれます。却下で呼び出したくない場合は、この分岐を Succeed ステートで終わらせてください。
+- **未確認**: ステートマシンのタイムアウト、Parallel ステート内での失敗、メールの到達。
 
 ## 🧪 テスト戦略
 

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-KMS%20%7C%20Secrets%20Manager%20%7C%20Parameter%20Store%20%7C%20Lambda-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template passes the unit, snapshot and cdk-nag tests and `cdk synth`, but it has not been deployed to an AWS account yet. Check the behavior in your own account before you rely on it.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 Every application has values that must not be in Git (passwords, API tokens) and values that are just configuration (log level, feature flags). This pattern puts each kind where it belongs and shows how a Lambda function reads them with the least privilege:
 
@@ -157,7 +157,7 @@ This is a rough estimate. Check the current prices on the AWS pricing pages.
 - Node.js 24, AWS CDK CLI, an AWS CLI profile named `<project>-<env>`
 - A bootstrapped account/Region (`npm run bootstrap`)
 
-## 🚀 Deploy (manual, not yet verified by the author)
+## 🚀 Deploy
 
 ```bash
 cd infrastructure
@@ -177,6 +177,19 @@ aws lambda invoke --function-name example-dev-config-reader --profile example-de
 # The secret value, only if you really need to see it
 aws secretsmanager get-secret-value --secret-id example-dev/app/credentials --profile example-dev --query SecretString
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Invoke `config-reader` | Returned `source: sdk`, the two key names, `passwordLength: 32` and both parameter values |
+| Second invocation (cache hit) | 1.74 ms, against 280 ms for the first one (plus 425 ms init) |
+| Function logs | Only `configuration loaded` and the platform lines; no secret value |
+| Key rotation | Enabled, 365 days |
+| Parameter tiers | `log-level` Standard, `feature-flags` Advanced |
+| Secret encryption | `describe-secret` shows the customer managed key |
+
+- **Not tested**: the Lambda extension layer variant, the SecureString import, and an actual key rotation.
 
 ## 🧪 Tests
 

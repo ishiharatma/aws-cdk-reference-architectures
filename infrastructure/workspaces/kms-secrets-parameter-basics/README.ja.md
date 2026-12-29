@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-KMS%20%7C%20Secrets%20Manager%20%7C%20Parameter%20Store%20%7C%20Lambda-orange?style=flat-square)
 
-> **synth までの検証のみで、まだデプロイしていません。** ユニットテスト・スナップショットテスト・cdk-nag と `cdk synth` は通っていますが、AWS アカウントへのデプロイは未実施です。利用前にご自身のアカウントで動作を確認してください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 アプリケーションには、Git に入れてはいけない値（パスワード、API トークン）と、単なる設定値（ログレベル、フィーチャーフラグ）があります。このパターンはそれぞれを適切な場所に置き、Lambda 関数が最小権限で読み出す方法を示します。
 
@@ -157,7 +157,7 @@ Using a SecretValue here risks exposing your secret. ...
 - Node.js 24、AWS CDK CLI、`<project>-<env>` という名前の AWS CLI プロファイル
 - ブートストラップ済みのアカウント/リージョン（`npm run bootstrap`）
 
-## 🚀 デプロイ（手動。作者は未検証）
+## 🚀 デプロイ
 
 ```bash
 cd infrastructure
@@ -177,6 +177,19 @@ aws lambda invoke --function-name example-dev-config-reader --profile example-de
 # 本当に必要なときだけシークレットの値を確認
 aws secretsmanager get-secret-value --secret-id example-dev/app/credentials --profile example-dev --query SecretString
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| `config-reader` の呼び出し | `source: sdk`、2つのキー名、`passwordLength: 32`、2つのパラメータの値が返る |
+| 2回目の呼び出し（キャッシュヒット） | 1.74 ms（1回目は 280 ms、別に初期化 425 ms） |
+| 関数のログ | `configuration loaded` とプラットフォームの行だけで、シークレットの値は出ない |
+| キーのローテーション | 有効、365日 |
+| パラメータの階層 | `log-level` は Standard、`feature-flags` は Advanced |
+| シークレットの暗号化 | `describe-secret` でカスタマーマネージドキーを確認 |
+
+- **未確認**: Lambda 拡張レイヤーを使う構成、SecureString の取り込み、キーが実際にローテーションされた後の動作。
 
 ## 🧪 テスト
 

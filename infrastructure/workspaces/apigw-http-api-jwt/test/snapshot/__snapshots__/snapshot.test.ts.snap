@@ -513,6 +513,7 @@ def handler(event, context):
         ],
         "Code": {
           "ZipFile": "
+import base64
 import json
 import logging
 
@@ -524,9 +525,16 @@ def handler(event, context):
     route = event["routeKey"]
     logger.info(json.dumps({"route": route, "sub": claims.get("sub"), "scope": claims.get("scope")}))
     if route == "POST /items":
-        body = json.loads(event.get("body") or "{}")
-        result = {"created": body, "owner": claims.get("sub")}
-        status = 201
+        raw = event.get("body") or "{}"
+        try:
+            # HTTP API base64-encodes the body when the content type is not textual (for example a form post).
+            if event.get("isBase64Encoded"):
+                raw = base64.b64decode(raw).decode("utf-8")
+            result = {"created": json.loads(raw), "owner": claims.get("sub")}
+            status = 201
+        except ValueError:
+            result = {"message": "The request body must be valid JSON"}
+            status = 400
     else:
         result = {"items": [{"id": "1", "name": "sample"}], "owner": claims.get("sub")}
         status = 200

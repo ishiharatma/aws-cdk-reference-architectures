@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template passes the unit, snapshot and cdk-nag tests and `cdk synth`, but it has not been deployed to an AWS account. Treat the commands below as untested until you run them.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 A producer publishes an order event once; several teams need it, each only some of the events, each at its own pace. The classic answer is SNS → SQS fan-out: one topic, one queue per consumer, and a **subscription filter policy** on each subscription so a queue only receives what its consumer cares about. This pattern builds that with encryption end to end, raw message delivery, two kinds of dead-letter queue, and alarms for the failures that are otherwise silent. A FIFO variant (topic + every queue FIFO) is one parameter away.
 
@@ -59,7 +59,7 @@ Both route one event to many targets. Choose **SNS → SQS** when you need very 
 ### 2. Filter policy scope: message attributes or message body
 
 - **`MessageAttributes` (default)**: the producer must set message attributes (`eventType` here). Cheap to evaluate, and it keeps routing metadata outside the payload. Here a **prefix match** (`{"prefix": "order."}`) accepts `order.created`, `order.cancelled`, ... without listing them.
-- **`MessageBody`** (`filterPolicyWithMessageBody` in CDK): the filter runs on the JSON payload, so producers do not have to duplicate fields as attributes. Here a **numeric match** (`{"numeric": [">=", 100000]}`) and an exact match on `currency`. The body must be valid JSON for the policy to match.
+- **`MessageBody`** (`filterPolicyWithMessageBody` in CDK): the filter runs on the JSON payload, so producers do not have to duplicate fields as attributes. Here a **numeric match** (`{"numeric": [">=", 100000]}`) and an exact match on `currency`. A body that is not valid JSON is not filtered out quietly: SNS sends it to the subscription DLQ.
 - One subscription has one scope; it cannot mix the two. The keys in one policy are ANDed, the values of one key are ORed.
 - Filtering is free on the SNS side and saves the consumer from receiving, paying for and discarding events it does not need. A message that matches no subscription is simply not delivered (it is not an error).
 
@@ -67,10 +67,10 @@ Both route one event to many targets. Choose **SNS → SQS** when you need very 
 
 | DLQ | Configured on | Catches |
 | --- | --- | --- |
-| **Subscription DLQ** | SNS subscription `RedrivePolicy` | SNS could not deliver to the queue: queue deleted, queue policy or key policy wrong, KMS key disabled. Client-side errors are not retried by SNS, so without this DLQ the message is lost |
+| **Subscription DLQ** | SNS subscription `RedrivePolicy` | SNS could not deliver to the queue: queue deleted, queue policy or key policy wrong, KMS key disabled. Also a body that is not JSON on a subscription with a `MessageBody` filter. Client-side errors are not retried by SNS, so without this DLQ the message is lost |
 | **Queue DLQ** | SQS queue `RedrivePolicy` | The message reached the queue but its consumer failed `maxReceiveCount` times |
 
-One subscription DLQ is shared by the three subscriptions (the queue policy allows only this topic). Its messages are SNS-formatted, with the original message and the subscription ARN in attributes, so you can tell which subscription failed. With a FIFO topic, the subscription DLQ must also be a FIFO queue — the stack makes every queue FIFO for that reason.
+One subscription DLQ is shared by the three subscriptions (the queue policy allows only this topic). Because raw delivery is on, its messages hold only the original body and attributes, not the subscription that failed; use one DLQ per subscription if you need to tell them apart. With a FIFO topic, the subscription DLQ must also be a FIFO queue — the stack makes every queue FIFO for that reason.
 
 ### 4. Raw message delivery
 
@@ -139,6 +139,23 @@ done
 ```
 
 (The orders consumer deletes its messages, so the orders queue stays near 0; check its log group `/aws/lambda/<project>-dev-orders-consumer` instead.) For a FIFO topic add `--message-group-id <id>` to each publish.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| `order.created`, 1,200 JPY | orders and audit |
+| `payment.captured`, 250,000 USD | high-value and audit |
+| No attributes, `{"note":"hello"}` | audit only |
+| Raw delivery | The SQS body is the published message; `eventType` arrives as an SQS message attribute |
+| Body that is not JSON (`not json`, `order.broken`) | orders and audit received it; the high-value subscription sent it to the **subscription DLQ** |
+| The same message in the orders queue | The consumer failed 3 times, 180 s apart; in `orders-dlq` about 9 minutes after the publish |
+| `SubscriptionDlqDepth` alarm | ALARM about 2 minutes after the publish; published to the alarm topic |
+
+- **A `MessageBody` filter does not silently drop a body that is not JSON.** The message goes to the subscription DLQ and counts in `NumberOfNotificationsFilteredOut-InvalidMessageBody` and `NumberOfNotificationsRedrivenToDlq`, while `NumberOfNotificationsFailed` stays at 0. The DLQ depth alarm is what catches it. Without a redrive policy there would be no copy to inspect.
+- **With raw delivery, the subscription DLQ does not say which subscription failed.** The message holds only the original body and attributes. Use one DLQ per subscription if you need to know.
+- **Reading a queue by hand uses up receives.** Each `receive-message` counts toward `maxReceiveCount` (3), so peeking a few times at the high-value or audit queue moves its messages to their DLQs and raises the alarms.
+- **Not tested**: the FIFO variant, a delivery failure caused by a queue or key policy, and e-mail delivery.
 
 ## 🧪 Tests
 

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-S3%20%7C%20API%20Gateway%20%7C%20Lambda%20%7C%20EventBridge%20%7C%20SQS-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and cdk-nag tests and by `cdk synth`; it has not been deployed to an AWS account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 Uploading files through an API (browser → API Gateway → Lambda → S3) hits hard limits quickly: API Gateway payloads are capped at 10 MB, Lambda synchronous payloads at 6 MB, and you pay Lambda time for every byte you relay. The usual answer is to let the browser upload **directly to S3** with a short-lived **presigned** request issued by your backend. This pattern builds that flow with the guard rails it needs: a server-chosen key, size and content-type conditions, a private bucket with CORS for one origin, and an asynchronous validation step before a file is treated as accepted.
 
@@ -189,7 +189,7 @@ args += ['-F', 'file=@sample.png', p['url']]
 subprocess.run(args)   # 204 = stored
 EOF
 
-# 3. Negative tests: a different Content-Type field or a file over maxUploadBytes -> 403 from S3
+# 3. Negative tests: a different Content-Type field -> 403, a file over maxUploadBytes -> 400 (EntityTooLarge)
 # 4. A few seconds later the object is under accepted/
 aws s3 ls s3://<BucketName>/accepted/ --profile example-dev
 ```
@@ -204,6 +204,20 @@ Object.entries(fields).forEach(([k, v]) => form.append(k, v));
 form.append('file', file); // must be the last field
 await fetch(url, { method: 'POST', body: form }); // 204 No Content on success
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Request with `text/html` | `400` from the API |
+| Valid PNG | `204`; moved to `accepted/` within 12 seconds |
+| HTML content declared as `image/png` | `204` from S3, then tagged `validation=rejected` and left under `uploads/` |
+| Different `Content-Type` field, different `key` | `403 AccessDenied` (`Policy Condition failed`) |
+| File over `maxUploadBytes` / empty file | `400 EntityTooLarge` / `400 EntityTooSmall` |
+| Preflight from the allowed origin / another origin | `access-control-allow-origin` returned / not returned |
+| Form reused after 285 s / 310 s | `204` / `403 AccessDenied` (`Policy expired`) |
+
+- **Not tested**: deletion of rejected objects by the lifecycle rule, the rule DLQ, and an upload from a real browser.
 
 ## 🧪 Tests
 
