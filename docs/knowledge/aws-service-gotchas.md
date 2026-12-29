@@ -385,3 +385,9 @@ filter or no filter receive the same message normally. Reproduced with two messa
   cannot tell you which one failed.
 - When checking such a queue by hand, every `receive-message` counts toward `maxReceiveCount`,
   even with `--visibility-timeout 0`. Peeking a few times moves the messages to the queue's DLQ.
+
+## DynamoDB: the on-demand cap on a table does not cover its GSIs
+
+`maxReadRequestUnits` / `maxWriteRequestUnits` on a CDK `TableV2` set the cap of the table only.
+In `dynamodb-basics` (December 2026), `describe-table` returned `OnDemandThroughput` of 100 / 100
+for the table and none for `GSI1`. If the cap is there to limit cost, set one on each index too.
