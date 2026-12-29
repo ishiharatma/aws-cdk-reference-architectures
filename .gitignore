@@ -2,13 +2,15 @@
 _draft*
 .draft/
 
-# Agent
-.agent/
+# Agent (rules are tracked; plugins and skills stay local)
+.agent/*
+!.agent/AGENT.md
+!.agent/reference/
 
 # skills (local dev tool, not project code)
 .claude/skills/
-.claude/CLAUDE.md
 .claude/**
+!.claude/CLAUDE.md
 !.claude/settings.json
 !.claude/hooks/
 !.claude/hooks/**
@@ -27,7 +29,9 @@ _draft*
 
 # github
 .github/copilot-instructions.md
-.github/instructions/
+.github/instructions/*
+!.github/instructions/readme-template.md
+!.github/instructions/readme-template-ja.md
 .github/skills/
 
 # Project context (local development reference only)
