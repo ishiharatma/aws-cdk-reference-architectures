@@ -91,7 +91,7 @@
 **決定**: `AmplifyDeployHandler` が zip への短命な HTTPS GET URL に署名し、`StartDeployment` に渡します。
 
 **根拠**:
-- ✅ `s3://` の URL をそのまま渡すと、`amplify.amazonaws.com` に読み取りを許可するバケットポリシーが要る([Amplify の公式ガイド](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-sdks.html))。zip は共有の CDK ブートストラップバケットにあり、このスタックの持ち物ではない。`websiteAsset.bucket` はインポートされた `IBucket` なので、`addToResourcePolicy` を呼んでも何も起きない
+- ✅ `s3://` の URL をそのまま渡すと、`amplify.amazonaws.com` に読み取りを許可するバケットポリシーが要る([Amplify の公式ガイド](https://docs.aws.amazon.com/amplify/hosting/userguide/deploy-with-sdks.html))。zip は共有の CDK ブートストラップバケットにあり、このスタックの持ち物ではない。`websiteAsset.bucket` はインポートされた `IBucket` なので、`addToResourcePolicy` を呼んでも何も起きない
 - ✅ 署名付き URL なら Amplify は普通の HTTP GET をするだけで済み、ハンドラー自身のロールに `s3:GetObject` があればよい
 
 **トレードオフ**:
@@ -332,8 +332,8 @@ Amplify コンソールで設定するか、スタックに `AWS::Amplify::Domai
 
 ### AWS 公式ドキュメント
 
-- [AWS Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html)
-- [SDK を使った Amplify Hosting へのデプロイ](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-sdks.html)
+- [AWS Amplify Hosting](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- [SDK を使った Amplify Hosting へのデプロイ](https://docs.aws.amazon.com/amplify/hosting/userguide/deploy-with-sdks.html)
 - [Amplify StartDeployment API](https://docs.aws.amazon.com/amplify/latest/APIReference/API_StartDeployment.html)
 
 ### AWS Well-Architected

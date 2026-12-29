@@ -91,7 +91,7 @@ This architecture demonstrates:
 **Decision**: `AmplifyDeployHandler` presigns a short-lived HTTPS GET URL for the zip and passes it to `StartDeployment`.
 
 **Rationale**:
-- ✅ An `s3://` source URL requires a bucket policy that grants `amplify.amazonaws.com` read access ([Amplify guide](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-sdks.html)). The zip lives in the shared CDK bootstrap bucket, which this stack does not own, and `websiteAsset.bucket` is an imported `IBucket`, so `addToResourcePolicy` on it silently does nothing.
+- ✅ An `s3://` source URL requires a bucket policy that grants `amplify.amazonaws.com` read access ([Amplify guide](https://docs.aws.amazon.com/amplify/hosting/userguide/deploy-with-sdks.html)). The zip lives in the shared CDK bootstrap bucket, which this stack does not own, and `websiteAsset.bucket` is an imported `IBucket`, so `addToResourcePolicy` on it silently does nothing.
 - ✅ With a presigned URL Amplify performs a plain HTTP GET, so only the handler's own role needs `s3:GetObject` on the asset
 
 **Trade-offs**:
@@ -332,8 +332,8 @@ Not covered: a content update (a second deploy re-triggering Amplify through the
 
 ### AWS Documentation
 
-- [AWS Amplify Hosting](https://docs.aws.amazon.com/amplify/latest/userguide/welcome.html)
-- [Deploying to Amplify Hosting with the SDKs](https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-sdks.html)
+- [AWS Amplify Hosting](https://docs.aws.amazon.com/amplify/hosting/userguide/welcome.html)
+- [Deploying to Amplify Hosting with the SDKs](https://docs.aws.amazon.com/amplify/hosting/userguide/deploy-with-sdks.html)
 - [Amplify StartDeployment API](https://docs.aws.amazon.com/amplify/latest/APIReference/API_StartDeployment.html)
 
 ### AWS Well-Architected

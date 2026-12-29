@@ -75,7 +75,7 @@ ecs-fargate-alb/
 │   │   ├── base-stack.ts                   # VPCとセキュリティグループ
 │   │   ├── ecr-stack.ts                    # ECRリポジトリ
 │   │   ├── ecs-fargate-alb-stack.ts        # ECS FargateとALB
-│   │   └── cicd-stack.ts                   # インフラCI/CD用CodePipeline
+│   │   └── cicd-stack.ts                   # CDKコードを検査するCodePipeline（デプロイなし）
 │   └── stages/
 │       └── ecs-fargate-alb-stage.ts        # デプロイオーケストレーション
 ├── parameters/
@@ -157,7 +157,7 @@ const ecsFargateStack = new EcsFargateAlbStack(this, 'EcsFargateAlb', {
   repositories: ecrStack.repositories,
 });
 
-// CICD Stack - 今後のコミットでこのインフラを再デプロイするCodePipeline
+// CICD Stack - 新しいコミットでCDKコードのlint・synth・テストを行うCodePipeline（デプロイステージなし）
 const cicdStack = new CICDStack(this, 'Cicd', {
   codecommitAccountId: codecommitParams.codecommitAccountId,
 });
@@ -165,21 +165,21 @@ const cicdStack = new CICDStack(this, 'Cicd', {
 
 ### 2. ECR Bootstrapモード
 
-2つのデプロイモードをサポート：
+2つのデプロイモードをサポートします。コマンドは`infrastructure/`で実行し、`PROJECT`と`ENV`を参照します（[デプロイガイド](#デプロイガイド)を参照）：
 
 **Bootstrapモード** (CDKからの初回デプロイ):
 ```bash
-CDK_ECR_BOOTSTRAP=true npm run deploy:all -- --project=your-project --env=dev
+CDK_ECR_BOOTSTRAP=true npm run stage:deploy:all -w workspaces/ecs-fargate-alb
 ```
 
 CDKがソースコードからDockerイメージをビルドし、デプロイ中にECRにプッシュします。
 
 **CI/CDモード** (初回デプロイ後):
 ```bash
-npm run deploy:all -- --project=your-project --env=dev
+npm run stage:deploy:all -w workspaces/ecs-fargate-alb
 ```
 
-イメージが既にECRに存在することを想定（CI/CDパイプラインでプッシュ済み）。
+現在のコミットの短縮ハッシュをタグに持つイメージが、既にECRに存在することを想定します。イメージは手動、または別途用意したアプリケーション用パイプラインでプッシュしてください。`Cicd`スタックはCDKコードを検査するだけで、イメージはプッシュしません。
 
 <details>
 <summary>📝 ECR設定</summary>
@@ -363,11 +363,13 @@ vpcConfig: {
 
 **コスト比較（ap-northeast-1）**:
 
-| ソリューション | インスタンスタイプ | 月額コスト |
+| ソリューション | 計算 | 月額コスト |
 | -------- | ------------- | ------------ |
-| NAT Gateway | - | 約$32 (24時間稼働) |
-| NAT Instance (t3.nano) | 常時稼働 | 約$10 |
-| NAT Instance (スケジュール 3h/日) | スケジュールあり | 約$1.2 |
+| NAT Gateway（24時間稼働） | $0.062/h × 730 h、別途 処理データ $0.062/GB | 約$45.3 + データ処理 |
+| NAT Instance（t4g.micro、24時間稼働） | $0.0108/h × 730 h + gp3 8 GB | 約$8.7 |
+| NAT Instance（t4g.micro、スケジュール 3h/日） | $0.0108/h × 91 h + gp3 8 GB | 約$1.8 |
+
+いずれの場合も、パブリックIPv4アドレスが1つ必要です（$0.005/h、約$3.65/月）。インスタンスの停止中も課金されます。
 
 ---
 
@@ -390,8 +392,11 @@ const devParams: EnvParams = {
 
 ### ステップ2: CDKのブートストラップ（初回のみ）
 
+コマンドは`infrastructure/`で実行します。プロジェクト名と環境名は`PROJECT`と`ENV`から読み取り、AWS CLIプロファイルは`<PROJECT>-<ENV>`（この例では`your-project-dev`）を使います：
+
 ```bash
-npm run bootstrap -- --project=your-project --env=dev
+export PROJECT=your-project ENV=dev
+npm run bootstrap -w workspaces/ecs-fargate-alb
 ```
 
 ### ステップ3: 初回デプロイ（Bootstrapモード）
@@ -399,8 +404,10 @@ npm run bootstrap -- --project=your-project --env=dev
 CDKデプロイ中にDockerイメージをビルド＆プッシュ：
 
 ```bash
-CDK_ECR_BOOTSTRAP=true npm run deploy:all -- --project=your-project --env=dev
+CDK_ECR_BOOTSTRAP=true npm run stage:deploy:all -w workspaces/ecs-fargate-alb
 ```
+
+> **注意**: `stage:`付きのスクリプトを使ってください。スタックはCDKの`Stage`の中にあるため、`deploy:all`（`cdk deploy --all`）は`No stack found in the main cloud assembly`で停止します。
 
 これにより以下が実行されます：
 1. VPCとセキュリティグループの作成
@@ -416,8 +423,9 @@ CDK_ECR_BOOTSTRAP=true npm run deploy:all -- --project=your-project --env=dev
 ```bash
 # ALB DNS名を取得
 aws cloudformation describe-stacks \
-  --stack-name YourProject-Dev-EcsFargateAlb \
-  --query 'Stacks[0].Outputs[?OutputKey==`AlbDnsName`].OutputValue' \
+  --stack-name EcsFargateAlbDev-YourProjectEcsFargateAlb \
+  --query 'Stacks[0].Outputs[?contains(OutputKey, `AlbDnsName`)].OutputValue' \
+  --profile your-project-dev \
   --output text
 ```
 
@@ -432,15 +440,15 @@ curl https://your-project.dev.example.com/health
 
 ### ステップ5: 以降のデプロイ（CI/CDモード）
 
-初回デプロイ後は、CI/CDを使用してイメージをビルド＆プッシュ：
+初回デプロイ後は、現在のコミットの短縮ハッシュをタグにして、CDKの外でイメージをビルド＆プッシュします。`Cicd`スタックのパイプラインにはアプリケーションのビルドやデプロイのステージがないため、この作業は行われません。
 
 ```bash
-# CI/CDパイプラインで新しいイメージをECRにプッシュ
-docker buildx build --platform linux/amd64 -t <ECR-URL>:<COMMIT-HASH> .
-docker push <ECR-URL>:<COMMIT-HASH>
+# 新しいイメージをECRにプッシュ（事前にレジストリへ`docker login`しておく）
+TAG=$(git rev-parse --short HEAD)
+docker buildx build --platform linux/amd64 -t <ECR-URL>:$TAG ../backend/example-nodejs-api --push
 
-# CDKデプロイで既存イメージを使用
-COMMIT_HASH=<COMMIT-HASH> npm run deploy:all -- --project=your-project --env=dev
+# CDKデプロイで既存イメージを使用（スクリプトが同じ短縮ハッシュをCOMMIT_HASHに設定する）
+npm run stage:deploy:all -w workspaces/ecs-fargate-alb
 ```
 
 ---
@@ -538,25 +546,29 @@ albConditions: {
 
 | サービス | 使用量 | 月額コスト |
 | -------- | ------ | -------- |
-| ECS Fargate (Spot) | 0.25 vCPU, 0.5GB, 60時間/月 | 約$0.90 |
-| NAT Instance (t3.nano) | 60時間/月 | 約$1.20 |
-| ALB | 基本使用 | 約$16.00 |
+| ECS Fargate (Spot) | 0.5 vCPU, 1GB, 60時間/月 | 約$0.60 |
+| NAT Instance (t4g.micro) | 91時間/月 + gp3 8GB | 約$1.80 |
+| ALB | 730時間、少量のトラフィック | 約$17.70 |
+| パブリックIPv4 | 3アドレス（ALB x2、NAT x1） | 約$11.00 |
 | ECR | 5GBストレージ | 約$0.50 |
-| CloudWatch Logs | 5GB | 約$0.27 |
+| CloudWatch Logs | 5GBの取り込みと保存 | 約$4.00 |
 
-**開発環境合計: 約$19/月**
+**開発環境合計: 約$36/月**
 
 ### 本番環境（24時間稼働）
 
 | サービス | 使用量 | 月額コスト |
 | -------- | ------ | -------- |
-| ECS Fargate (Standard) | 0.25 vCPU, 0.5GB, 2タスク | 約$26.40 |
-| NAT Gateway (x2 AZ) | 10GB転送 | 約$65.00 |
-| ALB | 100GB処理 | 約$23.00 |
+| ECS Fargate (Standard) | 0.25 vCPU, 0.5GB, 2タスク | 約$22.50 |
+| NAT Gateway (x2 AZ) | 10GB処理 | 約$91.10 |
+| ALB | 730時間、100GB処理 | 約$18.50 |
+| パブリックIPv4 | 4アドレス（ALB x2、NAT x2） | 約$14.60 |
 | ECR | 10GBストレージ | 約$1.00 |
-| CloudWatch Logs | 20GB | 約$1.08 |
+| CloudWatch Logs | 20GBの取り込みと保存 | 約$15.90 |
 
-**本番環境合計: 約$116/月**
+**本番環境合計: 約$164/月**
+
+AWS Price List APIのap-northeast-1の定価（2026-12-29時点）、730時間/月で計算しています。無料利用枠、税、インターネットへのデータ転送、X-Rayは含みません。Fargate Spotの価格は需給で変動するため、公称の「最大70%」割引を仮定しています。利用前に料金ページで確認してください。
 
 </details>
 
@@ -694,7 +706,7 @@ aws scheduler get-schedule --name <SCHEDULE-NAME>
 全てのリソースを削除するには：
 
 ```bash
-npm run destroy:all -- --project=your-project --env=dev
+npm run stage:destroy:all -w workspaces/ecs-fargate-alb
 ```
 
 **注意**: 削除保護が有効な場合は、AWS Consoleで先に無効化してください。
@@ -710,7 +722,7 @@ npm run destroy:all -- --project=your-project --env=dev
 
 このパターンから学んだこと：
 
-1. **マルチスタックアーキテクチャ**: VPC、ECR、ECS/ALB、CI/CD（CodePipeline）を分離してモジュール性を向上
+1. **マルチスタックアーキテクチャ**: VPC、ECR、ECS/ALB、CDKコードを検査するCodePipelineを分離してモジュール性を向上
 2. **Bootstrap vs CI/CDモード**: デプロイアプローチの柔軟性
 3. **コスト最適化**: Fargate Spot + NAT Instance + スケジューラー
 4. **セキュリティファースト**: ネットワーク分離、セキュリティグループ、HTTPS
