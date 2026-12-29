@@ -4,7 +4,7 @@
 
 ![Level 300](https://img.shields.io/badge/Level-300-orange?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ**です。ユニット・スナップショット・CDK Nag のテストと `cdk synth` は通っていますが、AWS アカウントへのデプロイはまだ行っていません。イベントのフィールド名は AWS ドキュメントに基づいているため、最初の実通知で内容を確認してください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ワークロードのアラーム（CPU、5xx、unhealthy ターゲット）は、「来週 EC2 インスタンスがリタイアされる」「昨夜のバックアップが失敗した」「証明書があと 30 日で切れる」「誰かがルートユーザーでサインインした」といったことを教えてくれません。これらのイベントはどのアカウントの EventBridge にも流れていますが、既定では誰も受け取っていません。このパターンはアカウントレベルのベースラインです。こうしたイベント用の少数の EventBridge ルールを置き、それぞれを短いメッセージ（重要度・何が起きたか・リソース・リージョン・何をすべきか）に変換して KMS 暗号化された 1 つの SNS トピックに送ります。配信できなかった通知はデッドレターキューとアラームで気付けるようにしています。
 
@@ -79,7 +79,7 @@
 
 ### 2. カスタマー管理キーと、CloudWatch 用の明示的なトピックポリシー
 
-EventBridge と CloudWatch アラームが暗号化トピックに発行できるのは、キーを使う権限がある場合だけです。AWS 管理キー `alias/aws/sns` はこれらと共有できないため、`events.amazonaws.com` と `cloudwatch.amazonaws.com` に `kms:GenerateDataKey*` と `kms:Decrypt` を（`aws:SourceAccount` で絞って）許可するカスタマー管理キーを使います。`enforceSSL: true` はトピックポリシーを作成し、既定のポリシーを置き換えます。EventBridge の `SnsTopic` ターゲットは `events.amazonaws.com` 用の `sns:Publish` ステートメントを自動で追加しますが、CloudWatch 用は誰も追加しないため、そのままではデッドレターアラームが `not authorized to perform: SNS:Publish` で失敗します。そこで明示的に追加しています（[ecs-alb-composite-alarms](../ecs-alb-composite-alarms/) と同じ対処）。3 つのステートメントは `test/unit/notification-topic.test.ts` で確認しています。
+EventBridge と CloudWatch アラームが暗号化トピックに発行できるのは、キーを使う権限がある場合だけです。AWS 管理キー `alias/aws/sns` はこれらと共有できないため、`events.amazonaws.com` と `cloudwatch.amazonaws.com` に `kms:GenerateDataKey*` と `kms:Decrypt` を（`aws:SourceAccount` で絞って）許可するカスタマー管理キーを使います。なお、`SnsTopic` ターゲットも `events.amazonaws.com` 用のステートメントをキーポリシーに追加し、こちらにはこの条件が**付きません**（aws-cdk-lib 2.276.0 で確認）。そのため EventBridge については、キーに対する `aws:SourceAccount` の制限は効きません。`enforceSSL: true` はトピックポリシーを作成し、既定のポリシーを置き換えます。EventBridge の `SnsTopic` ターゲットは `events.amazonaws.com` 用の `sns:Publish` ステートメントを自動で追加しますが、CloudWatch 用は誰も追加しないため、そのままではデッドレターアラームが `not authorized to perform: SNS:Publish` で失敗します。そこで明示的に追加しています（[ecs-alb-composite-alarms](../ecs-alb-composite-alarms/) と同じ対処）。3 つのステートメントは `test/unit/notification-topic.test.ts` で確認しています。
 
 ### 3. デッドレターキューとそのアラーム
 
@@ -164,7 +164,20 @@ npm run stage:deploy:all
 - **GuardDuty**: `aws guardduty create-sample-findings --detector-id <id> --finding-types <type>`（High の重要度のタイプを指定）
 - **EC2**: テスト用インスタンスを停止する
 - **Backup**: リソースへの権限がないロールでオンデマンドバックアップを開始し、ジョブを失敗させる
-- **DLQ アラーム**: テスト用アカウントでキーポリシーから `events.amazonaws.com` のステートメントを外し、イベントを発生させてキューとアラームを確認する
+- **DLQ アラーム**: テスト用アカウントでキーポリシーから `events.amazonaws.com` のステートメントを**2つとも**（`AllowPublishFromevents` と、CDK が追加する `Sid` のないもの）外し、イベントを発生させてキューとアラームを確認する
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| EC2 インスタンスの停止と終了 | 状態が変わってから数秒で `[LOW]` のメッセージが1通ずつ届く |
+| 権限のないロールでのバックアップジョブ | 失敗から約1分で `[HIGH]` のメッセージが届き、`Message` 行に不足している権限が出る |
+| サンプルイベントでの `test-event-pattern` | 一致: Health の issue、root サインイン、GuardDuty 重要度 8、RDS の failure、ACM の期限切れ。不一致: Health の `accountNotification`、IAM ユーザーのサインイン、GuardDuty 重要度 5 |
+| キーポリシーから EventBridge の許可を外す | 30秒以内に DLQ へ（`NO_PERMISSIONS`、`kms:GenerateDataKey`）。DLQ のアラームはイベントから約2分半で、同じトピック経由で発行 |
+| us-east-1 のスタック | エラーなくデプロイ、削除できる |
+
+- **`AllowPublishFromevents` だけを外しても何も変わりません。** CDK が `SnsTopic` ターゲット用に追加するステートメントが EventBridge を許可しているため、通知は届き続けました。上の DLQ の確認では、両方を外しています。
+- **未確認**: Health、root サインイン、GuardDuty、RDS、ACM の実際のイベント（パターンのみ確認）、us-east-1 のトピックからの配信、メールの到達。通知は、トピックを購読させた SQS キューで読み取りました。
 
 ## 🧪 テスト
 

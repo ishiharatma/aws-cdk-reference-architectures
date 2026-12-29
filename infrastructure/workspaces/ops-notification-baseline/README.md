@@ -4,7 +4,7 @@
 
 ![Level 300](https://img.shields.io/badge/Level-300-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The templates pass the unit, snapshot and CDK Nag tests and `cdk synth`; the pattern has not been deployed to an AWS account yet. Event field names are taken from the AWS documentation, so check the first real notifications.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 Workload alarms (CPU, 5xx, unhealthy targets) do not tell you that AWS will retire an instance next week, that last night's backup failed, that a certificate expires in 30 days or that someone signed in as root. Those events exist in EventBridge in every account, but by default nobody receives them. This pattern is the account-level baseline: a small set of EventBridge rules for those events, each turned into a short message (severity, what happened, resource, Region, what to do) and sent to one KMS-encrypted SNS topic, with a dead-letter queue and an alarm so that a lost notification does not go unnoticed.
 
@@ -79,7 +79,7 @@ The raw event JSON is several kilobytes and the useful part is buried. Every rul
 
 ### 2. A customer managed key, and an explicit topic policy statement for CloudWatch
 
-EventBridge and CloudWatch alarms can publish to an encrypted topic only if they may use the key; the AWS managed key `alias/aws/sns` cannot be shared with them, so the topic uses a customer managed key whose policy allows `events.amazonaws.com` and `cloudwatch.amazonaws.com` (`kms:GenerateDataKey*`, `kms:Decrypt`, limited by `aws:SourceAccount`). `enforceSSL: true` creates a topic policy, which replaces the default policy: the EventBridge `SnsTopic` target adds its own `sns:Publish` statement for `events.amazonaws.com`, but nothing adds one for CloudWatch, so the dead-letter alarm would fail with `not authorized to perform: SNS:Publish`. The statement is added explicitly (the same fix as in [ecs-alb-composite-alarms](../ecs-alb-composite-alarms/)). `test/unit/notification-topic.test.ts` checks all three statements.
+EventBridge and CloudWatch alarms can publish to an encrypted topic only if they may use the key; the AWS managed key `alias/aws/sns` cannot be shared with them, so the topic uses a customer managed key whose policy allows `events.amazonaws.com` and `cloudwatch.amazonaws.com` (`kms:GenerateDataKey*`, `kms:Decrypt`, limited by `aws:SourceAccount`). The `SnsTopic` target also adds its own key statement for `events.amazonaws.com`, **without** that condition (seen with aws-cdk-lib 2.276.0), so for EventBridge the `aws:SourceAccount` limit has no effect on the key. `enforceSSL: true` creates a topic policy, which replaces the default policy: the EventBridge `SnsTopic` target adds its own `sns:Publish` statement for `events.amazonaws.com`, but nothing adds one for CloudWatch, so the dead-letter alarm would fail with `not authorized to perform: SNS:Publish`. The statement is added explicitly (the same fix as in [ecs-alb-composite-alarms](../ecs-alb-composite-alarms/)). `test/unit/notification-topic.test.ts` checks all three statements.
 
 ### 3. Dead-letter queue and an alarm on it
 
@@ -164,7 +164,20 @@ Events with an `aws.*` source cannot be sent with `put-events`, so use the servi
 - **GuardDuty**: `aws guardduty create-sample-findings --detector-id <id> --finding-types <type>` with a High severity type.
 - **EC2**: stop a test instance.
 - **Backup**: start an on-demand backup job with a role that lacks permissions on the resource; the job fails.
-- **DLQ alarm**: in a test account, remove the `events.amazonaws.com` statement from the key policy, trigger an event and watch the queue and the alarm.
+- **DLQ alarm**: in a test account, remove **both** `events.amazonaws.com` statements from the key policy (`AllowPublishFromevents` and the one without a `Sid` that CDK adds), trigger an event and watch the queue and the alarm.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| EC2 instance stopped, then terminated | One `[LOW]` message each, within seconds of the state change |
+| Backup job with a role that lacks permissions | `[HIGH]` message about a minute after the failure, with the missing permission in the `Message` line |
+| `test-event-pattern` with sample events | Matched: Health issue, root sign-in, GuardDuty severity 8, RDS failure, ACM expiration. Not matched: Health `accountNotification`, IAM user sign-in, GuardDuty severity 5 |
+| Key policy without the EventBridge statement | The event was in the DLQ within 30 s (`NO_PERMISSIONS`, `kms:GenerateDataKey`); the DLQ alarm came about 2.5 minutes after the event, through the same topic |
+| us-east-1 stack | Deployed and destroyed without errors |
+
+- **Removing only `AllowPublishFromevents` changes nothing.** Notifications kept arriving, because the statement that CDK adds for the `SnsTopic` target still allows EventBridge. The DLQ test above needed both statements removed.
+- **Not tested**: real Health, root sign-in, GuardDuty, RDS and ACM events (only the patterns were checked), delivery from the us-east-1 topic, and e-mail delivery. Notifications were read from an SQS queue subscribed to the topics.
 
 ## 🧪 Tests
 

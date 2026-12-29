@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template passes the unit, snapshot and cdk-nag tests and `cdk synth`, but it has not been deployed to an AWS account. Treat the commands below as untested until you run them.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 A Kinesis data stream looks like a queue with a Lambda function behind it, but it behaves very differently when something goes wrong. Records are kept **in order per shard**, and Lambda reads each shard from a checkpoint. With the default settings a batch that keeps failing is retried **until its records expire** (24 hours by default), and nothing behind it on that shard is processed in the meantime. This pattern sets up the stream and the event source mapping so that a poison record costs a bounded amount of time, the skipped batch is recorded in an SQS queue, and alarms tell you when the consumer falls behind.
 
@@ -156,6 +156,19 @@ ITER=$(aws kinesis get-shard-iterator --stream-name "$STREAM" --shard-id <shardI
   --query ShardIterator --output text)
 aws kinesis get-records --shard-iterator "$ITER" --limit 10
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| 5 good records and a poison one (4th) with the same partition key | Records 1–3 processed once, the poison one skipped after its retries, then the last two processed in order |
+| Time the poison record blocked the shard | About 2 s |
+| Failure queue | `RetryAttemptsExhausted`, `approximateInvokeCount: 4`, `batchSize: 1`, with the shard ID and sequence numbers |
+| Replay from that sequence number | `get-records` returned the poison record and the two after it |
+| Failure queue alarm | ALARM about 3 minutes after the batch was discarded; published to the topic |
+
+- **Three retries can be over in 2 seconds.** `retryAttempts` counts attempts, not time. If a downstream service is down for longer than that, good records are discarded too and must be replayed from the failure queue. To ride out short outages, raise `retryAttempts` and let `maxRecordAge` set the limit.
+- **Not tested**: the provisioned, CMK and tumbling window variants, a rising iterator age, and e-mail delivery.
 
 ## 🧪 Tests
 

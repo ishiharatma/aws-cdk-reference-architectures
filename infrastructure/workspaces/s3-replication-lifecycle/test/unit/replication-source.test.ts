@@ -37,6 +37,8 @@ describe('ReplicationSourceStack', () => {
                 Rules: [
                     Match.objectLike({
                         Id: REPLICATION_RULE_ID,
+                        // S3 rejects a rule without Priority, although CDK omits it for a single rule.
+                        Priority: 1,
                         Status: 'Enabled',
                         DeleteMarkerReplication: { Status: 'Enabled' },
                         SourceSelectionCriteria: { SseKmsEncryptedObjects: { Status: 'Enabled' } },

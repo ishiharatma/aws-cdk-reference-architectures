@@ -4,9 +4,8 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-EventBridge_Scheduler-purple?style=flat-square)
-![Status](https://img.shields.io/badge/Status-synth--verified_only-orange?style=flat-square)
 
-> **ステータス: synth までの検証のみ。まだデプロイしていません。** ユニットテスト・スナップショットテスト・cdk-nag テストと `cdk synth` は通っていますが、AWS アカウントへのデプロイは未実施です。使う前に [デプロイと動作確認](#-デプロイと動作確認) の確認を実施してください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ## はじめに
 
@@ -173,7 +172,7 @@ npm run synth
 npm run stage:deploy:all
 ```
 
-デプロイ後に確認すること（未実施）:
+デプロイ後に確認すること:
 
 ```bash
 # スケジュールとタイムゾーン
@@ -191,6 +190,21 @@ aws lambda invoke --function-name ${PROJECT}-${ENV}-scheduled-job --invocation-t
 # 次の起動 + 5 分待ってから
 aws sqs receive-message --queue-url <DeadLetterQueueUrl> --message-attribute-names All
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| 心拍（heartbeat） | コンテキスト属性が置き換わった `scheduledTime` を関数が受け取る。初回はスケジュールの作成直後に実行 |
+| ローカル時刻を指定した単発リマインダー | `Asia/Tokyo` の指定時刻から12秒後に到達 |
+| タグ付きインスタンスの `stop-instances` | 指定時刻から約30秒以内に停止。Lambda は不要 |
+| 関数の失敗（`{"fail": true}`） | 3回試行後、`RetriesExhausted` として `job-failure` キューへ。アラームがトピックへ発行 |
+| 心拍用ロールから `lambda:InvokeFunction` を外す | `ERROR_CODE: AccessDeniedException`、`RETRY_ATTEMPTS: 0` でスケジュールの DLQ へ。アラームがトピックへ発行 |
+
+- **権限エラーは再試行されません。** 2回の再試行を許していても、イベントはすぐ DLQ に入りました。
+- **実行済みの単発スケジュールは `ENABLED` のまま残ります。** `ActionAfterCompletion` が `NONE` のため、発火後も一覧に出ていました。
+- この確認では、心拍を1分間隔にし、任意の2つのスケジュールを有効にしました。
+- **未確認**: 09:00 の日次レポートとフレキシブルウィンドウ、タグのないインスタンスへの停止要求、`schedule-dlq-delivery-failed` アラーム。
 
 ## 🧪 テスト
 

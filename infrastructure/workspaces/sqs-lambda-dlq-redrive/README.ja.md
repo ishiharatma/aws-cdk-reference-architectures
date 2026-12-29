@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** ユニットテスト、スナップショットテスト、cdk-nag のテストと `cdk synth` は通っていますが、AWS アカウントへのデプロイはまだ行っていません。以下のコマンドは、実際に実行するまで未検証として扱ってください。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 「Lambda 関数の前にキューを置く」こと自体は簡単です。設定の大半は、それを*信頼できる*ものにするためにあります。1 件の不正なメッセージのせいでバッチ全体をキューに戻さないこと、何度やっても成功しないメッセージを期限切れまでループさせずにキューから外すこと、そうなったときに誰かに知らせること、そして原因を直したらスクリプトなしでメッセージを戻せること。このパターンでは、SQS 標準キュー、部分バッチレスポンスを有効にした Lambda のイベントソースマッピング、デッドレターキュー（DLQ）、2 つのアラーム、DLQ を再ドライブする運用者向けの IAM ポリシーで、これらをまとめて構成します。
 
@@ -134,6 +134,19 @@ aws sqs send-message --queue-url "$QUEUE_URL" --message-body '{"orderId": "o-2",
 aws logs tail /aws/lambda/<project>-dev-orders-consumer --follow
 aws sqs get-queue-attributes --queue-url <DeadLetterQueueUrl> --attribute-names ApproximateNumberOfMessages
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| 正常な2件と不正な1件のバッチ | 正常な2件は1回で処理されて削除され、不正な1件だけがキューに戻る |
+| 不正なメッセージ | 約3分間隔で3回受信され、送信から約9分で DLQ に移動 |
+| `orders-dlq-not-empty` アラーム | 再投入したメッセージがもう3回失敗した後、再投入から約12分で ALARM になり、トピックへ発行 |
+| `orders-oldest-message-age` アラーム | 送信から約10分で ALARM。不正なメッセージ1件でも鳴るため、コンシューマーを疑う前に DLQ も確認する |
+| `--destination-arn` なしの再投入 | 15秒以内に `COMPLETED`。1件が元のキューに戻る |
+
+- **再投入すると受信回数はリセットされます。** 不正なメッセージは `ApproximateReceiveCount` が 1 に戻り、もう3回試行されました。先に原因を直さないと、同じ経路をもう一度たどります。
+- **未確認**: SSE-KMS の構成、`maxConcurrency` でのスロットリング、オペレーター用ポリシーだけでの再投入、メールの到達。
 
 ## 🧪 テスト
 

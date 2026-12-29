@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-S3%20%7C%20KMS%20%7C%20CloudWatch-orange?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The templates pass `cdk synth`, the unit / snapshot tests and cdk-nag (AwsSolutions). Nothing in this workspace has been deployed to a real account yet.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 A versioned S3 bucket in Tokyo (ap-northeast-1) replicates every object to a bucket in Osaka (ap-northeast-3) with **S3 Replication Time Control (RTC)**, **replication metrics** and **delete marker replication**. Both buckets use **SSE-KMS** with their own customer managed key, each bucket has **lifecycle rules** that move data to cheaper storage classes and clean up old versions, and two **CloudWatch alarms** watch the replication.
 
@@ -149,7 +149,7 @@ Missing data is treated as not breaching, because the metrics are emitted only w
 
 `bin/s3-replication-lifecycle.ts` sets `isAutoDeleteObject = true` (sample: both buckets and all versions are deleted on destroy). Set it to `false` for real data.
 
-## 🚀 Deploy and test (manual, not yet done for this pattern)
+## 🚀 Deploy and test
 
 ```bash
 cd infrastructure/workspaces/s3-replication-lifecycle
@@ -178,6 +178,19 @@ Tests that run without an account:
 npm test                 # unit + snapshot + cdk-nag
 npx cdk synth '**' -c project=example -c env=dev
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Replication of a small object | `COMPLETED` after 23 s |
+| Replica | `REPLICA`, `aws:kms` with the Osaka key, S3 Bucket Key enabled |
+| `DELETE` in the source | The delete marker reached the replica after 24 s; the object version stayed |
+| Permanent delete of a version in the source | The version was still in the replica 40 s later |
+| Destroy | Both buckets were emptied and deleted, in both Regions |
+
+- **S3 requires `Priority` even for a single rule.** CDK leaves it out when there is only one rule, and the bucket then fails with `Priority must be specified for this version of Cross Region Replication configuration schema`. The rule sets `priority: 1`.
+- **Not tested**: lifecycle transitions, Object Lock, the two alarms firing, and replication of large or many objects.
 
 ## 💰 Cost estimate (rough, monthly, ap-northeast-1 / ap-northeast-3)
 

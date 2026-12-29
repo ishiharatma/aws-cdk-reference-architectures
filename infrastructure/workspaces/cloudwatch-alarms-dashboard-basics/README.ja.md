@@ -5,7 +5,7 @@
 ![Level 100](https://img.shields.io/badge/Level-100-green?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-CloudWatch%20%7C%20CloudWatch%20Logs%20%7C%20SNS%20%7C%20KMS%20%7C%20Lambda-orange?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニット・スナップショット・cdk-nag テストと `cdk synth` で確認していますが、AWS アカウントへのデプロイはまだ行っていません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 多くの AWS サービスは無料で CloudWatch にメトリクスを送っていますが、アラームを作らない限り異常には誰も気付けません。しかもアラームの設定（期間・評価期間・アラームに必要なデータポイント数・欠損データの扱い）次第で、無駄に起こされるか、肝心なときに鳴らないかが決まります。このパターンでは、カスタムメトリクスと JSON ログを出す小さな Python の Lambda 関数を 1 つ作り、CloudWatch の基本部品を種類ごとに 1 つずつ載せます。
 
@@ -103,7 +103,7 @@
 
 ### 6. ハートビートアラーム: 「何も起きない」をアラームにする
 
-`no-orders` はカスタムメトリクス `OrdersProcessed < 1` を `treatMissingData: breaching` で監視します。スケジュールが無効になったり関数が報告しなくなったりするとデータが止まり、アラームが鳴ります。エラー系のアラームでは見えない「何も起きていない」を検知できるのは、このアラームだけです。
+`no-orders` はカスタムメトリクス `OrdersProcessed < 1` を `treatMissingData: breaching` で監視します。スケジュールが無効になったり関数が報告しなくなったりするとデータが止まり、アラームが鳴ります。エラー系のアラームでは見えない「何も起きていない」を検知できるのは、このアラームだけです。ただし検知は遅めです。CloudWatch は欠損とみなす前に、15分の評価期間より古いデータポイントも参照するため、トラフィックの停止から ALARM まで約20分かかりました。
 
 ### 7. ALARM **と** OK を、暗号化したトピックへ通知する
 
@@ -197,7 +197,7 @@ QID=$(aws logs start-query --log-group-name /aws/lambda/$FN \
   --query queryId --output text)
 sleep 5 && aws logs get-query-results --query-id $QID
 
-# 4. ハートビートアラームを鳴らす: サンプルトラフィックを止めて 10〜15 分待ち、再開する
+# 4. ハートビートアラームを鳴らす: サンプルトラフィックを止めて 約20分待ち、再開する
 aws events disable-rule --name <project>-dev-cw-sample-traffic
 aws events enable-rule  --name <project>-dev-cw-sample-traffic
 
@@ -206,6 +206,21 @@ aws cloudwatch set-alarm-state --alarm-name $FN-errors --state-value ALARM --sta
 ```
 
 CloudWatch コンソールでダッシュボード `<project>-dev-cw-basics` を開いてください。
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| サンプルのトラフィック | `sampleErrorPercent: 10` で60回追加で呼び出し、10回失敗 |
+| EMF のメトリクスとメトリクスフィルター | `PutMetricData` の権限なしで `OrdersProcessed`（`Service=orders`）と `ErrorLogLines` が出る |
+| 保存済みクエリ | ERROR の行が `level`、`message`、`orderId` 付きで返る |
+| `errors` に `set-alarm-state` | 暗号化されたトピックへ発行 |
+| デプロイ直後の心拍アラーム | 作成から1分以内に ALARM、約6分後に OK |
+| トラフィックのルールを無効にした後の心拍アラーム | トラフィックの停止から20分後に ALARM になり、トピックへ発行 |
+| `duration-anomaly` | 28分後も `INSUFFICIENT_DATA` のまま |
+
+- **心拍アラームは、新規デプロイのたびに1回鳴ります。** 最初のデータポイントより先にアラームができ、欠損データを異常とみなすためです。ALARM と OK が1組届きます。
+- **未確認**: 異常検出アラーム（モデルの学習に時間が必要）、実際の失敗で `errors` と `error-rate` がしきい値を超える動作、メールの到達。
 
 ## 🧪 テスト
 
