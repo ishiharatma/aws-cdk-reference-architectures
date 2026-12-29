@@ -4,7 +4,7 @@
 
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** Type check, ESLint, unit / snapshot / cdk-nag tests and `cdk synth` pass. The stack has not been deployed to an AWS account yet, so treat the deploy and test steps below as untested.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 Lambda gives every execution environment its own `/tmp`, and S3 is object storage, not a file system. When several functions (or a function and an ECS task or EC2 instance) need to **read and write the same files with normal file APIs**, Amazon EFS is the managed answer. This pattern shows the minimum that makes it safe: an encrypted file system, an **access point** that fixes the POSIX identity and root directory, a **file system policy** that rejects non-TLS and unauthorised mounts, and security groups that allow only NFS (TCP 2049) from the consumer.
 
@@ -152,7 +152,7 @@ sudo mount -t efs -o tls,iam,accesspoint=<AccessPointId> <FileSystemId>:/ /mnt/s
 | `function.mountPath` | `/mnt/shared` | Must be `/mnt/<name>` (Lambda requirement) |
 | `function.memorySize` / `timeoutSeconds` | `256` / `30` | Lambda settings |
 
-## 🚀 Deploy and test manually (not yet verified)
+## 🚀 Deploy and test manually
 
 ```bash
 cd infrastructure
@@ -173,7 +173,21 @@ aws lambda invoke --function-name $FN --cli-binary-format raw-in-base64-out \
   --payload '{"action":"list"}' /dev/stdout
 ```
 
-Expected: `list` shows `notes.txt` owned by `uid 1001 / gid 1001` and `processUid`/`processGid` 1001, whatever user Lambda runs as. Invoke `write` several times (or from a second function mounting the same access point) and `read` returns every line.
+Expected: `list` shows `notes.txt` owned by `uid 1001 / gid 1001`. `processUid`/`processGid` show the user that Lambda really runs as (993/990 in our test): the access point replaces the identity on the NFS side, not in the process. Invoke `write` several times (or from a second function mounting the same access point) and `read` returns every line.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Three `write` calls, then `read` and `list` | `read` returned all three lines; `notes.txt` is owned by `1001:1001`, while the process runs as `993:990` |
+| 10 parallel `write` calls to one file | The calls appended without overwriting each other (first 8 lines checked) |
+| File name with `../` | Rejected by the handler (`name must match …`) |
+| Speed | Init 86 ms; 5–20 ms per call for these tiny files, 6 ms for the first `list` |
+| File system | Encrypted, `elastic`, 2 mount targets, both lifecycle policies, backups `ENABLED` |
+| Deployment | About 5 minutes |
+
+- Deleting the stack took 22 minutes, against 5 for creating it, because CloudFormation waits for Lambda to release its network interfaces.
+- **Not tested**: mounts without IAM or TLS, the ECS and EC2 consumers, the move to Infrequent Access, and the restore of a backup.
 
 ## 🧪 Tests
 

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-Aurora%20%7C%20RDS%20Data%20API%20%7C%20Lambda%20%7C%20CloudWatch-purple?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and CDK Nag tests and by `cdk synth`. It has not been deployed to an AWS account yet, so there are no measured results (resume time, cost) in this README.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 ## Introduction
 
@@ -141,7 +141,7 @@ No NAT gateway and no interface endpoints are needed, so there is no fixed netwo
 - Node.js and npm, the AWS CLI, and a profile named `<project>-<env>`
 - The account bootstrapped for CDK in the target Region
 
-## 🚀 Deploy and try it (not run yet)
+## 🚀 Deploy and try it
 
 ```bash
 cd infrastructure
@@ -176,6 +176,20 @@ aws cloudwatch get-metric-statistics --profile ${PROJECT}-${ENV} \
   --statistics Maximum --period 60 \
   --start-time $(date -u -d '-1 hour' +%FT%TZ) --end-time $(date -u +%FT%TZ)
 ```
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Sample function, cluster running | PostgreSQL 16.13; 1.5 s for the first call, 12–870 ms afterwards |
+| Auto-pause (`autoPauseMinutes: 10`) | `ServerlessDatabaseCapacity` stayed at 1.5–2 ACU and reached 0 about 14 minutes after the last query |
+| First call after the pause | Succeeded after 16 s with 3 attempts; the next call took 12 ms |
+| Cluster status while paused | `available`: the status does not show the pause, only the capacity metric does |
+| Alarms while paused | Both stayed `OK` |
+| Deployment | About 8 minutes |
+
+- **An idle cluster is not cheap until it pauses.** With almost no load it still used 1.5–2 ACU for those 14 minutes, so frequent short bursts cost more than the query time suggests.
+- **Not tested**: the reader, `deletionProtection: true`, the alarms firing, and the longer resume after a pause of more than 24 hours.
 
 ## 🧪 Tests
 

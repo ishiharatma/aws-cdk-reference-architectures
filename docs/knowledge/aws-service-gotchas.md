@@ -328,6 +328,51 @@ condition (`ops-notification-baseline`). A hand-written statement limited by `aw
 to it therefore limits nothing. It also means that removing only your own statement does not break
 delivery: check the whole key policy before testing a failure path.
 
+## `cdk deploy --rollback-trigger-alarm-arns A B` silently drops `B`
+
+The CLI defines the option as an array with `nargs: 1` (aws-cdk 2.1146.0 and 2.1152.0). Only the first ARN
+belongs to the option; the rest are not reported as an error, and CloudFormation saves and watches only `A`.
+Repeat the option for every alarm:
+
+```bash
+cdk deploy MyStack --rollback-trigger-alarm-arns "$A" --rollback-trigger-alarm-arns "$B" --monitoring-time-minutes 15
+```
+
+Found in `cdk-deploy-rollback-triggers`: the second alarm was in `ALARM` during the monitoring time and the
+deployment still succeeded. Check what was saved with
+`aws cloudformation describe-stacks --query 'Stacks[0].RollbackConfiguration'`.
+
+`--rollback-trigger-alarm-arns none` clears the triggers but keeps the saved `MonitoringTimeInMinutes`, so
+every later deployment still waits for that time with nothing to watch. Add `--monitoring-time-minutes 0`.
+
+A deployment that changes only these options is applied: with an unchanged template the stack still went
+through `UPDATE_COMPLETE`, and `RollbackConfiguration` held the new triggers and monitoring time.
+
+## Session Manager: `session/${aws:userid}-*` does not match the sessions of an IAM role
+
+The session ID starts with the role session name (`optest-3p3o...`), while `aws:userid` is
+`<role ID>:<session name>`. A policy that limits `ssm:TerminateSession` to the ARN
+`session/${aws:userid}-*` therefore denies role users (IAM Identity Center included) their own
+sessions. Use `session/*` with a condition on the tag that Session Manager sets:
+
+```json
+"StringEquals": { "ssm:resourceTag/aws:ssmmessages:session-id": "${aws:userid}" }
+```
+
+Verified in `ec2-ssm-session-manager`: terminating the own session is allowed, another user's is denied.
+
+## ElastiCache for Valkey: no `default` user with `NoPasswordRequired`
+
+`AWS::ElastiCache::User` with `Engine: valkey` and `NoPasswordRequired: true` fails to create, even with
+the access string `off -@all`: `No-password-required is not allowed for a user with engine Valkey`.
+`cdk synth` does not notice. A Valkey user group does not need a `default` user (a Redis OSS group does),
+so leave it out.
+
+## EFS access point: the process keeps its own uid
+
+`os.getuid()` in a Lambda function that mounts an EFS access point still returns the Lambda user (993).
+The access point's `PosixUser` applies on the NFS side only: files are owned by that uid.
+
 ## EventBridge Scheduler: permission errors skip the retry policy
 
 In `eventbridge-scheduler-basics`, a target role without `lambda:InvokeFunction` sent the event to

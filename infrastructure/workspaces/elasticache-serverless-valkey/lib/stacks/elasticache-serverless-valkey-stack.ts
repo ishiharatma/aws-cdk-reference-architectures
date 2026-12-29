@@ -120,17 +120,11 @@ export class ElastiCacheServerlessValkeyStack extends cdk.Stack {
         });
 
         // -----------------------------------------------------------------------------------------
-        // Access control (RBAC): a disabled "default" user and an IAM-authenticated application user.
+        // Access control (RBAC): an IAM-authenticated application user and no "default" user.
         // -----------------------------------------------------------------------------------------
-        // The "default" user is what a client gets without AUTH. It is switched off, so every
-        // connection has to authenticate as a named user.
-        const defaultUser = new elasticache.CfnUser(this, 'DefaultUser', {
-            engine: 'valkey',
-            userId: `${prefix}-valkey-default`,
-            userName: 'default',
-            accessString: 'off -@all',
-            noPasswordRequired: true,
-        });
+        // A client without AUTH acts as the "default" user. A Valkey user group does not need that user (a
+        // Redis OSS one does), so it is left out and every connection has to authenticate as a named user.
+        // Do not add a disabled one with noPasswordRequired: ElastiCache rejects it for the valkey engine.
         // IAM authentication: user ID and user name must be the same; the password is a SigV4 token
         // that the client signs with the credentials of its IAM role. No secret to store or rotate.
         const appUser = new elasticache.CfnUser(this, 'AppUser', {
@@ -143,7 +137,7 @@ export class ElastiCacheServerlessValkeyStack extends cdk.Stack {
         const userGroup = new elasticache.CfnUserGroup(this, 'UserGroup', {
             engine: 'valkey',
             userGroupId: `${prefix}-valkey-users`,
-            userIds: [defaultUser.ref, appUser.ref],
+            userIds: [appUser.ref],
         });
 
         // -----------------------------------------------------------------------------------------

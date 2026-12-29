@@ -5,8 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-EC2%20%7C%20Systems%20Manager%20%7C%20VPC%20Endpoints%20%7C%20CloudWatch%20Logs%20%7C%20KMS-purple?style=flat-square)
 
-> [!NOTE]
-> This pattern is **synth-verified only, not yet deployed**. Type check, ESLint, unit / snapshot / cdk-nag tests and `cdk synth` pass, but it has not been deployed to a real AWS account yet. Check it in a sandbox account before you rely on it.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#observed-results).
 
 ## Introduction
 
@@ -102,7 +101,7 @@ Session Manager reads its preferences from one document per account and Region, 
 
 ### Operator permissions
 
-`ssm:StartSession` is limited to this instance and to two documents: `SSM-SessionManagerRunShell` (shell) and `AWS-StartPortForwardingSession`. The condition `ssm:SessionDocumentAccessCheck` makes Session Manager check that the caller may use the document they ask for. `TerminateSession`/`ResumeSession` are limited to sessions whose ID starts with `${aws:userid}`. Session IDs start with the caller's name (IAM user name or role session name), so check the prefix in your environment and switch to `${aws:username}` for IAM users if needed.
+`ssm:StartSession` is limited to this instance and to two documents: `SSM-SessionManagerRunShell` (shell) and `AWS-StartPortForwardingSession`. The condition `ssm:SessionDocumentAccessCheck` makes Session Manager check that the caller may use the document they ask for. `TerminateSession`/`ResumeSession` are limited to your own sessions with a condition on the tag `aws:ssmmessages:session-id`, which Session Manager sets to the `aws:userid` of the caller. Matching the session ARN with `session/${aws:userid}-*` does not work for IAM roles: the session ID starts with the role session name, while `aws:userid` is `<role ID>:<session name>`.
 
 ## Comparison: Bastion vs Session Manager vs EC2 Instance Connect Endpoint
 
@@ -139,7 +138,7 @@ Rule of thumb: use Session Manager when you need **audited shell access with zer
 | `session.encryptSessionData` | `true` | KMS encryption of the session stream (adds the `kms` endpoint) |
 | `session.linuxShellProfile` | `cd ~ && exec bash` | Commands run at the start of each Linux session |
 
-## Deploy and Test (manually, later)
+## Deploy and Test
 
 ```bash
 cd infrastructure/workspaces/ec2-ssm-session-manager
@@ -172,6 +171,22 @@ To use port forwarding to another host (for example an RDS endpoint) through the
 ### When `SSM-SessionManagerRunShell` already exists
 
 Deploy with `session.createPreferencesDocument: false`, then point the existing preferences at the new log group in the console (Session Manager → Preferences → Edit), or with `aws ssm update-document --name SSM-SessionManagerRunShell --content file://prefs.json --document-version '$LATEST'`.
+
+## Observed results
+
+| Test | Result |
+| --- | --- |
+| Instance after the deployment | `Online` in Systems Manager less than a minute after launch; no public IP, no key pair, IMDSv2 required, 0 inbound rules |
+| Shell session | Runs as `ssm-user`, `This session is encrypted using AWS KMS`; the internet is not reachable |
+| Port forwarding to port 80 with only the operator policy | Works, without an inbound rule |
+| Operator policy: other document, Run Command | Both `AccessDeniedException` |
+| Operator policy: end a session | The own session can be ended, a session of another user cannot |
+| Session log | One stream per shell session, JSON events with the caller ARN and the output |
+| Idle session | Ended after 20 min 12 s with `Your session timed out due to inactivity` |
+| Deployment | About 4 minutes |
+
+- **Port forwarding sessions are not logged**: only the shell sessions had a log stream.
+- **Not tested**: `createPreferencesDocument: false`, `ResumeSession`, the maximum session duration, and an IAM user as the operator.
 
 ## Cost Estimate
 

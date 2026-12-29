@@ -378,6 +378,11 @@ exports[`Ec2SsmSessionManagerStack Snapshot Complete CloudFormation template sna
                 "ssm:TerminateSession",
                 "ssm:ResumeSession",
               ],
+              "Condition": {
+                "StringEquals": {
+                  "ssm:resourceTag/aws:ssmmessages:session-id": "\${aws:userid}",
+                },
+              },
               "Effect": "Allow",
               "Resource": {
                 "Fn::Join": [
@@ -387,7 +392,7 @@ exports[`Ec2SsmSessionManagerStack Snapshot Complete CloudFormation template sna
                     {
                       "Ref": "AWS::Partition",
                     },
-                    ":ssm:ap-northeast-1:123456789012:session/\${aws:userid}-*",
+                    ":ssm:ap-northeast-1:123456789012:session/*",
                   ],
                 ],
               },

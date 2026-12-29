@@ -213,7 +213,6 @@ export class Ec2SsmSessionManagerStack extends cdk.Stack {
 
         // ---------------------------------------------------------------- Operator policy
         // Not attached to anyone: attach it to the group or permission set of the people who operate the instance.
-        const sessionArn = `arn:${this.partition}:ssm:${this.region}:${this.account}:session/\${aws:userid}-*`;
         const operatorStatements = [
             new iam.PolicyStatement({
                 sid: 'StartSessionOnThisInstance',
@@ -229,7 +228,10 @@ export class Ec2SsmSessionManagerStack extends cdk.Stack {
             new iam.PolicyStatement({
                 sid: 'ManageOwnSessions',
                 actions: ['ssm:TerminateSession', 'ssm:ResumeSession'],
-                resources: [sessionArn],
+                resources: [`arn:${this.partition}:ssm:${this.region}:${this.account}:session/*`],
+                // Session Manager tags every session with the aws:userid of the caller who started it. The session ID
+                // is no substitute: it starts with the role session name, while aws:userid is `<role ID>:<session name>`.
+                conditions: { StringEquals: { 'ssm:resourceTag/aws:ssmmessages:session-id': '${aws:userid}' } },
             }),
             new iam.PolicyStatement({
                 sid: 'ConnectionStatus',

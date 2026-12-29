@@ -50,8 +50,8 @@ function applySuppressions(stack: cdk.Stack): void {
     NagSuppressions.addResourceSuppressionsByPath(stack, `${base}/OperatorPolicy/Resource`, [
         {
             id: 'AwsSolutions-IAM5',
-            reason: 'Session IDs start with the caller user ID and are only known at runtime, so own sessions are matched with ${aws:userid}-*; the Describe* list actions used by the CLI and console do not support resource-level permissions.',
-            appliesTo: ['Resource::arn:<AWS::Partition>:ssm:ap-northeast-1:123456789012:session/<aws:userid>-*', 'Resource::*'],
+            reason: 'Session IDs are only known at runtime, so the resource is session/* and a condition on the session tag limits it to the sessions of the caller; the Describe* list actions used by the CLI and console do not support resource-level permissions.',
+            appliesTo: ['Resource::arn:<AWS::Partition>:ssm:ap-northeast-1:123456789012:session/*', 'Resource::*'],
         },
     ]);
 }

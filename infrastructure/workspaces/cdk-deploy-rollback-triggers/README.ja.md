@@ -10,12 +10,12 @@
 CloudFormation は、スタックの作成・更新中とその後の指定時間、最大 5 個の CloudWatch アラームを監視し、どれかが `ALARM` になるとスタック操作全体をロールバックできます。aws-cdk CLI 2.1146.0 から、`cdk deploy` の 2 つのオプションでこれを指定できるようになりました。
 
 ```bash
-cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn> [<alarm-arn> ...] --monitoring-time-minutes 10
+cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn-1> --rollback-trigger-alarm-arns <alarm-arn-2> --monitoring-time-minutes 15
 ```
 
 このワークスペースは、この 2 つのオプションを試すための検証環境です。カナリアの Lambda 関数をトリガー付きでデプロイし、わざと壊れた版をデプロイして、操作の実行中と、完了後の監視時間中のそれぞれで CloudFormation がロールバックすることを確かめます。シナリオごとにスクリプトを実行すると、期待どおりの結果だったかを表示します。
 
-> **ステータス: 未デプロイ。** aws-cdk-lib 2.276.0 で synth、ユニット、スナップショット、CDK Nag のテストは通っています。下記の CLI の挙動は aws-cdk 2.1152.0 のソースと `--help` から確認したものです。シナリオは実アカウントでまだ実行していないため、実行して確認するまで `draft` として登録しています。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29、aws-cdk-lib 2.276.0、CLI 2.1146.0）。結果は[実測結果](#-実測結果)にまとめました。下の表で「ソース」とある行は、aws-cdk 2.1152.0 のソースで確認したものです。
 
 ![Architecture](./overview.drawio.svg)
 
@@ -25,6 +25,7 @@ cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn> [<alarm-arn> ...] -
 - [アーキテクチャ概要](#️-アーキテクチャ概要)
 - [設計判断](#-設計判断)
 - [シナリオ](#-シナリオ)
+- [実測結果](#-実測結果)
 - [コスト](#-コスト)
 - [セキュリティ](#-セキュリティ)
 - [前提条件](#-前提条件)
@@ -42,12 +43,13 @@ cdk deploy MyStack --rollback-trigger-alarm-arns <alarm-arn> [<alarm-arn> ...] -
 |---|---|---|
 | 対応 CLI | `--rollback-trigger-alarm-arns` は aws-cdk **2.1146.0** 以降。2.1145.0 にはない | npm パッケージ |
 | アラーム数 | 最大 5 個。超えると synth とアカウントの解決のあと、CloudFormation を呼ぶ前にエラー（不正な ARN、180 を超える監視時間も同じ） | CLI ドキュメント、toolkit のソース |
+| 複数のアラーム | **ARN ごとにオプションを繰り返す。** `--rollback-trigger-alarm-arns A B` と書くと `A` だけが保存される。`B` はエラーも警告もなく捨てられ、CloudFormation は監視しない | CLI のソース（`nargs: 1`）、このデプロイ検証で確認 |
 | アラームの種類 | すべて `AWS::CloudWatch::Alarm` として送られる。CloudFormation は複合アラームも受け付けるが、CLI からは指定できない（toolkit の API ならできる） | CLI ドキュメント、ソース |
 | ARN の形式 | デプロイ前に `arn:<partition>:cloudwatch:<region>:<account>:alarm:<name>` の形か検査される | toolkit のソース |
-| `--monitoring-time-minutes` | 0〜180 の整数。既定 0 は操作中だけ監視。`--rollback-trigger-alarm-arns` なしで指定すると synth の前に CLI がエラーで止まる | CLI ドキュメント、ソース、手元で実行 |
-| `none` | `--rollback-trigger-alarm-arns none`（値 1 つ、大文字小文字は区別しない）で空のトリガー一覧が送られ、保存済みのトリガーが外れる | CLI ドキュメント、ソース |
+| `--monitoring-time-minutes` | 0〜180 の整数。既定 0 は操作中だけ監視。省略すると、以前のデプロイで保存された値が有効なまま残る。`--rollback-trigger-alarm-arns` なしで指定すると synth の前に CLI がエラーで止まる | CLI ドキュメント、ソース、手元で実行 |
+| `none` | `--rollback-trigger-alarm-arns none`（値 1 つ、大文字小文字は区別しない）で空のトリガー一覧が送られ、保存済みのトリガーが外れる。保存済みの**監視時間は残る**ため、`--monitoring-time-minutes 0` も付ける。付けないと、監視対象がなくても以後のデプロイが毎回その時間だけ待つ | CLI ドキュメント、ソース、このデプロイ検証で確認 |
 | オプションを省略 | CLI はロールバック設定を送らず、CloudFormation は**スタックに保存済みのトリガーを使い続ける** | CLI のソース、API リファレンス |
-| 変更のないスタック | テンプレートとロールバック設定が変わらないスタックは `cdk deploy` がスキップする。ロールバック設定だけが変わった場合は空の変更セットになり CLI が削除するため、ソースを読む限り新しい設定は反映されない | toolkit のソース（デプロイ未検証） |
+| 変更のないスタック | テンプレートとロールバック設定が変わらないスタックは `cdk deploy` がスキップする。ロールバック設定だけの変更は**反映される**。スタックの更新が走り、監視時間だけ待ってから、新しいトリガーが保存される | toolkit のソース、このデプロイ検証で確認 |
 | `cdk.json` | `cdk.json` からは読まれない。CLI は 2 つの値をコマンドラインからだけ受け取る | CLI のソース（`args.rollbackTriggerAlarmArns`）。ドキュメントに記載なし |
 | 複数スタック | コマンドが選択した**すべてのスタック**に適用される | CLI のソース |
 | `INSUFFICIENT_DATA` | ロールバックしない。データが途絶えたときに発火させたいアラームは、欠損データを `breaching` 扱いにする必要がある | CloudFormation ユーザーガイド |
@@ -101,8 +103,8 @@ Lambda 関数 1 つの更新は数秒で終わり、アラームが `ALARM` に�
 |---|---|---|---|---|
 | 0 | `baseline` | 正常 | `none`（保存済みトリガーを外す） | デプロイ成功 |
 | 1 | `deploy-time` | `error`、待ち 240 秒 | アラーム 2 つ、監視 0 | `UPDATE_IN_PROGRESS` 中にロールバック |
-| 2 | `monitoring` | `error`、待ちなし | アラーム 2 つ、監視 10 分 | 監視時間中にロールバック |
-| 3 | `missing-data` | `stop`、待ちなし | アラーム 2 つ、監視 10 分 | Heartbeat アラーム（欠損データ = breaching）でロールバック |
+| 2 | `monitoring` | `error`、待ちなし | アラーム 2 つ、監視 15 分 | 監視時間中にロールバック |
+| 3 | `missing-data` | `stop`、待ちなし | アラーム 2 つ、監視 15 分 | Heartbeat アラーム（欠損データ = breaching）でロールバック |
 | 4 | `persisted` | `error`、待ち 240 秒 | **省略** | 1〜3 で保存されたトリガーが残っているのでロールバック |
 | 5 | `control` | `error`、待ち 240 秒 | `none` | ロールバック**しない**。カナリアは壊れたまま |
 | 6 | `baseline` | 正常 | `none` | カナリアを元に戻す |
@@ -120,7 +122,7 @@ export PROJECT=myproj ENV=dev   # プロファイルは myproj-dev（PROFILE=...
 ./scripts/rollback-scenario.sh status   # 保存済みのロールバック設定、アラームの状態、カナリアのモード
 ```
 
-ロールバックを期待するシナリオは、`cdk deploy` が 0 以外で終わり、スタックが `UPDATE_ROLLBACK_COMPLETE` になり、カナリアが `FAILURE_MODE=none` に戻っていれば PASS です。`control` は、`cdk deploy` が成功し、カナリアが壊れたモードのままなら PASS です。ロールバックのイベントと理由も表示します。`DELAY` と `MONITORING` で待ち 240 秒と監視 10 分を変えられます。
+ロールバックを期待するシナリオは、`cdk deploy` が 0 以外で終わり、スタックが `UPDATE_ROLLBACK_COMPLETE` になり、カナリアが `FAILURE_MODE=none` に戻っていれば PASS です。`control` は、`cdk deploy` が成功し、カナリアが壊れたモードのままなら PASS です。ロールバックのイベントと理由も表示します。`DELAY` と `MONITORING` で待ち 240 秒と監視 15 分を変えられます。
 
 スクリプトが実行するコマンドは次のような形です。
 
@@ -131,15 +133,25 @@ ARNS=$(aws cloudformation describe-stacks --stack-name myproj-dev-rollback-trigg
 npx cdk deploy '**/*CanaryApp' -c project=myproj -c env=dev --profile myproj-dev \
   -c failureMode=error -c deployDelaySeconds=0 -c revision=r2 \
   --require-approval never \
-  --rollback-trigger-alarm-arns $ARNS --monitoring-time-minutes 10
+  $(printf -- '--rollback-trigger-alarm-arns %s ' $ARNS) --monitoring-time-minutes 15
 ```
 
-このパターンではまだ確かめていない点（デプロイ検証で確認するもの）:
+## 📊 実測結果
 
-- 監視時間中も `cdk deploy` が待ち続けるか、その間に何を表示するか
-- CloudFormation がアラームに気づくまでの時間（待ち 240 秒は余裕を見た見積もり）
-- トリガーによるロールバックで CloudFormation が書くイベントの文言
-- ロールバック設定だけを変えたときの挙動（ソースからは「反映されない」と予想）
+| テスト | 結果 |
+|---|---|
+| `deploy-time`: 壊れたカナリア、待ち240秒 | 更新開始から92秒後（2回目は約150秒後）、カスタムリソースの待機中にロールバック開始。14秒後に `UPDATE_ROLLBACK_COMPLETE` |
+| `monitoring`: 壊れたカナリア、待ちなし | リソースの更新は16秒で完了。その76秒後、監視時間中にロールバック |
+| `missing-data`: スケジュール停止 | 更新開始から9分4秒後に、heartbeat アラームでロールバック |
+| `persisted`: オプションなし | 92秒後にロールバック。以前のデプロイのトリガーが残っていた |
+| `control`: `none` | errors アラームが ALARM でもロールバックなし。カナリアは壊れたまま |
+| スタックのイベント | `UPDATE_ROLLBACK_IN_PROGRESS` に `The following CloudWatch Alarms were in ALARM state: <アラーム名>` と出る |
+| 監視時間中の `cdk deploy` | 待ち続ける。アラームが鳴らなければ、監視時間が終わってから戻る（10分の設定で10分24秒）。その間、新しい表示はない。ロールバックすると `UPDATE_ROLLBACK_COMPLETE` を表示して終了コード 1 で終わる |
+| CloudFormation の確認間隔 | 約30秒ごと（CloudTrail の `DescribeAlarms`）。アラームの変化から5〜30秒で反応 |
+
+- **`--rollback-trigger-alarm-arns` は ARN ごとに指定してください。** スクリプトの最初の版は、1つのオプションに2つの ARN を並べていました。保存されたのは errors アラームだけで、監視時間中に heartbeat アラームが ALARM になっても、壊れたデプロイが成功しました。現在のスクリプトは、保存されたトリガーの数を表示します。
+- **欠損データの検知は遅れます。** heartbeat アラームの条件は3分間の欠損ですが、ALARM になったのは最後の実行から約8分後でした。CloudWatch が古いデータポイントも参照するためです。監視時間が10分では余裕が少ないので、既定を15分にしています。
+- **未確認**: 開始時点で既に ALARM の場合、複合アラーム、3つ以上のアラーム、`--express`。
 
 ## 💰 コスト
 
@@ -165,7 +177,7 @@ cd workspaces/cdk-deploy-rollback-triggers
 PROJECT=myproj ENV=dev ./scripts/rollback-scenario.sh baseline
 ```
 
-自分のパイプラインで使う場合は、先にアラームをデプロイし、アプリのスタックだけに `cdk deploy <app stack> --rollback-trigger-alarm-arns ...` を実行します。毎回同じ一覧を渡すか、保存済みのトリガーに任せて外したいときに `none` を渡します。テンプレートに変更のないデプロイではトリガーも変わらない点に注意してください。
+自分のパイプラインで使う場合は、先にアラームをデプロイし、アプリのスタックだけに `cdk deploy <app stack> --rollback-trigger-alarm-arns ...` を実行します。毎回同じ一覧を渡すか、保存済みのトリガーに任せて外したいときに `none` を渡します。トリガーのオプションだけの変更も反映されます。
 
 ## 🧪 テスト戦略
 
@@ -182,10 +194,11 @@ npm run test:compliance     # 両スタック・全失敗モードで CDK Nag Aw
 |---|---|
 | オプションが認識されない | CLI が 2.1146.0 より古い |
 | `--monitoring-time-minutes requires --rollback-trigger-alarm-arns` | 監視時間だけを指定した |
-| トリガーのオプションなしの `cdk deploy` でロールバックした | 以前のデプロイで保存されたトリガーが残っている。テンプレートの変更と一緒に `--rollback-trigger-alarm-arns none` を渡す |
+| トリガーのオプションなしの `cdk deploy` でロールバックした | 以前のデプロイで保存されたトリガーが残っている。`--rollback-trigger-alarm-arns none` を渡す |
 | アラームにデータがないのにロールバックしない | アラームが `INSUFFICIENT_DATA`。欠損データを `breaching` にする |
 | アラームのスタックまでロールバックした | アプリのスタックと一緒に選択した（`--all` など） |
-| `none` でトリガーが外れない | テンプレートが変わっていない。同じデプロイで `revision` などを変える |
+| リソースの更新が終わっているのに、毎回数分待たされる | 保存済みの監視時間が残っている（`none` ではリセットされない）。`--rollback-trigger-alarm-arns none --monitoring-time-minutes 0` を渡す |
+| 1つ目のアラームでしかロールバックしない | 1つの `--rollback-trigger-alarm-arns` に複数の ARN を並べている。ARN ごとにオプションを繰り返す |
 
 ## 🧹 クリーンアップ
 

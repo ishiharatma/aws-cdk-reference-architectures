@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-Aurora%20%7C%20RDS%20Data%20API%20%7C%20Lambda%20%7C%20CloudWatch-purple?style=flat-square)
 
-> **synth のみ検証済み・未デプロイ。** テンプレートはユニットテスト、スナップショットテスト、CDK Nag テストと `cdk synth` で確認しています。AWS アカウントへのデプロイはまだ行っていないため、この README には実測値（再開にかかる時間、コスト）はありません。
+> **デプロイ検証済み**（ap-northeast-1、2026-12-29）。結果は[実測結果](#-実測結果)にまとめました。
 
 ## はじめに
 
@@ -141,7 +141,7 @@ NAT ゲートウェイもインターフェイスエンドポイントも不要�
 - Node.js と npm、AWS CLI、`<project>-<env>` という名前のプロファイル
 - 対象リージョンで CDK のブートストラップが済んでいること
 
-## 🚀 デプロイと動作確認（未実施）
+## 🚀 デプロイと動作確認
 
 ```bash
 cd infrastructure
@@ -176,6 +176,20 @@ aws cloudwatch get-metric-statistics --profile ${PROJECT}-${ENV} \
   --statistics Maximum --period 60 \
   --start-time $(date -u -d '-1 hour' +%FT%TZ) --end-time $(date -u +%FT%TZ)
 ```
+
+## 📊 実測結果
+
+| テスト | 結果 |
+| --- | --- |
+| サンプル関数（クラスター稼働中） | PostgreSQL 16.13。初回 1.5 秒、以降 12〜870 ms |
+| 自動一時停止（`autoPauseMinutes: 10`） | `ServerlessDatabaseCapacity` は 1.5〜2 ACU のまま推移し、最後のクエリから約14分で 0 になる |
+| 一時停止後の最初の呼び出し | 3回の試行、16秒で成功。次の呼び出しは 12 ms |
+| 一時停止中のクラスターの状態 | `available`。状態には一時停止が表れず、容量のメトリクスでだけわかる |
+| 一時停止中のアラーム | 2つとも `OK` のまま |
+| デプロイ | 約8分 |
+
+- **一時停止するまでは、アイドル中でも料金がかかります。** ほぼ負荷がなくても、この14分間は 1.5〜2 ACU を使っていました。短いアクセスが頻繁にあると、クエリの時間から想像するより高くなります。
+- **未確認**: リーダー、`deletionProtection: true`、アラームの発報、24時間を超える一時停止からの再開時間。
 
 ## 🧪 テスト
 

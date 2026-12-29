@@ -649,16 +649,6 @@ def handler(event, context):
       },
       "Type": "AWS::CloudWatch::Alarm",
     },
-    "DefaultUser": {
-      "Properties": {
-        "AccessString": "off -@all",
-        "Engine": "valkey",
-        "NoPasswordRequired": true,
-        "UserId": "example-test-valkey-default",
-        "UserName": "default",
-      },
-      "Type": "AWS::ElastiCache::User",
-    },
     "EcpuAlarm59DA61D2": {
       "Properties": {
         "AlarmActions": [
@@ -736,9 +726,6 @@ def handler(event, context):
         "Engine": "valkey",
         "UserGroupId": "example-test-valkey-users",
         "UserIds": [
-          {
-            "Ref": "DefaultUser",
-          },
           {
             "Ref": "AppUser",
           },
@@ -983,7 +970,7 @@ exports[`ElastiCacheServerlessValkeyStack Snapshot Resource types and counts 1`]
   "AWS::EC2::SubnetRouteTableAssociation": 2,
   "AWS::EC2::VPC": 1,
   "AWS::ElastiCache::ServerlessCache": 1,
-  "AWS::ElastiCache::User": 2,
+  "AWS::ElastiCache::User": 1,
   "AWS::ElastiCache::UserGroup": 1,
   "AWS::IAM::Policy": 2,
   "AWS::IAM::Role": 2,

@@ -5,7 +5,7 @@
 ![Level 200](https://img.shields.io/badge/Level-200-blue?style=flat-square)
 ![Services](https://img.shields.io/badge/Services-ElastiCache%20Serverless%20%7C%20Valkey%20%7C%20Lambda%20%7C%20KMS%20%7C%20CloudWatch-purple?style=flat-square)
 
-> **Synth-verified only, not yet deployed.** The template is checked by unit, snapshot and CDK Nag tests and by `cdk synth`. It has not been deployed to an AWS account yet, so there are no measured results (latency, cost) in this README.
+> **Deploy-verified** in ap-northeast-1 on 2026-12-29. See [Observed results](#-observed-results).
 
 ## Introduction
 
@@ -14,7 +14,7 @@ This pattern is a small, production-minded ElastiCache Serverless for Valkey set
 - **Serverless vs node-based** ElastiCache: no node type, no shards, no replicas to size; you pay for stored data (GB-hours) and requests (ECPUs)
 - **Usage limits** (`CacheUsageLimits`) on data storage and ECPU per second as the cost ceiling, and alarms that fire **before** the limits are reached
 - Encryption at rest with a **customer managed KMS key**; TLS in transit is always on for serverless caches
-- **RBAC with IAM authentication**: the `default` user is switched off, the application user has no password and connects with a SigV4 token signed by its IAM role
+- **RBAC with IAM authentication**: there is no `default` user in the user group, the application user has no password and connects with a SigV4 token signed by its IAM role
 - A security group that accepts 6379 **only from the consumer security group**, in isolated subnets with no NAT gateway
 - The **cache-aside** pattern in a Lambda function in the VPC
 
@@ -31,7 +31,7 @@ aws-cdk-lib 2.276 has no L2 construct for ElastiCache, so the pattern uses the L
 │  │                                                                                           │  │
 │  │  Lambda (Python, consumer SG)                ElastiCache Serverless for Valkey (cache SG) │  │
 │  │    1. sign IAM token locally (SigV4)  ──TLS 6379──▶  primary endpoint  (reader: 6380)     │  │
-│  │    2. AUTH app-user <token>                     user group: default (off), app-user (iam) │  │
+│  │    2. AUTH app-user <token>                     user group: app-user (iam), no default    │  │
 │  │    3. GET app:<id>  → miss → SET EX 300         usage limits: data GB / ECPU per second   │  │
 │  │                                                 KMS CMK at rest, daily snapshots          │  │
 │  └───────────────────────────────────────────────────────────────────────────────────────────┘  │
@@ -47,7 +47,7 @@ aws-cdk-lib 2.276 has no L2 construct for ElastiCache, so the pattern uses the L
 |---|---|---|
 | VPC | `AWS::EC2::VPC` (isolated subnets only) + REJECT flow log | Private network for the cache and its consumer |
 | Cache | `AWS::ElastiCache::ServerlessCache` (`engine: valkey`, major version 8) | The cache, with usage limits, CMK and snapshots |
-| Users | `AWS::ElastiCache::User` × 2, `AWS::ElastiCache::UserGroup` | `default` switched off, IAM-authenticated application user |
+| Users | `AWS::ElastiCache::User`, `AWS::ElastiCache::UserGroup` | IAM-authenticated application user, no `default` user |
 | Key | `AWS::KMS::Key` (rotation on) | Encrypts the cache data and snapshots |
 | Security groups | cache SG, consumer SG | 6379 from the consumer SG only; the consumer may only reach 6379 |
 | Consumer | `AWS::Lambda::Function` (Python 3.15, in the VPC) | Cache-aside sample without a client library |
@@ -84,7 +84,7 @@ The application user has `AuthenticationMode: { Type: iam }`: its password is a 
 - the token for a serverless cache includes `ResourceType=ServerlessCache`
 - IAM-authenticated connections are closed after 12 hours; long-lived clients must reconnect with a new token
 
-The `default` user (what a client gets without `AUTH`) is in the user group with `off -@all`, so no connection works without a named user. The application user can only touch keys matching `appKeyPattern` (`~app:*`) and only read/write/connection commands (`-@all +@read +@write +@connection`).
+A client without `AUTH` acts as the `default` user. A Valkey user group does not need that user (a Redis OSS one does), so it is left out and no command works without a named user. Adding a disabled one is not an option with CloudFormation: ElastiCache rejects `NoPasswordRequired` for a Valkey user (`No-password-required is not allowed for a user with engine Valkey`). The application user can only touch keys matching `appKeyPattern` (`~app:*`) and only read/write/connection commands (`-@all +@read +@write +@connection`).
 
 ### 5. Network: only the consumer reaches the cache
 
@@ -143,7 +143,7 @@ The usage limits cap the worst case: with `maxDataStorageGb: 1` the storage part
 - Node.js 22+ and the repository dependencies (`npm ci` in `infrastructure/`)
 - An AWS account bootstrapped for CDK, and an AWS CLI profile `${PROJECT}-${ENV}`
 
-## 🚀 Deploy and try it (not run yet)
+## 🚀 Deploy and try it
 
 ```bash
 cd infrastructure/workspaces/elasticache-serverless-valkey
@@ -159,6 +159,21 @@ aws lambda invoke --function-name "$FN" --payload '{"id":"42"}' --cli-binary-for
 ```
 
 Expected: `"hit": false` and then `"hit": true`. An `AUTH` error usually means the `elasticache:Connect` permission or the user ID / user name pair is wrong.
+
+## 📊 Observed results
+
+| Test | Result |
+| --- | --- |
+| Invoke four times with the same ID | First call `hit: false`, then `hit: true`; 141 ms for the miss including `SET`, about 10 ms for a hit (without TLS and `AUTH`) |
+| Whole invocation | Billed 1,155 ms for the first call and about 275 ms for the next ones: this sample opens a new TLS connection and signs a token every time |
+| Commands without `AUTH` | `NOAUTH Authentication required`, `PING` included |
+| `app-user`: key outside `app:*` | `NOPERM No permissions to access a key` |
+| `app-user`: `FLUSHALL` | `NOPERM`, nothing was deleted |
+| Cache | Valkey 8.1, limits 1 GB and 5,000 ECPU per second, the three alarms `OK` |
+| Deployment | About 6 minutes |
+
+- **Reuse the connection.** Most of the time of a hit goes into the TLS handshake and `AUTH`, not into the cache. A real client keeps the connection across invocations.
+- **Not tested**: the alarms and the behaviour at the usage limits, restoring a snapshot, and the connection limit of 12 hours for IAM users.
 
 ## 🧪 Tests
 

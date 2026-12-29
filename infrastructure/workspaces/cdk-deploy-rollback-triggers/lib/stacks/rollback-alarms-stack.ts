@@ -98,7 +98,7 @@ export class RollbackAlarmsStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'HeartbeatAlarmArn', { value: this.heartbeatAlarm.alarmArn });
     new cdk.CfnOutput(this, 'RollbackTriggerAlarmArns', {
       value: cdk.Fn.join(' ', alarmArns),
-      description: 'Space-separated, for: cdk deploy <stack> --rollback-trigger-alarm-arns <these>',
+      description: 'Space-separated. Pass each ARN with its own --rollback-trigger-alarm-arns',
     });
   }
 }
