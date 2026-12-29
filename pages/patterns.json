@@ -137,7 +137,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-25",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-036-rotating-aurora-credentials-with-secrets-manager-and-the-cache-46n"
+    }
   },
   {
     "id": "eventbridge-custom-bus",
@@ -150,7 +152,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-25",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-035-eventbridge-custom-bus-prove-which-events-land-where-and-which-53b9"
+    }
   },
   {
     "id": "cognito-apigw-auth",
@@ -163,7 +167,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-25",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-034-cognito-api-gateway-why-your-token-gets-a-401-174g"
+    }
   },
   {
     "id": "cdk-pipelines-self-mutating",
@@ -176,7 +182,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-25",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-033-cdk-pipelines-a-pipeline-that-updates-itself-3pe2"
+    }
   },
   {
     "id": "dynamodb-vector-search-semantic-api",
@@ -189,7 +197,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-25",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-032-semantic-search-on-dynamodb-native-vector-search-no-opensearch-4gk8"
+    }
   },
   {
     "id": "elasticache-serverless-valkey",
@@ -239,7 +249,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-024-alb-oidc-authentication-backed-by-keycloak-on-ecs-fargate-21nn"
+    }
   },
   {
     "id": "fis-arch-a-ecs-aurora",
@@ -252,7 +264,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-08",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-025-fis-chaos-engineering-on-ecs-fargate-aurora-the-ssm-sidecar-55bb"
+    }
   },
   {
     "id": "fis-arch-c-ec2-asg-rds",
@@ -265,7 +279,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-08",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-027-fis-chaos-engineering-on-ec2-asg-aurora-when-a-chaos-test-4kj5"
+    }
   },
   {
     "id": "fis-arch-b-apigw-lambda",
@@ -278,7 +294,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-08",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-026-fis-chaos-engineering-on-a-serverless-api-two-actions-that-look-4afd"
+    }
   },
   {
     "id": "fis-arch-d-sqs-lambda",
@@ -291,7 +309,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-028-fis-chaos-engineering-on-sqs-lambda-faking-a-concurrency-knob-1dn6"
+    }
   },
   {
     "id": "sns-sqs-fanout-filter",
@@ -326,7 +346,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-029-fis-chaos-engineering-on-a-step-functions-saga-theres-no-fis-3k4m"
+    }
   },
   {
     "id": "fis-arch-g-multiaz-network",
@@ -339,7 +361,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-030-fis-chaos-engineering-on-multi-az-networking-when-asgs-health-7h0"
+    }
   },
   {
     "id": "fis-arch-h-zonal-shift",
@@ -352,7 +376,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-031-arc-zonal-shift-the-real-fix-for-auto-scalings-blind-spot-i45"
+    }
   },
   {
     "id": "fis-arch-i-rds-multiaz",
@@ -378,7 +404,9 @@
     "difficulty": "intermediate",
     "level": 300,
     "date": "2026-09-07",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-022-three-ways-to-wire-api-gateway-to-lambda-2al0"
+    }
   },
   {
     "id": "apigw-http-api-jwt",
@@ -413,7 +441,9 @@
     "difficulty": "intermediate",
     "level": 300,
     "date": "2026-09-07",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-022-three-ways-to-wire-api-gateway-to-lambda-2al0"
+    }
   },
   {
     "id": "apigw-lambda-web-adapter",
@@ -426,7 +456,9 @@
     "difficulty": "intermediate",
     "level": 300,
     "date": "2026-09-07",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-022-three-ways-to-wire-api-gateway-to-lambda-2al0"
+    }
   },
   {
     "id": "route53-phz-delegation",
@@ -439,7 +471,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-31",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-021-delegating-private-hosted-zones-across-vpcs-with-route-53-resolver-3me5"
+    }
   },
   {
     "id": "route53-resolver-endpoints",
@@ -452,7 +486,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-31",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-020-hybrid-dns-with-route-53-resolver-inboundoutbound-endpoints-1p2e"
+    }
   },
   {
     "id": "transit-gateway",
@@ -465,7 +501,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-29",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-019-one-hub-three-vpcs-a-full-mesh-with-aws-transit-gateway-enp"
+    }
   },
   {
     "id": "aws-backup-cross-region",
@@ -478,7 +516,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-21",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-018-one-backup-plan-four-resource-types-aws-backup-cross-region-5f27"
+    }
   },
   {
     "id": "s3-replication-lifecycle",
@@ -513,7 +553,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-16",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-016-one-waf-report-two-query-engines-cloudwatch-logs-insights-vs-3eap"
+    }
   },
   {
     "id": "ec2-dual-eni",
@@ -560,7 +602,9 @@
     "difficulty": "intermediate",
     "level": 200,
     "date": "2026-08-08",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-015-a-lambda-free-mock-api-wiring-api-gateway-straight-into-s3-3dhe"
+    }
   },
   {
     "id": "cloudfront-s3-static-website",
@@ -830,7 +874,9 @@
     "difficulty": "intermediate",
     "level": 300,
     "date": "2026-04-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-037-ecs-fargate-alb-on-a-nat-instance-when-the-nat-passes-every-4j3c"
+    }
   },
   {
     "id": "ec2-advanced",
@@ -947,7 +993,9 @@
     "difficulty": "intermediate",
     "level": 200,
     "date": "2026-08-08",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-014-sns-basic-fan-out-five-subscription-protocols-one-topic-and-3j6n"
+    }
   },
   {
     "id": "stepfunctions-basics",
@@ -983,7 +1031,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-08-20",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-017-ecr-cross-region-replication-pre-creating-the-destination-so-it-2lfj"
+    }
   },
   {
     "id": "ecspresso-bedrock-review",
@@ -996,7 +1046,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-19",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-023-an-amazon-bedrock-agentic-code-review-gate-in-ecs-fargate-cicd-1co"
+    }
   },
   {
     "id": "s3-amplify-static-website",
@@ -1009,7 +1061,9 @@
     "difficulty": "intermediate",
     "level": 200,
     "date": "2026-09-27",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-040-amplify-hosting-from-a-cdk-asset-the-bucket-policy-you-cant-3339"
+    }
   },
   {
     "id": "ecs-fargate-alb-StackSynthesizer",
@@ -1022,7 +1076,9 @@
     "difficulty": "advanced",
     "level": 300,
     "date": "2026-09-26",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-038-deploying-cdk-under-a-permissions-boundary-what-breaks-and-how-53a"
+    }
   },
   {
     "id": "aws-eol-monitor",
@@ -1035,7 +1091,9 @@
     "difficulty": "intermediate",
     "level": 200,
     "date": "2026-09-27",
-    "articles": {}
+    "articles": {
+      "devto": "https://dev.to/aws-builders/aws-cdk-100-drill-exercises-039-a-serverless-eol-watch-with-a-bedrock-digest-and-a-model-id-2k1n"
+    }
   },
   {
       "id": "security-baseline",
