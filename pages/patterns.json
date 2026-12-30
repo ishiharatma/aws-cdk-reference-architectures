@@ -1580,5 +1580,32 @@
     "level": 300,
     "date": "2026-12-29",
     "articles": {}
+  },
+  {
+    "id": "ssm-session-logs-multi-account",
+    "categories": [
+      "security-governance",
+      "monitoring-ops"
+    ],
+    "title": "Session Manager logs of every account in one Log Archive account",
+    "description": "A service-managed StackSet distributes the Session Manager preferences to every account of an AWS organization, and the session logs go to a Log Archive account through S3, CloudWatch Logs centralization, or both. The organization-wide bucket policy limits each account to its own prefix.",
+    "image": "ssm-session-logs-multi-account/overview.drawio.svg",
+    "tags": [
+      "CDK",
+      "TypeScript",
+      "Systems Manager",
+      "Session Manager",
+      "Organizations",
+      "StackSets",
+      "CloudWatch Logs",
+      "S3",
+      "Cross-Account"
+    ],
+    "link": "ssm-session-logs-multi-account",
+    "difficulty": "advanced",
+    "level": 300,
+    "date": "2026-12-30",
+    "draft": true,
+    "articles": {}
   }
 ]
